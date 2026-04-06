@@ -61,9 +61,7 @@ ignore = [
 
 [lint.per-file-ignores]
 # Use of assert statements in tests is pytest default behavior
-# PLR6301: pytest test methods use self but ruff wants static
-# PLC0415: inline imports in tests are fine for readability
-"tests/**/*.py" = ["S101", "PLR6301", "PLC0415"]
+"tests/**/*.py" = ["S101"]
 
 [lint.pylint]
 max-locals = 20

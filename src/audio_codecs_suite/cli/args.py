@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -12,66 +11,46 @@ APP_NAME_UPPERCASE = "AUDIO_CODECS_SUITE"
 
 # Global options
 
-OutputDir = Annotated[
-    Path | None,
+OutputFile = Annotated[
+    str | None,
     typer.Option(
-        "--output-dir",
+        "--output-file",
         "-o",
-        help="Directory for output files",
-        envvar=f"{APP_NAME_UPPERCASE}_OUTPUT_DIR",
+        help="Path to output file",
+        envvar=f"{APP_NAME_UPPERCASE}_OUTPUT_FILE",
     ),
 ]
 
-CacheDir = Annotated[
-    Path | None,
+Cache = Annotated[
+    bool,
     typer.Option(
-        "--cache-dir",
-        help="Cache directory for codec artifacts",
-        envvar=f"{APP_NAME_UPPERCASE}_CACHE_DIR",
+        "--cache/--no-cache",
+        help="Enable or disable caching",
+        envvar=f"{APP_NAME_UPPERCASE}_CACHE",
     ),
 ]
 
-# Command-specific arguments and options
+# Command-specific arguments
 
-CodecName = Annotated[
+NameArg = Annotated[
     str,
-    typer.Argument(help="Codec name (e.g. amr-nb, amr-wb, evs, g722, lc3, lc3+)"),
+    typer.Argument(help="Name to greet"),
 ]
 
-Bitrate = Annotated[
+InputFileArg = Annotated[
+    typer.FileText | None,
+    typer.Option(
+        "--input-file",
+        help="File containing names to greet (one per line)",
+    ),
+]
+
+NumberArg1 = Annotated[
     float,
-    typer.Option(
-        "--bitrate",
-        "-b",
-        help="Target bitrate in kbps",
-    ),
+    typer.Argument(help="First number"),
 ]
 
-InputPath = Annotated[
-    Path,
-    typer.Argument(
-        help="Input WAV file or directory for batch processing",
-        exists=True,
-    ),
-]
-
-Pattern = Annotated[
-    str,
-    typer.Option(
-        help="Glob pattern for batch file discovery",
-    ),
-]
-
-SetupAll = Annotated[
-    bool,
-    typer.Option(
-        help="Set up all supported codecs",
-    ),
-]
-
-ShowLicenses = Annotated[
-    bool,
-    typer.Option(
-        help="Display license information for codec reference code",
-    ),
+NumberArg2 = Annotated[
+    float,
+    typer.Argument(help="Second number"),
 ]
