@@ -56,10 +56,15 @@ def setup(
         return
 
     if setup_all:
-        names = list_provider_names()
-        console.print(f"Setting up {len(names)} codecs...")
-        for name in names:
-            _setup_codec(name, manager)
+        result = manager.setup_all()
+        for name, bin_dir in result.succeeded.items():
+            console.print(f"[green]✓ {name} built successfully[/green]")
+            console.print(f"  Binaries: {bin_dir}")
+        for name, error in result.failed.items():
+            console.print(f"[red]✗ {name} setup failed: {error}[/red]")
+        if result.failed and not result.succeeded:
+            raise typer.Exit(code=1)
+        return
     elif codec_name:
         _setup_codec(codec_name, manager)
     else:

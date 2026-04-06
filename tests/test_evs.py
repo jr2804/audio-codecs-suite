@@ -15,6 +15,8 @@ from audio_codecs_suite.exceptions import (
     CodecNotInstalledError,
 )
 
+_PLAT_DIR = "linux-x86_64"
+
 
 class TestEVSCodecRegistration:
     """Tests for EVS codec registration."""
@@ -131,23 +133,21 @@ class TestEVSNotInstalled:
             codec.decode(dummy)
 
     def test_encode_wrong_sample_rate(self, tmp_path: Path) -> None:
-        """Encoding a file with unsupported sample rate should raise AudioFormatError."""
+        """Encoding a file with unsupported sample rate should raise ValueError."""
         import soundfile as sf
 
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = EVSCodec(config=config)
 
-        # Create fake encoder so we get past the not-installed check
-        bin_dir = tmp_path / "cache" / "evs" / "bin"
+        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_cod").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_cod").chmod(0o755)
 
-        # Create a 22.05 kHz WAV file
         bad_wav = tmp_path / "test_22k.wav"
         sf.write(str(bad_wav), [0.0] * 100, 22050)
 
-        with pytest.raises(AudioFormatError, match="EVS supports"):
+        with pytest.raises(ValueError, match="Unsupported sample rate"):
             codec.encode(bad_wav, 13.2)
 
 
@@ -157,23 +157,22 @@ class TestEVSPaths:
     def test_encoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
         codec = EVSCodec(config=config)
-        assert codec._encoder_path() == tmp_path / "evs" / "bin" / "EVS_cod"
+        assert codec._encoder_path() == tmp_path / f"evs/{_PLAT_DIR}/bin/EVS_cod"
 
     def test_decoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
         codec = EVSCodec(config=config)
-        assert codec._decoder_path() == tmp_path / "evs" / "bin" / "EVS_dec"
+        assert codec._decoder_path() == tmp_path / f"evs/{_PLAT_DIR}/bin/EVS_dec"
 
 
 class TestEVSEncodeErrors:
     """Tests for EVS encode error paths."""
 
     def test_encode_subprocess_failure(self, wav_16k: Path, tmp_path: Path) -> None:
-        """Test that a failing encoder subprocess raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "evs" / "bin"
+        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_cod").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "EVS_cod").chmod(0o755)
@@ -182,11 +181,10 @@ class TestEVSEncodeErrors:
             codec.encode(wav_16k, 13.2, tmp_path / "out.evs")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
-        """Test that missing output file raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "evs" / "bin"
+        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_cod").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_cod").chmod(0o755)
@@ -200,11 +198,10 @@ class TestEVSDecodeErrors:
     """Tests for EVS decode error paths."""
 
     def test_decode_missing_file(self, tmp_path: Path) -> None:
-        """Test that decoding a missing file raises AudioFormatError."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "evs" / "bin"
+        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_dec").chmod(0o755)
@@ -213,11 +210,10 @@ class TestEVSDecodeErrors:
             codec.decode(tmp_path / "nonexistent.evs")
 
     def test_decode_subprocess_failure(self, tmp_path: Path) -> None:
-        """Test that a failing decoder subprocess raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "evs" / "bin"
+        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "EVS_dec").chmod(0o755)
@@ -229,11 +225,10 @@ class TestEVSDecodeErrors:
             codec.decode(encoded, tmp_path / "out.wav")
 
     def test_decode_no_output_file(self, tmp_path: Path) -> None:
-        """Test that missing decoder output raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "evs" / "bin"
+        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_dec").chmod(0o755)
@@ -249,7 +244,7 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "evs" / "bin"
+        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_dec").chmod(0o755)

@@ -15,6 +15,8 @@ from audio_codecs_suite.exceptions import (
     CodecNotInstalledError,
 )
 
+_PLAT_DIR = "linux-x86_64"
+
 
 class TestAMRNBCodecRegistration:
     """Tests for AMR-NB codec registration."""
@@ -96,17 +98,17 @@ class TestAMRNBNotInstalled:
             codec.decode(dummy)
 
     def test_encode_wrong_sample_rate(self, wav_16k: Path, tmp_path: Path) -> None:
-        """Encoding a 16kHz file with AMR-NB should raise AudioFormatError."""
+        """Encoding a 16kHz file with AMR-NB should raise ValueError."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = AMRNBCodec(config=config)
 
         # Create fake encoder so we get past the not-installed check
-        bin_dir = tmp_path / "cache" / "amr-nb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "encoder").chmod(0o755)
 
-        with pytest.raises(AudioFormatError, match="8000 Hz"):
+        with pytest.raises(ValueError, match="Unsupported sample rate"):
             codec.encode(wav_16k, 12.2)
 
 
@@ -116,12 +118,12 @@ class TestAMRNBPaths:
     def test_encoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
         codec = AMRNBCodec(config=config)
-        assert codec._encoder_path() == tmp_path / "amr-nb" / "bin" / "encoder"
+        assert codec._encoder_path() == tmp_path / f"amr-nb/{_PLAT_DIR}/bin/encoder"
 
     def test_decoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
         codec = AMRNBCodec(config=config)
-        assert codec._decoder_path() == tmp_path / "amr-nb" / "bin" / "decoder"
+        assert codec._decoder_path() == tmp_path / f"amr-nb/{_PLAT_DIR}/bin/decoder"
 
 
 class TestAMRNBEncodeErrors:
@@ -132,9 +134,8 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = AMRNBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-nb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        # Create an encoder that exits with error
         (bin_dir / "encoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "encoder").chmod(0o755)
 
@@ -146,9 +147,8 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = AMRNBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-nb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        # Encoder that exits 0 but doesn't produce output
         (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "encoder").chmod(0o755)
 
@@ -161,7 +161,7 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = AMRNBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-nb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "decoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "decoder").chmod(0o755)
@@ -174,7 +174,7 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = AMRNBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-nb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "decoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "decoder").chmod(0o755)

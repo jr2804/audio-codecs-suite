@@ -15,6 +15,8 @@ from audio_codecs_suite.exceptions import (
     CodecNotInstalledError,
 )
 
+_PLAT_DIR = "linux-x86_64"
+
 
 class TestAMRWBCodecRegistration:
     """Tests for AMR-WB codec registration."""
@@ -97,17 +99,16 @@ class TestAMRWBNotInstalled:
             codec.decode(dummy)
 
     def test_encode_wrong_sample_rate(self, wav_8k: Path, tmp_path: Path) -> None:
-        """Encoding an 8kHz file with AMR-WB should raise AudioFormatError."""
+        """Encoding an 8kHz file with AMR-WB should raise ValueError."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = AMRWBCodec(config=config)
 
-        # Create fake encoder so we get past the not-installed check
-        bin_dir = tmp_path / "cache" / "amr-wb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-wb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "encoder").chmod(0o755)
 
-        with pytest.raises(AudioFormatError, match="16000 Hz"):
+        with pytest.raises(ValueError, match="Unsupported sample rate"):
             codec.encode(wav_8k, 12.65)
 
 
@@ -117,23 +118,22 @@ class TestAMRWBPaths:
     def test_encoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
         codec = AMRWBCodec(config=config)
-        assert codec._encoder_path() == tmp_path / "amr-wb" / "bin" / "encoder"
+        assert codec._encoder_path() == tmp_path / f"amr-wb/{_PLAT_DIR}/bin/encoder"
 
     def test_decoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
         codec = AMRWBCodec(config=config)
-        assert codec._decoder_path() == tmp_path / "amr-wb" / "bin" / "decoder"
+        assert codec._decoder_path() == tmp_path / f"amr-wb/{_PLAT_DIR}/bin/decoder"
 
 
 class TestAMRWBEncodeErrors:
     """Tests for AMR-WB encode error paths."""
 
     def test_encode_subprocess_failure(self, wav_16k: Path, tmp_path: Path) -> None:
-        """Test that a failing encoder subprocess raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = AMRWBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-wb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-wb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "encoder").chmod(0o755)
@@ -142,11 +142,10 @@ class TestAMRWBEncodeErrors:
             codec.encode(wav_16k, 12.65, tmp_path / "out.amr")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
-        """Test that missing output file raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = AMRWBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-wb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-wb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "encoder").chmod(0o755)
@@ -156,11 +155,10 @@ class TestAMRWBEncodeErrors:
             codec.encode(wav_16k, 12.65, output)
 
     def test_decode_missing_file(self, tmp_path: Path) -> None:
-        """Test that decoding a missing file raises AudioFormatError."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = AMRWBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-wb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-wb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "decoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "decoder").chmod(0o755)
@@ -169,11 +167,10 @@ class TestAMRWBEncodeErrors:
             codec.decode(tmp_path / "nonexistent.amr")
 
     def test_decode_subprocess_failure(self, tmp_path: Path) -> None:
-        """Test that a failing decoder subprocess raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = AMRWBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-wb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-wb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "decoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "decoder").chmod(0o755)
@@ -185,11 +182,10 @@ class TestAMRWBEncodeErrors:
             codec.decode(encoded, tmp_path / "out.wav")
 
     def test_decode_no_output_file(self, tmp_path: Path) -> None:
-        """Test that missing decoder output raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = AMRWBCodec(config=config)
 
-        bin_dir = tmp_path / "cache" / "amr-wb" / "bin"
+        bin_dir = tmp_path / f"cache/amr-wb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "decoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "decoder").chmod(0o755)

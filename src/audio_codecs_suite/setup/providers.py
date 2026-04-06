@@ -7,46 +7,16 @@ codec's SDO reference implementation from source.
 from __future__ import annotations
 
 import shutil
-import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import override
+from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-
-
-def _check_tool(name: str) -> bool:
-    """Check if a command-line tool is available on PATH.
-
-    Args:
-        name: Name of the executable to find.
-
-    Returns:
-        True if the tool is found on PATH.
-    """
-    return shutil.which(name) is not None
-
-
-def _run(cmd: list[str], cwd: Path | None = None) -> None:
-    """Run a subprocess command, raising BuildError on failure.
-
-    Args:
-        cmd: Command and arguments.
-        cwd: Working directory for the command.
-
-    Raises:
-        BuildError: If the command returns a non-zero exit code.
-    """
-    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)  # noqa: S603
-    if result.returncode != 0:
-        raise BuildError(
-            "unknown",
-            f"Command '{' '.join(cmd)}' failed (exit {result.returncode}):\n"
-            f"stdout: {result.stdout}\nstderr: {result.stderr}",
-        )
+from audio_codecs_suite.setup.platform import detect_build_tools, detect_compiler
 
 
 @register_provider
@@ -62,20 +32,28 @@ class AMRNBProvider(SetupProvider):
 
     codec_name = "amr-nb"
 
-    # 3GPP TS 26.104 archive (latest version with ANSI-C source)
     SOURCE_URL = (
         "https://www.3gpp.org/ftp/Specs/archive/26_series/26.104/26104-j00.zip"
     )
-    # The ANSI-C source is a nested zip inside the main archive
-    INNER_ZIP_PATTERN = "*ANSI_C_source_code.zip"
 
-    # Build output executables
     ENCODER_NAME = "encoder"
     DECODER_NAME = "decoder"
+
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         self._bin_dir = self.build_dir / "bin"
+
+    @property
+    def encoder_name(self) -> str:
+        """Filename of the encoder executable."""
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        """Filename of the decoder executable."""
+        return self.DECODER_NAME
 
     @property
     def encoder_path(self) -> Path:
@@ -89,13 +67,12 @@ class AMRNBProvider(SetupProvider):
 
     @override
     def is_available(self) -> bool:
-        """Check if gcc and make are available.
+        """Check if a C compiler and make are available."""
+        compiler = detect_compiler()
+        tools = detect_build_tools()
+        return compiler is not None and "make" in tools
 
-        Returns:
-            True if the build prerequisites are met.
-        """
-        return _check_tool("gcc") and _check_tool("make")
-
+    @override
     def download(self) -> Path:
         """Download the AMR-NB source from 3GPP FTP.
 
@@ -111,10 +88,11 @@ class AMRNBProvider(SetupProvider):
             tmp_path = Path(tmp)
             outer_zip = tmp_path / "26104-j00.zip"
 
-            # Download outer zip using curl (handles SSL/redirects)
-            _run(["curl", "-fsSL", "-o", str(outer_zip), self.SOURCE_URL])
+            run_build_command(
+                ["curl", "-fsSL", "-o", str(outer_zip), self.SOURCE_URL],
+                codec_name=self.codec_name,
+            )
 
-            # Extract outer zip to find the inner ANSI-C source zip
             with zipfile.ZipFile(outer_zip) as zf:
                 inner_candidates = [
                     n for n in zf.namelist()
@@ -126,19 +104,18 @@ class AMRNBProvider(SetupProvider):
                 zf.extract(inner_name, tmp_path)
                 inner_zip = tmp_path / inner_name
 
-            # Extract inner zip (contains c-code/ directory)
             with zipfile.ZipFile(inner_zip) as zf:
                 zf.extractall(source_dir)
 
-        # The source is in source_dir/c-code/
         c_code_dir = source_dir / "c-code"
         if not c_code_dir.is_dir():
             raise BuildError(self.codec_name, f"Expected c-code/ dir not found in {source_dir}")
 
         return c_code_dir
 
+    @override
     def build(self, source_dir: Path) -> Path:
-        """Build the AMR-NB encoder and decoder with gcc.
+        """Build the AMR-NB encoder and decoder.
 
         Args:
             source_dir: Directory containing the c-code/ with makefile.gcc.
@@ -152,9 +129,13 @@ class AMRNBProvider(SetupProvider):
         if not makefile.is_file():
             raise BuildError(self.codec_name, f"makefile.gcc not found in {source_dir}")
 
-        _run(["make", "-f", "makefile.gcc", "CC=gcc"], cwd=source_dir)
+        compiler = detect_compiler() or "gcc"
+        run_build_command(
+            ["make", "-f", "makefile.gcc", f"CC={compiler}"],
+            codec_name=self.codec_name,
+            cwd=source_dir,
+        )
 
-        # Move built executables to bin dir
         for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
             src = source_dir / exe_name
             dst = self._bin_dir / exe_name
@@ -193,20 +174,28 @@ class AMRWBProvider(SetupProvider):
 
     codec_name = "amr-wb"
 
-    # 3GPP TS 26.204 archive (latest version with ANSI-C source)
     SOURCE_URL = (
         "https://www.3gpp.org/ftp/Specs/archive/26_series/26.204/26204-j00.zip"
     )
-    # The ANSI-C source is a nested zip inside the main archive
-    INNER_ZIP_PATTERN = "*ANSI*C_source_code*.zip"
 
-    # Build output executables
     ENCODER_NAME = "encoder"
     DECODER_NAME = "decoder"
+
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         self._bin_dir = self.build_dir / "bin"
+
+    @property
+    def encoder_name(self) -> str:
+        """Filename of the encoder executable."""
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        """Filename of the decoder executable."""
+        return self.DECODER_NAME
 
     @property
     def encoder_path(self) -> Path:
@@ -220,13 +209,12 @@ class AMRWBProvider(SetupProvider):
 
     @override
     def is_available(self) -> bool:
-        """Check if gcc and make are available.
+        """Check if a C compiler and make are available."""
+        compiler = detect_compiler()
+        tools = detect_build_tools()
+        return compiler is not None and "make" in tools
 
-        Returns:
-            True if the build prerequisites are met.
-        """
-        return _check_tool("gcc") and _check_tool("make")
-
+    @override
     def download(self) -> Path:
         """Download the AMR-WB source from 3GPP FTP.
 
@@ -242,10 +230,11 @@ class AMRWBProvider(SetupProvider):
             tmp_path = Path(tmp)
             outer_zip = tmp_path / "26204-j00.zip"
 
-            # Download outer zip using curl (handles SSL/redirects)
-            _run(["curl", "-fsSL", "-o", str(outer_zip), self.SOURCE_URL])
+            run_build_command(
+                ["curl", "-fsSL", "-o", str(outer_zip), self.SOURCE_URL],
+                codec_name=self.codec_name,
+            )
 
-            # Extract outer zip to find the inner ANSI-C source zip
             with zipfile.ZipFile(outer_zip) as zf:
                 inner_candidates = [
                     n for n in zf.namelist()
@@ -257,20 +246,18 @@ class AMRWBProvider(SetupProvider):
                 zf.extract(inner_name, tmp_path)
                 inner_zip = tmp_path / inner_name
 
-            # Extract inner zip (contains c-code/ directory)
             with zipfile.ZipFile(inner_zip) as zf:
                 zf.extractall(source_dir)
 
-        # The source is in source_dir/<dirname>/c-code/
-        # Find the c-code directory (may be nested under a versioned dir)
         c_code_dirs = list(source_dir.rglob("c-code"))
         if not c_code_dirs:
             raise BuildError(self.codec_name, f"Expected c-code/ dir not found in {source_dir}")
 
         return c_code_dirs[0]
 
+    @override
     def build(self, source_dir: Path) -> Path:
-        """Build the AMR-WB encoder and decoder with gcc.
+        """Build the AMR-WB encoder and decoder.
 
         Args:
             source_dir: Directory containing the c-code/ with makefile.gcc.
@@ -284,12 +271,13 @@ class AMRWBProvider(SetupProvider):
         if not makefile.is_file():
             raise BuildError(self.codec_name, f"makefile.gcc not found in {source_dir}")
 
-        # -fcommon is needed for GCC 10+ which defaults to -fno-common,
-        # which causes linker errors with the AMR-WB reference code's
-        # tentative definitions (e.g. duplicate 'dhf' symbol).
-        _run(["make", "-f", "makefile.gcc", "CC=gcc", "CFLAGS=-Wall -I. -O4 -fcommon"], cwd=source_dir)
+        compiler = detect_compiler() or "gcc"
+        run_build_command(
+            ["make", "-f", "makefile.gcc", f"CC={compiler}", "CFLAGS=-Wall -I. -O4 -fcommon"],
+            codec_name=self.codec_name,
+            cwd=source_dir,
+        )
 
-        # Move built executables to bin dir
         for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
             src = source_dir / exe_name
             dst = self._bin_dir / exe_name
@@ -329,27 +317,28 @@ class EVSProvider(SetupProvider):
 
     codec_name = "evs"
 
-    # 3GPP TS 26.443 archive (latest version with ANSI-C source)
     SOURCE_URL = (
         "https://www.3gpp.org/ftp/Specs/archive/26_series/26.443/26443-j00.zip"
     )
 
-    # Build output executables
     ENCODER_NAME = "EVS_cod"
     DECODER_NAME = "EVS_dec"
 
-    # Supported bitrates in bps (as required by the EVS encoder CLI)
-    NATIVE_BITRATES = (
-        5900, 7200, 8000, 9600, 13200, 16400,
-        24400, 32000, 48000, 64000, 96000, 128000,
-    )
-    AMRWB_IO_BITRATES = (
-        6600, 8850, 12650, 14250, 15850, 18250, 19850, 23050, 23850,
-    )
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         self._bin_dir = self.build_dir / "bin"
+
+    @property
+    def encoder_name(self) -> str:
+        """Filename of the encoder executable."""
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        """Filename of the decoder executable."""
+        return self.DECODER_NAME
 
     @property
     def encoder_path(self) -> Path:
@@ -363,13 +352,12 @@ class EVSProvider(SetupProvider):
 
     @override
     def is_available(self) -> bool:
-        """Check if gcc and make are available.
+        """Check if a C compiler and make are available."""
+        compiler = detect_compiler()
+        tools = detect_build_tools()
+        return compiler is not None and "make" in tools
 
-        Returns:
-            True if the build prerequisites are met.
-        """
-        return _check_tool("gcc") and _check_tool("make")
-
+    @override
     def download(self) -> Path:
         """Download the EVS source from 3GPP FTP.
 
@@ -385,10 +373,11 @@ class EVSProvider(SetupProvider):
             tmp_path = Path(tmp)
             outer_zip = tmp_path / "26443-j00.zip"
 
-            # Download outer zip using curl (handles SSL/redirects)
-            _run(["curl", "-fsSL", "-o", str(outer_zip), self.SOURCE_URL])
+            run_build_command(
+                ["curl", "-fsSL", "-o", str(outer_zip), self.SOURCE_URL],
+                codec_name=self.codec_name,
+            )
 
-            # Extract outer zip to find the inner ANSI-C source zip
             with zipfile.ZipFile(outer_zip) as zf:
                 inner_candidates = [
                     n for n in zf.namelist()
@@ -400,19 +389,18 @@ class EVSProvider(SetupProvider):
                 zf.extract(inner_name, tmp_path)
                 inner_zip = tmp_path / inner_name
 
-            # Extract inner zip (contains c-code/ directory with subdirs)
             with zipfile.ZipFile(inner_zip) as zf:
                 zf.extractall(source_dir)
 
-        # The source is in source_dir/c-code/
         c_code_dir = source_dir / "c-code"
         if not c_code_dir.is_dir():
             raise BuildError(self.codec_name, f"Expected c-code/ dir not found in {source_dir}")
 
         return c_code_dir
 
+    @override
     def build(self, source_dir: Path) -> Path:
-        """Build the EVS encoder and decoder with gcc.
+        """Build the EVS encoder and decoder.
 
         Args:
             source_dir: Directory containing c-code/ with Makefile.
@@ -426,9 +414,13 @@ class EVSProvider(SetupProvider):
         if not makefile.is_file():
             raise BuildError(self.codec_name, f"Makefile not found in {source_dir}")
 
-        _run(["make", "CC=gcc", "OPTIM=2"], cwd=source_dir)
+        compiler = detect_compiler() or "gcc"
+        run_build_command(
+            ["make", f"CC={compiler}", "OPTIM=2"],
+            codec_name=self.codec_name,
+            cwd=source_dir,
+        )
 
-        # Move built executables to bin dir
         for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
             src = source_dir / exe_name
             dst = self._bin_dir / exe_name

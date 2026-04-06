@@ -3,20 +3,19 @@
 The module provides:
 
 - :class:`SetupProvider` — abstract base for per-codec download/build recipes
+- :class:`SetupAllResult` — result of setting up all codecs
 - :class:`SetupManager` — orchestrator that manages setup providers and runs setups
 """
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
-
-if TYPE_CHECKING:
-    pass
+from audio_codecs_suite.setup.platform import detect_platform
 
 
 class SetupProvider(ABC):
@@ -33,15 +32,17 @@ class SetupProvider(ABC):
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         self._config = config or CodecConfig()
+        self._platform_info = detect_platform()
 
     @property
     def build_dir(self) -> Path:
         """Directory where the codec's source is built.
 
         Returns:
-            Path like ``~/.cache/audio-codecs-suite/<codec-name>/``.
+            Platform-aware path like
+            ``~/.cache/audio-codecs-suite/<codec-name>/<platform>/``.
         """
-        return self._config.cache_dir / self.codec_name
+        return self._config.cache_dir / self.codec_name / self._platform_info.dir_name
 
     @abstractmethod
     def is_available(self) -> bool:
@@ -50,6 +51,27 @@ class SetupProvider(ABC):
         Returns:
             True if the system has all required tools (compiler, cmake, etc.).
         """
+
+    def is_installed(self) -> bool:
+        """Check if executables exist in the platform-aware cache dir.
+
+        Returns:
+            True if both encoder and decoder exist.
+        """
+        bin_dir = self.build_dir / "bin"
+        return (bin_dir / self.encoder_name).is_file() and (
+            bin_dir / self.decoder_name
+        ).is_file()
+
+    @property
+    @abstractmethod
+    def encoder_name(self) -> str:
+        """Filename of the encoder executable."""
+
+    @property
+    @abstractmethod
+    def decoder_name(self) -> str:
+        """Filename of the decoder executable."""
 
     @abstractmethod
     def download(self) -> Path:
@@ -70,8 +92,19 @@ class SetupProvider(ABC):
             Path to the directory containing the built executables.
         """
 
+    @staticmethod
+    def download_prebuilt() -> Path | None:
+        """Download pre-built binaries if available.
+
+        Override in subclasses that support pre-built downloads.
+
+        Returns:
+            Path to the binary directory, or None if not available.
+        """
+        return None
+
     def setup(self) -> Path:
-        """Run the full setup: download + build.
+        """Run the full setup: check installed → prebuilt → download + build.
 
         Returns:
             Path to the directory containing the built executables.
@@ -79,6 +112,16 @@ class SetupProvider(ABC):
         Raises:
             BuildError: If any step fails.
         """
+        # 1. Already installed?
+        if self.is_installed():
+            return self.build_dir / "bin"
+
+        # 2. Try pre-built binaries
+        prebuilt = self.download_prebuilt()
+        if prebuilt is not None:
+            return prebuilt
+
+        # 3. Build from source
         if not self.is_available():
             raise BuildError(self.codec_name, "Prerequisites not met")
 
@@ -101,6 +144,24 @@ class SetupProvider(ABC):
     @abstractmethod
     def license_text(self) -> str:
         """Return the codec's license text for display."""
+
+
+@dataclass
+class SetupAllResult:
+    """Result of setting up all codecs.
+
+    Attributes:
+        succeeded: Mapping of codec name to binary directory path.
+        failed: Mapping of codec name to error message.
+    """
+
+    succeeded: dict[str, Path] = field(default_factory=dict)
+    failed: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def all_ok(self) -> bool:
+        """Whether all codecs were set up successfully."""
+        return not self.failed
 
 
 # Provider registry: maps codec name → provider class
@@ -177,22 +238,22 @@ class SetupManager:
         provider = get_provider(codec_name, self._config)
         return provider.setup()
 
-    def setup_all(self) -> dict[str, Path]:
-        """Set up all registered codecs.
+    def setup_all(self) -> SetupAllResult:
+        """Set up all registered codecs gracefully.
+
+        Individual codec failures are recorded but do not abort the
+        remaining setups.
 
         Returns:
-            Dict mapping codec name to the built executables directory.
-
-        Raises:
-            BuildError: If any codec fails to set up.
+            SetupAllResult with succeeded and failed mappings.
         """
-        results: dict[str, Path] = {}
+        result = SetupAllResult()
         for name in list_provider_names():
             try:
-                results[name] = self.setup_codec(name)
-            except BuildError:
-                raise
-        return results
+                result.succeeded[name] = self.setup_codec(name)
+            except BuildError as exc:
+                result.failed[name] = str(exc)
+        return result
 
     def is_codec_installed(self, codec_name: str) -> bool:
         """Check if a codec is already installed (built).
@@ -207,7 +268,7 @@ class SetupManager:
             provider = get_provider(codec_name, self._config)
         except BuildError:
             return False
-        return provider.is_available()
+        return provider.is_installed()
 
     def get_license(self, codec_name: str) -> str:
         """Get license text for a codec.

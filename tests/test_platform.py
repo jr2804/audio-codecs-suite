@@ -1,0 +1,133 @@
+"""Tests for the platform detection module."""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+from audio_codecs_suite.setup.platform import (
+    PlatformInfo,
+    detect_build_tools,
+    detect_compiler,
+    detect_platform,
+)
+
+
+class TestPlatformInfo:
+    """Tests for PlatformInfo named tuple."""
+
+    def test_dir_name(self) -> None:
+        info = PlatformInfo(os="linux", arch="x86_64")
+        assert info.dir_name == "linux-x86_64"
+
+    def test_dir_name_macos_arm(self) -> None:
+        info = PlatformInfo(os="macos", arch="arm64")
+        assert info.dir_name == "macos-arm64"
+
+    def test_dir_name_windows(self) -> None:
+        info = PlatformInfo(os="windows", arch="x86_64")
+        assert info.dir_name == "windows-x86_64"
+
+    def test_fields(self) -> None:
+        info = PlatformInfo(os="linux", arch="aarch64")
+        assert info.os == "linux"
+        assert info.arch == "aarch64"
+
+
+class TestDetectPlatform:
+    """Tests for detect_platform()."""
+
+    def test_linux_x86_64(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+            mock_sys.platform = "linux"
+            mock_platform.machine.return_value = "x86_64"
+            info = detect_platform()
+            assert info == PlatformInfo(os="linux", arch="x86_64")
+
+    def test_macos_arm64(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+            mock_sys.platform = "darwin"
+            mock_platform.machine.return_value = "arm64"
+            info = detect_platform()
+            assert info == PlatformInfo(os="macos", arch="arm64")
+
+    def test_windows_amd64(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+            mock_sys.platform = "win32"
+            mock_platform.machine.return_value = "AMD64"
+            info = detect_platform()
+            assert info == PlatformInfo(os="windows", arch="x86_64")
+
+    def test_linux_aarch64(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+            mock_sys.platform = "linux"
+            mock_platform.machine.return_value = "aarch64"
+            info = detect_platform()
+            assert info == PlatformInfo(os="linux", arch="arm64")
+
+    def test_current_platform(self) -> None:
+        """Test on actual platform — should return valid PlatformInfo."""
+        info = detect_platform()
+        assert info.os in ("linux", "macos", "windows")
+        assert info.arch in ("x86_64", "arm64", "aarch64")
+        assert "-" in info.dir_name
+
+
+class TestDetectCompiler:
+    """Tests for detect_compiler()."""
+
+    def test_finds_gcc(self) -> None:
+        """On this system gcc should be available."""
+        result = detect_compiler()
+        assert result in ("gcc", "clang")
+
+    def test_no_compiler(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.return_value = None
+            assert detect_compiler() is None
+
+    def test_prefers_gcc_over_clang(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.side_effect = lambda name: name == "gcc" or None
+            assert detect_compiler() == "gcc"
+
+    def test_clang_fallback(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            def fake_which(name: str) -> str | None:
+                if name == "clang":
+                    return "/usr/bin/clang"
+                return None
+            mock_shutil.which.side_effect = fake_which
+            assert detect_compiler() == "clang"
+
+    def test_msvc_on_windows(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            def fake_which(name: str) -> str | None:
+                if name == "cl.exe":
+                    return r"C:\MSVC\cl.exe"
+                return None
+            mock_shutil.which.side_effect = fake_which
+            assert detect_compiler() == "msvc"
+
+
+class TestDetectBuildTools:
+    """Tests for detect_build_tools()."""
+
+    def test_finds_make(self) -> None:
+        """On this system make should be available."""
+        tools = detect_build_tools()
+        assert "make" in tools
+
+    def test_no_tools(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.return_value = None
+            assert detect_build_tools() == []
+
+    def test_only_valid_tools(self) -> None:
+        """Return value should only contain valid tool names."""
+        tools = detect_build_tools()
+        valid = {"make", "cmake", "nmake"}
+        assert all(t in valid for t in tools)
