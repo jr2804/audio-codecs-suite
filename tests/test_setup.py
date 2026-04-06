@@ -15,7 +15,7 @@ from audio_codecs_suite.setup.manager import (
     get_provider,
     list_provider_names,
 )
-from audio_codecs_suite.setup.providers import AMRNBProvider, _check_tool
+from audio_codecs_suite.setup.providers import AMRNBProvider, AMRWBProvider, EVSProvider, _check_tool
 
 
 class TestSetupProviderABC:
@@ -92,6 +92,78 @@ class TestAMRNBProvider:
 
     def test_setup_raises_if_prerequisites_not_met(self) -> None:
         provider = AMRNBProvider()
+        with patch.object(provider, "is_available", return_value=False), \
+             pytest.raises(BuildError, match="Prerequisites not met"):
+            provider.setup()
+
+
+class TestAMRWBProvider:
+    """Tests for the AMR-WB setup provider."""
+
+    def test_codec_name(self) -> None:
+        provider = AMRWBProvider()
+        assert provider.codec_name == "amr-wb"
+
+    def test_is_available_with_tools(self) -> None:
+        provider = AMRWBProvider()
+        assert provider.is_available() is True
+
+    def test_is_available_no_gcc(self) -> None:
+        provider = AMRWBProvider()
+        with patch("audio_codecs_suite.setup.providers._check_tool", return_value=False):
+            assert provider.is_available() is False
+
+    def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_path / "test-cache")
+        provider = AMRWBProvider(config=config)
+        assert provider.encoder_path == tmp_path / "test-cache" / "amr-wb" / "bin" / "encoder"
+        assert provider.decoder_path == tmp_path / "test-cache" / "amr-wb" / "bin" / "decoder"
+
+    def test_license_text(self) -> None:
+        provider = AMRWBProvider()
+        text = provider.license_text()
+        assert "3GPP" in text
+        assert "TS 26.204" in text
+        assert "AMR-WB" in text
+
+    def test_setup_raises_if_prerequisites_not_met(self) -> None:
+        provider = AMRWBProvider()
+        with patch.object(provider, "is_available", return_value=False), \
+             pytest.raises(BuildError, match="Prerequisites not met"):
+            provider.setup()
+
+
+class TestEVSProvider:
+    """Tests for the EVS setup provider."""
+
+    def test_codec_name(self) -> None:
+        provider = EVSProvider()
+        assert provider.codec_name == "evs"
+
+    def test_is_available_with_tools(self) -> None:
+        provider = EVSProvider()
+        assert provider.is_available() is True
+
+    def test_is_available_no_gcc(self) -> None:
+        provider = EVSProvider()
+        with patch("audio_codecs_suite.setup.providers._check_tool", return_value=False):
+            assert provider.is_available() is False
+
+    def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_path / "test-cache")
+        provider = EVSProvider(config=config)
+        assert provider.encoder_path == tmp_path / "test-cache" / "evs" / "bin" / "EVS_cod"
+        assert provider.decoder_path == tmp_path / "test-cache" / "evs" / "bin" / "EVS_dec"
+
+    def test_license_text(self) -> None:
+        provider = EVSProvider()
+        text = provider.license_text()
+        assert "3GPP" in text
+        assert "TS 26.443" in text
+        assert "EVS" in text
+
+    def test_setup_raises_if_prerequisites_not_met(self) -> None:
+        provider = EVSProvider()
         with patch.object(provider, "is_available", return_value=False), \
              pytest.raises(BuildError, match="Prerequisites not met"):
             provider.setup()

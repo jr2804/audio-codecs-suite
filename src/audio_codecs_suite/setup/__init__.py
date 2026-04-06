@@ -12,10 +12,12 @@ from audio_codecs_suite.setup.manager import (  # noqa: F401
     list_provider_names,
     register_provider,
 )
-from audio_codecs_suite.setup.providers import AMRNBProvider  # noqa: F401
+from audio_codecs_suite.setup.providers import AMRNBProvider, AMRWBProvider, EVSProvider  # noqa: F401
 
 __all__ = [
     "AMRNBProvider",
+    "AMRWBProvider",
+    "EVSProvider",
     "SetupManager",
     "SetupProvider",
     "get_provider",
