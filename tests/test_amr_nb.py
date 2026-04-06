@@ -97,21 +97,6 @@ class TestAMRNBNotInstalled:
         with pytest.raises(CodecNotInstalledError, match="amr-nb"):
             codec.decode(dummy)
 
-    def test_encode_wrong_sample_rate(self, wav_16k: Path, tmp_path: Path) -> None:
-        """Encoding a 16kHz file with AMR-NB should raise ValueError."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
-        codec = AMRNBCodec(config=config)
-
-        # Create fake encoder so we get past the not-installed check
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
-        bin_dir.mkdir(parents=True)
-        (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "encoder").chmod(0o755)
-
-        with pytest.raises(ValueError, match="Unsupported sample rate"):
-            codec.encode(wav_16k, 12.2)
-
-
 class TestAMRNBPaths:
     """Tests for AMR-NB executable path resolution."""
 

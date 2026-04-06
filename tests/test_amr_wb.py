@@ -98,20 +98,6 @@ class TestAMRWBNotInstalled:
         with pytest.raises(CodecNotInstalledError, match="amr-wb"):
             codec.decode(dummy)
 
-    def test_encode_wrong_sample_rate(self, wav_8k: Path, tmp_path: Path) -> None:
-        """Encoding an 8kHz file with AMR-WB should raise ValueError."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
-        codec = AMRWBCodec(config=config)
-
-        bin_dir = tmp_path / f"cache/amr-wb/{_PLAT_DIR}/bin"
-        bin_dir.mkdir(parents=True)
-        (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "encoder").chmod(0o755)
-
-        with pytest.raises(ValueError, match="Unsupported sample rate"):
-            codec.encode(wav_8k, 12.65)
-
-
 class TestAMRWBPaths:
     """Tests for AMR-WB executable path resolution."""
 

@@ -1,4 +1,12 @@
-"""Base class for subprocess-based codec wrappers."""
+"""Base class for subprocess-based codec wrappers.
+
+Handles the full encode/decode pipeline:
+- Read any format via soundfile (or raw PCM with explicit params)
+- Resample to codec's required sample rate using soxr
+- Convert to int16 for the codec subprocess
+- Run the codec CLI executable
+- Write decoded output as WAV in the decoder's native bit depth
+"""
 
 from __future__ import annotations
 
@@ -16,6 +24,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
+from audio_codecs_suite.io.audio import resample, to_int16
 from audio_codecs_suite.setup.platform import detect_platform
 
 
@@ -24,10 +33,11 @@ class SubprocessCodec(CodecProtocol):
 
     Subclasses only need to declare ClassVar configuration and implement
     ``encode_args`` and ``decode_args``. The base class handles:
-    - WAV → raw PCM conversion and cleanup
+    - Reading any format via soundfile
+    - Resampling to the codec's required sample rate
+    - Converting to int16 for the codec subprocess
     - Subprocess execution with timeout and error handling
-    - Raw PCM → WAV conversion and cleanup
-    - Platform-aware binary path resolution
+    - Writing decoded output as WAV
 
     Attributes:
         encoder_bin: Executable filename for the encoder.
@@ -76,7 +86,7 @@ class SubprocessCodec(CodecProtocol):
 
         Args:
             bitrate: Target bitrate in kbps.
-            raw_input: Path to raw PCM input file (16-bit signed, mono).
+            raw_input: Path to raw PCM input file (16-bit signed int).
             output: Path for the encoded output file.
             **kwargs: Additional arguments (e.g. sample_rate for EVS).
 
@@ -112,15 +122,32 @@ class SubprocessCodec(CodecProtocol):
         """
         run_codec_command(cmd, operation=operation, codec_name=self.name)
 
-    @override
-    def encode(self, input_path: Path, bitrate: float, output_path: Path | None = None) -> Path:
-        """Encode a WAV file using the codec's reference encoder.
+    def _resolve_sample_rate(self, input_sr: int) -> int:
+        """Find the best matching supported sample rate for encoding.
 
-        Pipeline: validate → read WAV → mixdown → write raw PCM →
-                  subprocess encode → verify output → cleanup.
+        If the input rate is directly supported, return it.
+        Otherwise return the closest supported rate (for resampling).
 
         Args:
-            input_path: Path to input WAV file.
+            input_sr: Input sample rate in Hz.
+
+        Returns:
+            The target sample rate for the codec.
+        """
+        if input_sr in self.supported_sample_rates:
+            return input_sr
+        # Pick the closest supported rate
+        return min(self.supported_sample_rates, key=lambda sr: abs(sr - input_sr))
+
+    @override
+    def encode(self, input_path: Path, bitrate: float, output_path: Path | None = None) -> Path:
+        """Encode an audio file using the codec's reference encoder.
+
+        Pipeline: read → resample if needed → convert to int16 →
+                  write raw PCM → subprocess encode → verify output.
+
+        Args:
+            input_path: Path to input audio file (any format soundfile supports).
             bitrate: Target bitrate in kbps.
             output_path: Optional output path for the encoded file.
 
@@ -129,18 +156,12 @@ class SubprocessCodec(CodecProtocol):
 
         Raises:
             CodecNotInstalledError: If the encoder is not installed.
-            AudioFormatError: If input format is invalid.
             CodecError: If encoding fails.
         """
         if not self._encoder_path().is_file():
             raise CodecNotInstalledError(self.name)
 
         self.validate_bitrate(bitrate)
-
-        # Validate sample rate
-        info = sf.info(str(input_path))
-        sr = int(info.samplerate)
-        self.validate_sample_rate(sr)
 
         if output_path is None:
             output_path = (
@@ -150,17 +171,27 @@ class SubprocessCodec(CodecProtocol):
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Read WAV and convert to raw 16-bit PCM
-        samples, _sr = sf.read(str(input_path), dtype="int16")
-        if samples.ndim > 1:
-            samples = samples.mean(axis=1).astype(np.int16)
+        # Read audio (preserves channels)
+        samples, sr = sf.read(str(input_path), always_2d=False, dtype="float64")
+
+        # Determine target sample rate and resample if needed
+        target_sr = self._resolve_sample_rate(int(sr))
+        samples_2d = samples.reshape(-1, 1) if samples.ndim == 1 else samples
+
+        if target_sr != int(sr):
+            samples_2d = resample(samples_2d, int(sr), target_sr)
+
+        # Convert to int16
+        pcm_int16 = to_int16(samples_2d)
+        # Flatten for raw file: interleave channels
+        pcm_flat = pcm_int16.flatten()
 
         # Write raw PCM to temp file
         raw_pcm = output_path.with_suffix(".raw")
-        samples.tofile(str(raw_pcm))
+        pcm_flat.tofile(str(raw_pcm))
 
         try:
-            cmd = self.encode_args(bitrate, raw_pcm, output_path, sample_rate=sr)
+            cmd = self.encode_args(bitrate, raw_pcm, output_path, sample_rate=target_sr)
             self._run_codec(cmd, "encoding")
         finally:
             raw_pcm.unlink(missing_ok=True)
@@ -175,8 +206,7 @@ class SubprocessCodec(CodecProtocol):
     def decode(self, encoded_path: Path, output_path: Path | None = None, **kwargs: int) -> Path:
         """Decode an encoded file back to WAV.
 
-        Pipeline: validate → subprocess decode → read raw PCM →
-                  write WAV → cleanup.
+        Pipeline: subprocess decode → read raw PCM → write WAV.
 
         Args:
             encoded_path: Path to the encoded file.
@@ -185,7 +215,7 @@ class SubprocessCodec(CodecProtocol):
                 (e.g. sample_rate for EVS).
 
         Returns:
-            Path to the decoded WAV file.
+            Path to the decoded WAV file (PCM_16).
 
         Raises:
             CodecNotInstalledError: If the decoder is not installed.
@@ -209,16 +239,15 @@ class SubprocessCodec(CodecProtocol):
         try:
             cmd = self.decode_args(encoded_path, raw_pcm, **kwargs)
             self._run_codec(cmd, "decoding")
-        finally:
-            # Clean up raw PCM only if it exists (may not on decode failure)
-            pass
+        except BaseException:
+            raw_pcm.unlink(missing_ok=True)
+            raise
 
         if not raw_pcm.is_file():
             msg = f"{self.name} decoding produced no output"
             raise CodecError(msg)
 
         try:
-            # Read raw PCM (16-bit signed, mono) and write as WAV
             out_sr = kwargs.get("sample_rate", self.sample_rate)
             samples = np.fromfile(str(raw_pcm), dtype=np.int16)
             sf.write(str(output_path), samples, out_sr, subtype="PCM_16")

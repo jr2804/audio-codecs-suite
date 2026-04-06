@@ -1,4 +1,10 @@
-"""Audio I/O utilities for WAV file reading and writing."""
+"""Audio I/O utilities for reading, writing, and converting audio files.
+
+All file I/O uses ``soundfile`` exclusively. RAW/PCM headerless files
+require explicit parameters (sample rate, channels, bit depth, endianness).
+Resampling uses ``soxr`` (SoX Resampler) when the source sample rate
+doesn't match the target.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+import soxr
 
 from audio_codecs_suite.exceptions import AudioFormatError
 
@@ -35,7 +42,8 @@ class AudioData:
     """Audio signal data with metadata.
 
     Attributes:
-        samples: Audio samples as numpy array (shape: frames or frames x channels).
+        samples: Audio samples as numpy array. Shape is ``(frames,)`` for
+            mono or ``(frames, channels)`` for multi-channel. Always float64.
         sample_rate: Sample rate in Hz.
         channels: Number of audio channels.
     """
@@ -56,7 +64,7 @@ class AudioData:
 
 
 def read_audio_info(path: Path) -> AudioInfo:
-    """Read metadata from a WAV file without loading samples.
+    """Read metadata from an audio file without loading samples.
 
     Args:
         path: Path to the audio file.
@@ -85,13 +93,18 @@ def read_audio_info(path: Path) -> AudioInfo:
     )
 
 
-def read_audio(path: Path, mono: bool = True, target_sr: int | None = None) -> AudioData:
-    """Read audio from a WAV file.
+def read_audio(
+    path: Path,
+    target_sr: int | None = None,
+) -> AudioData:
+    """Read audio from a file, preserving all channels.
+
+    If ``target_sr`` is set and differs from the file's sample rate,
+    the audio is resampled using ``soxr``.
 
     Args:
         path: Path to the audio file.
-        mono: If True, convert to mono by averaging channels.
-        target_sr: If set, validate that the file matches this sample rate.
+        target_sr: If set, resample to this rate if needed.
 
     Returns:
         ``AudioData`` with samples and metadata.
@@ -108,24 +121,59 @@ def read_audio(path: Path, mono: bool = True, target_sr: int | None = None) -> A
     except Exception as exc:
         raise AudioFormatError(str(path), str(exc)) from exc
 
-    if target_sr is not None and sr != target_sr:
-        raise AudioFormatError(
-            str(path),
-            f"Expected sample rate {target_sr}, got {sr}",
-        )
-
     channels = 1
     if samples.ndim == 2:
         channels = samples.shape[1]
-        if mono:
-            samples = samples.mean(axis=1)
-            channels = 1
 
-    return AudioData(
-        samples=samples.astype(np.float64),
-        sample_rate=int(sr),
-        channels=channels,
-    )
+    samples = samples.astype(np.float64)
+
+    if target_sr is not None and sr != target_sr:
+        samples = resample(samples, sr, target_sr)
+        sr = target_sr
+
+    return AudioData(samples=samples, sample_rate=int(sr), channels=channels)
+
+
+def read_raw_pcm(
+    path: Path,
+    sample_rate: int,
+    channels: int = 1,
+    dtype: str = "int16",
+    endian: str = "LITTLE",
+) -> AudioData:
+    """Read a raw PCM (headerless) audio file.
+
+    Args:
+        path: Path to the raw PCM file.
+        sample_rate: Sample rate in Hz.
+        channels: Number of audio channels.
+        dtype: Numpy dtype string (e.g. 'int16', 'float32').
+        endian: Endianness — 'LITTLE' or 'BIG'.
+
+    Returns:
+        ``AudioData`` with samples and metadata.
+
+    Raises:
+        AudioFormatError: If the file cannot be read.
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise AudioFormatError(str(path), "File not found")
+
+    try:
+        samples = np.fromfile(str(path), dtype=dtype)
+    except Exception as exc:
+        raise AudioFormatError(str(path), str(exc)) from exc
+
+    samples = samples.astype(np.float64)
+
+    if channels > 1:
+        if len(samples) % channels != 0:
+            msg = f"PCM data length {len(samples)} not divisible by {channels} channels"
+            raise AudioFormatError(str(path), msg)
+        samples = samples.reshape(-1, channels)
+
+    return AudioData(samples=samples, sample_rate=sample_rate, channels=channels)
 
 
 def write_audio(
@@ -147,9 +195,42 @@ def write_audio(
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-
     sf.write(str(path), samples, sample_rate, subtype=subtype)
     return path
+
+
+def resample(
+    samples: np.ndarray,
+    from_sr: int,
+    to_sr: int,
+) -> np.ndarray:
+    """Resample audio using soxr (SoX Resampler).
+
+    Args:
+        samples: Audio samples as numpy array. Shape ``(frames,)`` or
+            ``(frames, channels)``.
+        from_sr: Source sample rate in Hz.
+        to_sr: Target sample rate in Hz.
+
+    Returns:
+        Resampled audio array with the same shape convention.
+    """
+    if from_sr == to_sr:
+        return samples
+
+    return soxr.resample(samples, from_sr, to_sr)
+
+
+def to_int16(samples: np.ndarray) -> np.ndarray:
+    """Convert float64 samples to int16, clipping to valid range.
+
+    Args:
+        samples: Audio samples as float64 numpy array.
+
+    Returns:
+        Int16 samples, same shape.
+    """
+    return np.clip(samples * 32767, -32768, 32767).astype(np.int16)
 
 
 def generate_test_wav(

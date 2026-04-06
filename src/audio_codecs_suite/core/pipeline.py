@@ -59,10 +59,6 @@ class Pipeline:
 
         codec.validate_bitrate(bitrate)
 
-        # Get sample rate from input
-        info = read_audio_info(input_path)
-        codec.validate_sample_rate(info.sample_rate)
-
         self._config.ensure_dirs()
 
         # Determine output paths
@@ -78,6 +74,9 @@ class Pipeline:
 
         # Decode
         actual_decoded = codec.decode(actual_encoded, decoded_path)
+
+        # Get sample rate from input for the result metadata
+        info = read_audio_info(input_path)
 
         return CodecResult(
             input_path=input_path,

@@ -14,6 +14,9 @@ from audio_codecs_suite.io.audio import (
     generate_test_wav,
     read_audio,
     read_audio_info,
+    read_raw_pcm,
+    resample,
+    to_int16,
     write_audio,
 )
 
@@ -68,24 +71,90 @@ class TestReadAudioInfo:
 class TestReadAudio:
     """Tests for read_audio."""
 
-    def test_read_mono(self, wav_16k: Path) -> None:
-        data = read_audio(wav_16k, mono=True)
+    def test_read_preserves_channels(self, wav_16k: Path) -> None:
+        data = read_audio(wav_16k)
         assert data.sample_rate == 16000
         assert data.channels == 1
         assert data.samples.ndim == 1
         assert data.is_mono
 
-    def test_read_with_target_sr(self, wav_16k: Path) -> None:
+    def test_read_with_matching_target_sr(self, wav_16k: Path) -> None:
         data = read_audio(wav_16k, target_sr=16000)
         assert data.sample_rate == 16000
 
-    def test_read_wrong_target_sr(self, wav_16k: Path) -> None:
-        with pytest.raises(AudioFormatError, match="Expected sample rate"):
-            read_audio(wav_16k, target_sr=8000)
+    def test_read_resamples_to_target_sr(self, wav_16k: Path) -> None:
+        """Reading with a different target_sr should resample, not raise."""
+        data = read_audio(wav_16k, target_sr=8000)
+        assert data.sample_rate == 8000
 
     def test_read_missing_file(self, tmp_path: Path) -> None:
         with pytest.raises(AudioFormatError, match="File not found"):
             read_audio(tmp_path / "nonexistent.wav")
+
+
+class TestReadRawPcm:
+    """Tests for read_raw_pcm."""
+
+    def test_read_mono_int16(self, tmp_path: Path) -> None:
+        samples = np.array([100, -200, 300, -400], dtype=np.int16)
+        pcm_path = tmp_path / "mono.raw"
+        samples.tofile(str(pcm_path))
+
+        data = read_raw_pcm(pcm_path, sample_rate=16000, channels=1, dtype="int16")
+        assert data.channels == 1
+        assert data.sample_rate == 16000
+        assert len(data.samples) == 4
+
+    def test_read_stereo_int16(self, tmp_path: Path) -> None:
+        samples = np.array([100, 200, 300, 400, 500, 600], dtype=np.int16)
+        pcm_path = tmp_path / "stereo.raw"
+        samples.tofile(str(pcm_path))
+
+        data = read_raw_pcm(pcm_path, sample_rate=16000, channels=2, dtype="int16")
+        assert data.channels == 2
+        assert data.samples.shape == (3, 2)
+
+    def test_read_missing_file(self, tmp_path: Path) -> None:
+        with pytest.raises(AudioFormatError, match="File not found"):
+            read_raw_pcm(tmp_path / "nonexistent.raw", sample_rate=16000)
+
+
+class TestResample:
+    """Tests for resample function."""
+
+    def test_same_rate_noop(self) -> None:
+        samples = np.zeros(16000, dtype=np.float64)
+        result = resample(samples, 16000, 16000)
+        assert result is samples
+
+    def test_downsample_mono(self) -> None:
+        samples = np.zeros(16000, dtype=np.float64)
+        result = resample(samples, 16000, 8000)
+        assert len(result) == 8000
+
+    def test_downsample_stereo(self) -> None:
+        samples = np.zeros((16000, 2), dtype=np.float64)
+        result = resample(samples, 16000, 8000)
+        assert result.shape[0] == 8000
+        assert result.shape[1] == 2
+
+
+class TestToInt16:
+    """Tests for to_int16 conversion."""
+
+    def test_float_to_int16(self) -> None:
+        samples = np.array([0.0, 0.5, -0.5, 1.0, -1.0], dtype=np.float64)
+        result = to_int16(samples)
+        assert result.dtype == np.int16
+        assert result[0] == 0
+        assert result[1] > 0
+        assert result[2] < 0
+
+    def test_clipping(self) -> None:
+        samples = np.array([2.0, -2.0], dtype=np.float64)
+        result = to_int16(samples)
+        assert result[0] == 32767
+        assert result[1] == -32768
 
 
 class TestWriteAudio:

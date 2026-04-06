@@ -98,20 +98,6 @@ class TestG722NotInstalled:
         with pytest.raises(CodecNotInstalledError, match="g722"):
             codec.decode(dummy)
 
-    def test_encode_wrong_sample_rate(self, wav_8k: Path, tmp_path: Path) -> None:
-        """Encoding an 8kHz file with G.722 should raise ValueError."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
-        codec = G722Codec(config=config)
-
-        bin_dir = tmp_path / f"cache/g722/{_PLAT_DIR}/bin"
-        bin_dir.mkdir(parents=True)
-        (bin_dir / "g722_encoder").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "g722_encoder").chmod(0o755)
-
-        with pytest.raises(ValueError, match="Unsupported sample rate"):
-            codec.encode(wav_8k, 64.0)
-
-
 class TestG722Paths:
     """Tests for G.722 executable path resolution."""
 

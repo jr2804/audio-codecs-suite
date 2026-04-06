@@ -132,25 +132,6 @@ class TestEVSNotInstalled:
         with pytest.raises(CodecNotInstalledError, match="evs"):
             codec.decode(dummy)
 
-    def test_encode_wrong_sample_rate(self, tmp_path: Path) -> None:
-        """Encoding a file with unsupported sample rate should raise ValueError."""
-        import soundfile as sf
-
-        config = CodecConfig(cache_dir=tmp_path / "cache")
-        codec = EVSCodec(config=config)
-
-        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
-        bin_dir.mkdir(parents=True)
-        (bin_dir / "EVS_cod").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "EVS_cod").chmod(0o755)
-
-        bad_wav = tmp_path / "test_22k.wav"
-        sf.write(str(bad_wav), [0.0] * 100, 22050)
-
-        with pytest.raises(ValueError, match="Unsupported sample rate"):
-            codec.encode(bad_wav, 13.2)
-
-
 class TestEVSPaths:
     """Tests for EVS executable path resolution."""
 
