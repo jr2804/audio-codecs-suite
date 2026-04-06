@@ -1,0 +1,22 @@
+# Makefile.g722 — Build g722_encoder and g722_decoder from g722_cli.c
+# Requires libg722 to be built first via CMake in LIBG722_DIR.
+#
+# Usage:
+#   make -f Makefile.g722 LIBG722_DIR=/path/to/libg722 [CC=gcc]
+
+CC      ?= gcc
+CFLAGS  := -Wall -O2 -I$(LIBG722_DIR)
+
+.PHONY: all clean
+
+all: g722_encoder g722_decoder
+
+g722_encoder: g722_cli.c
+	$(CC) $(CFLAGS) -o $@ $< -L$(LIBG722_DIR) -lg722 -lm
+	ln -sf g722_encoder g722_decoder || true
+
+g722_decoder: g722_encoder
+	cp g722_encoder g722_decoder
+
+clean:
+	rm -f g722_encoder g722_decoder

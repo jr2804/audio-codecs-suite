@@ -23,12 +23,16 @@ from audio_codecs_suite.setup.providers import (  # noqa: F401
     AMRNBProvider,
     AMRWBProvider,
     EVSProvider,
+    G722Provider,
+    LC3PlusProvider,
 )
 
 __all__ = [
     "AMRNBProvider",
     "AMRWBProvider",
     "EVSProvider",
+    "G722Provider",
+    "LC3PlusProvider",
     "PlatformInfo",
     "SetupAllResult",
     "SetupManager",

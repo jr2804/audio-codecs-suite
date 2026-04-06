@@ -16,7 +16,7 @@ from audio_codecs_suite.setup.manager import (
     get_provider,
     list_provider_names,
 )
-from audio_codecs_suite.setup.providers import AMRNBProvider, AMRWBProvider, EVSProvider
+from audio_codecs_suite.setup.providers import AMRNBProvider, AMRWBProvider, EVSProvider, G722Provider, LC3PlusProvider
 
 # Platform dir name for this system
 _PLAT_DIR = "linux-x86_64"
@@ -232,7 +232,11 @@ class TestSetupManager:
              patch.object(AMRWBProvider, "is_installed", return_value=False), \
              patch.object(AMRWBProvider, "is_available", return_value=False), \
              patch.object(EVSProvider, "is_installed", return_value=False), \
-             patch.object(EVSProvider, "is_available", return_value=False):
+             patch.object(EVSProvider, "is_available", return_value=False), \
+             patch.object(G722Provider, "is_installed", return_value=False), \
+             patch.object(G722Provider, "is_available", return_value=False), \
+             patch.object(LC3PlusProvider, "is_installed", return_value=False), \
+             patch.object(LC3PlusProvider, "is_available", return_value=False):
             result = manager.setup_all()
 
         assert isinstance(result, SetupAllResult)
