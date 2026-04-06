@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -11,46 +12,66 @@ APP_NAME_UPPERCASE = "AUDIO_CODECS_SUITE"
 
 # Global options
 
-OutputFile = Annotated[
-    str | None,
+OutputDir = Annotated[
+    Path | None,
     typer.Option(
-        "--output-file",
+        "--output-dir",
         "-o",
-        help="Path to output file",
-        envvar=f"{APP_NAME_UPPERCASE}_OUTPUT_FILE",
+        help="Directory for output files",
+        envvar=f"{APP_NAME_UPPERCASE}_OUTPUT_DIR",
     ),
 ]
 
-Cache = Annotated[
+CacheDir = Annotated[
+    Path | None,
+    typer.Option(
+        "--cache-dir",
+        help="Cache directory for codec artifacts",
+        envvar=f"{APP_NAME_UPPERCASE}_CACHE_DIR",
+    ),
+]
+
+# Command-specific arguments and options
+
+CodecName = Annotated[
+    str,
+    typer.Argument(help="Codec name (e.g. amr-nb, amr-wb, evs, g722, lc3, lc3+)"),
+]
+
+Bitrate = Annotated[
+    float,
+    typer.Option(
+        "--bitrate",
+        "-b",
+        help="Target bitrate in kbps",
+    ),
+]
+
+InputPath = Annotated[
+    Path,
+    typer.Argument(
+        help="Input WAV file or directory for batch processing",
+        exists=True,
+    ),
+]
+
+Pattern = Annotated[
+    str,
+    typer.Option(
+        help="Glob pattern for batch file discovery",
+    ),
+]
+
+SetupAll = Annotated[
     bool,
     typer.Option(
-        "--cache/--no-cache",
-        help="Enable or disable caching",
-        envvar=f"{APP_NAME_UPPERCASE}_CACHE",
+        help="Set up all supported codecs",
     ),
 ]
 
-# Command-specific arguments
-
-NameArg = Annotated[
-    str,
-    typer.Argument(help="Name to greet"),
-]
-
-InputFileArg = Annotated[
-    typer.FileText | None,
+ShowLicenses = Annotated[
+    bool,
     typer.Option(
-        "--input-file",
-        help="File containing names to greet (one per line)",
+        help="Display license information for codec reference code",
     ),
-]
-
-NumberArg1 = Annotated[
-    float,
-    typer.Argument(help="First number"),
-]
-
-NumberArg2 = Annotated[
-    float,
-    typer.Argument(help="Second number"),
 ]

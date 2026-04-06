@@ -3,57 +3,158 @@
 from __future__ import annotations
 
 import typer
+from rich.console import Console
+from rich.table import Table
 
 from audio_codecs_suite.cli import args
 from audio_codecs_suite.cli.app import app
+from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.pipeline import Pipeline
+from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.setup.manager import SetupManager, get_provider, list_provider_names
 
-# Application name for environment variables
-APP_NAME_UPPERCASE = "AUDIO_CODECS_SUITE"
+console = Console()
 
-# Default command (runs when no command provided)
 
-@app.command()
-def default() -> None:
-    """Default command showing welcome message."""
-    typer.echo(f"Welcome to Audio Codecs Suite!")
-    typer.echo("Use --help to see available commands.")
-
-# Greet command
-
-@app.command()
-def greet(
-    name: args.NameArg,
-    input_file: args.InputFileArg = None,
-    output_file: args.OutputFile = None,
-    cache: args.Cache = True,
+@app.command("list")
+def list_codecs(
+    cache_dir: args.CacheDir = None,
 ) -> None:
-    """Greet a person by name."""
-    if input_file:
-        # Read names from file
-        names = [line.strip() for line in input_file if line.strip()]
-        for n in names:
-            typer.echo(f"Hello, {n}!")
+    """List all supported codecs and their installation status."""
+    config = CodecConfig(cache_dir=cache_dir) if cache_dir else CodecConfig()
+    codecs = registry.list_all_with_status(config=config)
+
+    table = Table(title="Supported Codecs")
+    table.add_column("Codec", style="cyan", no_wrap=True)
+    table.add_column("Installed", style="green")
+
+    for entry in codecs:
+        installed = "✓" if entry["installed"] else "✗"
+        style = "green" if entry["installed"] else "red"
+        table.add_row(str(entry["name"]), f"[{style}]{installed}[/{style}]")
+
+    console.print(table)
+
+
+@app.command()
+def setup(
+    codec_name: args.CodecName = None,
+    setup_all: args.SetupAll = False,
+    show_licenses: args.ShowLicenses = False,
+    cache_dir: args.CacheDir = None,
+) -> None:
+    """Download and build a codec's reference implementation.
+
+    Run 'audio-codecs setup <codec-name>' to set up a specific codec,
+    or use --all to set up all supported codecs.
+    """
+    config = CodecConfig(cache_dir=cache_dir) if cache_dir else CodecConfig()
+    manager = SetupManager(config=config)
+
+    if show_licenses:
+        _show_licenses(codec_name, setup_all, config)
+        return
+
+    if setup_all:
+        result = manager.setup_all()
+        for name, bin_dir in result.succeeded.items():
+            console.print(f"[green]✓ {name} built successfully[/green]")
+            console.print(f"  Binaries: {bin_dir}")
+        for name, error in result.failed.items():
+            console.print(f"[red]✗ {name} setup failed: {error}[/red]")
+        if result.failed and not result.succeeded:
+            raise typer.Exit(code=1)
+        return
+    elif codec_name:
+        _setup_codec(codec_name, manager)
     else:
-        typer.echo(f"Hello, {name}!")
+        console.print("[yellow]Specify a codec name or use --all[/yellow]")
+        raise typer.Exit(code=1)
 
-    # Show option values (for demonstration)
-    if output_file:
-        typer.echo(f"Output file: {output_file}")
-    typer.echo(f"Cache: {'enabled' if cache else 'disabled'}")
 
-# Add command
+def _setup_codec(codec_name: str, manager: SetupManager) -> None:
+    """Set up a single codec.
+
+    Args:
+        codec_name: Name of the codec to set up.
+        manager: The setup manager instance.
+    """
+    console.print(f"[cyan]Setting up {codec_name}...[/cyan]")
+    try:
+        bin_dir = manager.setup_codec(codec_name)
+        console.print(f"[green]✓ {codec_name} built successfully[/green]")
+        console.print(f"  Binaries: {bin_dir}")
+    except Exception as exc:
+        console.print(f"[red]✗ {codec_name} setup failed: {exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+
+def _show_licenses(codec_name: str | None, show_all: bool, config: CodecConfig) -> None:
+    """Show license information for codec(s)."""
+    if show_all:
+        names = list_provider_names()
+    elif codec_name:
+        names = [codec_name]
+    else:
+        console.print("[yellow]Specify a codec name or use --all[/yellow]")
+        return
+
+    for name in names:
+        try:
+            text = get_provider(name, config).license_text()
+            console.print(f"\n[bold cyan]License for {name}:[/bold cyan]")
+            console.print(text)
+        except Exception as exc:
+            console.print(f"[red]Could not get license for {name}: {exc}[/red]")
+
 
 @app.command()
-def add(
-    number1: args.NumberArg1,
-    number2: args.NumberArg2,
-    output_file: args.OutputFile = None,
+def evaluate(
+    input_path: args.InputPath,
+    codec_name: str = typer.Argument(help="Codec name"),
+    bitrate: args.Bitrate = ...,
+    output_dir: args.OutputDir = None,
+    pattern: args.Pattern = "*.wav",
+    cache_dir: args.CacheDir = None,
 ) -> None:
-    """Add two numbers together."""
-    result = number1 + number2
-    typer.echo(f"The sum of {number1} and {number2} is {result}")
+    """Evaluate a codec: encode and decode an audio file (or directory of files).
 
-    if output_file:
-        with open(output_file, "w") as f:
-            f.write(str(result))
-        typer.echo(f"Result written to {output_file}")
+    Produces clean vs. codec-degraded signal pairs for quality evaluation.
+    """
+    config = CodecConfig(cache_dir=cache_dir) if cache_dir else CodecConfig()
+    pipeline = Pipeline(config=config)
+
+    if input_path.is_dir():
+        results = pipeline.run_batch(
+            input_dir=input_path,
+            codec_name=codec_name,
+            bitrate=bitrate,
+            output_dir=output_dir,
+            pattern=pattern,
+        )
+        console.print(f"[green]Processed {len(results)} files[/green]")
+        for result in results:
+            console.print(f"  {result.input_path.name} → {result.decoded_path}")
+    else:
+        result = pipeline.run(
+            input_path=input_path,
+            codec_name=codec_name,
+            bitrate=bitrate,
+            output_dir=output_dir,
+        )
+        console.print(f"[green]Encoded:[/green] {result.encoded_path}")
+        console.print(f"[green]Decoded:[/green] {result.decoded_path}")
+
+
+@app.command()
+def status(
+    cache_dir: args.CacheDir = None,
+) -> None:
+    """Show installation status of all codecs."""
+    config = CodecConfig(cache_dir=cache_dir) if cache_dir else CodecConfig()
+    installed = registry.list_installed(config=config)
+    all_names = registry.list_names()
+
+    console.print(f"[green]Installed: {len(installed)}/{len(all_names)}[/green]")
+    for name in installed:
+        console.print(f"  ✓ {name}")
