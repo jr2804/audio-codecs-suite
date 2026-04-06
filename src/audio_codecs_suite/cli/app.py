@@ -6,24 +6,27 @@ from importlib.metadata import version
 
 import typer
 
-# Version management
+
 def _get_version() -> str:
     """Get application version from package metadata."""
     try:
         return version("audio_codecs_suite")
     except Exception:
-        return "0.0.0"  # Fallback for development mode
+        return "0.0.0"
+
 
 app = typer.Typer(
-    name="audio_codecs_suite",
-    help="Standardized speech codec evaluation toolkit using official SDO reference implementations",
+    name="audio-codecs",
+    help="Standardized speech codec evaluation toolkit using official SDO reference implementations.",
     add_completion=True,
     no_args_is_help=True,
+    rich_markup_mode="rich",
 )
+
 
 @app.callback(invoke_without_command=True)
 def _callback(
-    version: bool = typer.Option(
+    show_version: bool = typer.Option(
         False,
         "--version",
         "-v",
@@ -31,8 +34,8 @@ def _callback(
         is_eager=True,
     ),
 ) -> None:
-    """Standardized speech codec evaluation toolkit using official SDO reference implementations"""
-    if version:
+    """Standardized speech codec evaluation toolkit."""
+    if show_version:
         typer.echo(_get_version())
         raise typer.Exit()
 

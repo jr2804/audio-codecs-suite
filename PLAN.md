@@ -1,0 +1,188 @@
+# PLAN: Audio Codecs Suite — Standardized Speech Codec Evaluation Toolkit
+
+## Goal
+
+A Python package + CLI that encodes and decodes speech signals using official SDO reference implementations (downloaded/built on demand, never bundled). The primary use case is preparing clean vs. codec-degraded signal pairs for external quality evaluation. Supports batch processing of directories.
+
+## Context
+
+- **Current state:** Greenfield project. No code exists yet.
+- **Project root:** `/root/.openclaw/workspace-coder/projects/audio-codecs-suite/`
+- **Key principle:** Python code does NOT implement codecs — it orchestrates official SDO reference code/executables, downloaded and built on demand.
+- **Key principle:** No quality metrics in this project — that is a separate concern.
+- **Key principle:** Reference code/executables are NEVER part of the repository. A `codec setup` mechanism downloads/extracts/builds them into a user-local cache directory.
+
+### Supported Codecs
+
+| # | Codec | SDO | Standard | Bitrates | Sample Rates |
+|---|-------|-----|----------|----------|-------------|
+| 1 | AMR-NB | 3GPP | TS 26.073 (fixed-point), TS 26.104 (float-point) | 4.75, 5.15, 5.9, 6.7, 7.4, 7.95, 10.2, 12.2 kbps | 8 kHz |
+| 2 | AMR-WB | 3GPP | TS 26.173 (fixed-point), TS 26.204 (float-point) | 6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85 kbps | 16 kHz |
+| 3 | EVS | 3GPP | TS 26.441–26.451 | 5.9–128 kbps | 8, 16, 32, 48 kHz |
+| 4 | G.722 | ITU-T | G.722 (2009) | 64, 56, 48 kbps | 16 kHz |
+| 5 | LC3 | ETSI / ISO | TS 103 634 | 16–320 kbps | 8, 16, 32, 48 kHz |
+| 6 | LC3+ | ETSI / Fraunhofer | (ETSI, not Bluetooth SIG) | 16–320+ kbps | 8, 16, 32, 48 kHz |
+
+### Reference Implementation Sources
+
+| Codec | Source | URL / Reference | Format | Build Required |
+|-------|--------|-----------------|--------|---------------|
+| AMR-NB | 3GPP FTP | `3gpp.org/ftp/Specs/archive/26_series/26.104` | ANSI-C source | ✅ compile |
+| AMR-WB | 3GPP FTP | `3gpp.org/ftp/Specs/archive/26_series/26.204` | ANSI-C source | ✅ compile |
+| EVS | 3GPP FTP | `3gpp.org/ftp/tsg_sa/WG4_CODEC/EVS_Testing/CR26442/` & `CR26443/` | ANSI-C source (encoder + decoder) | ✅ compile |
+| G.722 | ITU-T App. IV | `itu.int/rec/T-REC-G.722-200911-S!AppIV/en` | ANSI-C source (STL2009) | ✅ compile |
+| LC3 | ETSI / Fraunhofer | `github.com/google/liblc3` (qualified reference) | C source (CMake) | ✅ cmake build |
+| LC3+ | ETSI / Fraunhofer | `github.com/Fraunhofer-IIS/LC3plus` or ETSI portal | C source (CMake) | ✅ cmake build |
+
+> **Note on LC3:** Google's `liblc3` is the qualified reference for Bluetooth SIG LC3. Fraunhofer also provides reference code; both are derived from the ETSI standard (TS 103 634).
+
+> **Note on LC3+:** Defined by ETSI (not Bluetooth SIG — LC3+ is NOT royalty-free and NOT compatible with standard LC3). Fraunhofer provides the reference implementation. Available from ETSI portal (requires account) or via Fraunhofer GitHub mirror.
+
+> **Note on licensing:** All 3GPP reference code is available for evaluation purposes. ITU-T G.722 reference code is freely available. LC3 is royalty-free. LC3+ has licensing terms via Fraunhofer. Each codec's setup should display its license terms before downloading.
+
+### Key Files (planned)
+
+- `src/audio_codecs_suite/cli.py` — Typer CLI entry point
+- `src/audio_codecs_suite/core/codec.py` — `CodecProtocol` ABC
+- `src/audio_codecs_suite/core/pipeline.py` — Encode/Decode pipeline
+- `src/audio_codecs_suite/core/result.py` — `CodecResult` dataclass
+- `src/audio_codecs_suite/core/registry.py` — Codec registry
+- `src/audio_codecs_suite/io/audio.py` — WAV I/O, sample rate conversion
+- `src/audio_codecs_suite/codecs/amr_nb.py` — AMR-NB wrapper
+- `src/audio_codecs_suite/codecs/amr_wb.py` — AMR-WB wrapper
+- `src/audio_codecs_suite/codecs/evs.py` — EVS wrapper
+- `src/audio_codecs_suite/codecs/g722.py` — G.722 wrapper
+- `src/audio_codecs_suite/codecs/lc3.py` — LC3 wrapper
+- `src/audio_codecs_suite/codecs/lc3_plus.py` — LC3+ wrapper
+- `src/audio_codecs_suite/setup/manager.py` — Download/extract/build orchestrator
+- `src/audio_codecs_suite/setup/providers.py` — Per-codec download & build recipes
+- `src/audio_codecs_suite/config.py` — Paths, cache dir, settings
+
+### Patterns to Follow
+
+- src layout (`src/audio_codecs_suite/`)
+- Typer CLI (`typer[rich]`)
+- pyproject.toml for metadata, deps, entry points
+- uv for dependency management
+- Co-located tests: `src/audio_codecs_suite/module_test.py`
+- Google-style docstrings, mandatory type hints
+
+### Dependencies
+
+- `numpy` — signal array operations
+- `soundfile` or `scipy.io.wavfile` — WAV I/O
+- `typer[rich]` — CLI framework
+- `pydub` — format conversion helpers (optional)
+- External: C compiler (`gcc`/`clang`), `cmake`, `make` — for building reference code
+
+## Phases
+
+### Phase 1: Project Scaffold + Core Architecture
+
+**Deliverable:** Package structure, CLI skeleton, audio I/O, codec protocol, registry, pipeline, and codec setup manager skeleton — tested with a trivial passthrough codec.
+
+- [ ] Initialize project with `uv init`, pyproject.toml, src layout
+- [ ] Add dependencies: numpy, soundfile, typer[rich]
+- [ ] Create `src/audio_codecs_suite/io/audio.py` — WAV read/write, sample rate validation, mono handling, channel/depth info
+- [ ] Create `src/audio_codecs_suite/core/codec.py` — `CodecProtocol` ABC with `encode(input_path, bitrate) -> Path` and `decode(encoded_path) -> Path`
+- [ ] Create `src/audio_codecs_suite/core/result.py` — `CodecResult` dataclass (input, output, encoded, codec name, bitrate, sample rate, metadata)
+- [ ] Create `src/audio_codecs_suite/core/pipeline.py` — `Pipeline.run(input_path, codec_name, bitrate) -> CodecResult`
+- [ ] Create `src/audio_codecs_suite/core/registry.py` — Codec discovery by name, list available
+- [ ] Create `src/audio_codecs_suite/config.py` — `CodecConfig` with cache directory, paths
+- [ ] Create `src/audio_codecs_suite/exceptions.py` — `CodecError`, `CodecNotInstalledError`, `AudioFormatError`, `BuildError`
+- [ ] Create `src/audio_codecs_suite/setup/manager.py` — `SetupManager` that checks cache, downloads, extracts, builds
+- [ ] Create test fixtures: small WAV files (8kHz, 16kHz)
+- [ ] Write unit tests for I/O, pipeline, registry
+
+### Phase 2: Codec Setup System + AMR-NB
+
+**Deliverable:** The setup system works end-to-end. AMR-NB is the first real codec — download, build, encode, decode.
+
+- [ ] Create `src/audio_codecs_suite/setup/providers.py` — Base `SetupProvider` ABC and `AMRNBProvider`
+- [ ] Implement AMR-NB download from 3GPP FTP, build with gcc, produce encoder/decoder executables
+- [ ] Create `src/audio_codecs_suite/codecs/amr_nb.py` — subprocess wrapper for AMR-NB encoder/decoder
+- [ ] Register AMR-NB in registry
+- [ ] Integration test: real WAV → AMR-NB encode → decode → WAV, verify output exists
+- [ ] CLI command: `audio-codecs setup amr-nb` — downloads and builds
+- [ ] CLI command: `audio-codecs list codecs` — shows AMR-NB with status (installed/not installed)
+
+### Phase 3: AMR-WB + G.722
+
+**Deliverable:** AMR-WB and G.722 codecs fully working.
+
+- [ ] Create `AMRWBProvider` — download from 3GPP, build
+- [ ] Create `G722Provider` — download from ITU-T, build (STL2009)
+- [ ] Create `src/audio_codecs_suite/codecs/amr_wb.py`
+- [ ] Create `src/audio_codecs_suite/codecs/g722.py`
+- [ ] Register both in registry
+- [ ] Integration tests for both codecs
+
+### Phase 4: EVS
+
+**Deliverable:** EVS codec working at multiple bitrates and sample rates.
+
+- [ ] Create `EVSProvider` — download from 3GPP FTP (CR26442 encoder + CR26443 decoder), build
+- [ ] Create `src/audio_codecs_suite/codecs/evs.py` — support multiple bitrates and sample rates (8/16/32/48 kHz)
+- [ ] Register in registry
+- [ ] Integration tests across bitrates
+
+### Phase 5: LC3 + LC3+
+
+**Deliverable:** LC3 and LC3+ codecs working.
+
+- [ ] Create `LC3Provider` — clone google/liblc3, cmake build, produce encoder/decoder
+- [ ] Create `LC3PlusProvider` — clone Fraunhofer LC3plus, cmake build
+- [ ] Create `src/audio_codecs_suite/codecs/lc3.py`
+- [ ] Create `src/audio_codecs_suite/codecs/lc3_plus.py`
+- [ ] Register both in registry
+- [ ] Integration tests for both
+
+### Phase 6: CLI Polish + Batch Processing
+
+**Deliverable:** Full CLI with batch mode, rich output, JSON export.
+
+- [ ] `audio-codecs evaluate INPUT.wav --codec evs --bitrate 24` — encode + decode, output pair
+- [ ] `audio-codecs evaluate DIR/ --codec amr-nb --bitrate 12.2` — batch mode, process all WAV files
+- [ ] `audio-codecs setup --all` — build all codecs
+- [ ] `audio-codecs status` — show which codecs are installed
+- [ ] Rich output: progress bars, summary tables
+- [ ] `--output-dir` flag to control where decoded files land
+- [ ] `--format json|csv` export option
+- [ ] End-to-end CLI tests
+
+## Validation
+
+- [ ] `uv run audio-codecs setup amr-nb` — downloads, builds, prints success
+- [ ] `uv run audio-codecs list codecs` — shows all 6 codecs with install status
+- [ ] `uv run audio-codecs evaluate test.wav --codec amr-nb --bitrate 12.2` — produces decoded WAV
+- [ ] `uv run audio-codecs evaluate test_dir/ --codec evs --bitrate 24 --output-dir results/` — batch processes all files
+- [ ] `uv run pytest --cov=src/audio_codecs_suite --cov-report=term-missing` — 90%+ coverage
+- [ ] `uv run ruff check src/ tests/` — no errors
+- [ ] `uv build` — produces installable wheel
+
+## Progress
+
+- [x] (2026-04-05 16:55Z) Created initial PLAN.md
+- [x] (2026-04-05 17:18Z) Revised PLAN.md v2 — removed metrics, focused on speech codecs, SDO reference only, added batch + setup system
+
+## Decisions
+
+- Decision: No quality metrics in this package / Rationale: Out of scope, metrics are a separate concern / Date: 2026-04-05
+- Decision: Only SDO reference code, never third-party implementations / Rationale: Standard conformance requires reference code / Date: 2026-04-05
+- Decision: Reference code downloaded/built on demand, never in repo / Rationale: Licensing, repo size, updateability / Date: 2026-04-05
+- Decision: Setup manager pattern with per-codec providers / Rationale: Each codec has unique download/build requirements / Date: 2026-04-05
+- Decision: Subprocess wrappers for all codecs / Rationale: Clean boundary, reference code is C/C++, no FFI complexity / Date: 2026-04-05
+- Decision: Start with AMR-NB as first real codec / Rationale: Simplest build, validates the setup + wrapper pattern end-to-end / Date: 2026-04-05
+- Decision: Typer for CLI / Rationale: Type-hint driven, less boilerplate / Date: 2026-04-05
+- Decision: Batch processing as core feature / Rationale: Evaluation scenarios typically need many files / Date: 2026-04-05
+- Decision: Cache directory for built codecs (default `~/.cache/audio-codecs-suite/`) / Rationale: User-local, survives package updates / Date: 2026-04-05
+
+## Notes
+
+- 3GPP reference code for AMR-NB/WB/EVS is available on 3GPP FTP but may require navigating the spec archive. URLs should be verified during implementation.
+- ITU-T G.722 reference is part of STL2009 (Software Tool Library). Available from ITU-T website.
+- LC3: Google's liblc3 provides `elc3` encoder and `dlc3` decoder CLIs. This is the Bluetooth-qualified reference.
+- LC3+: Fraunhofer's LC3plus is the reference. Note: LC3+ is NOT compatible with standard LC3, and has licensing terms.
+- All C reference code needs a C compiler (gcc/clang) and cmake (for LC3/LC3+). The setup manager should check for these prerequisites.
+- Some 3GPP reference code may use fixed-point arithmetic — float-point versions exist for most speech codecs.
+- EVS has the most complex build (two separate packages: encoder + decoder).
