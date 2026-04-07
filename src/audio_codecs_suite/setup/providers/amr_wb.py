@@ -16,6 +16,7 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.providers._download import download_file
 
 
 @register_provider
@@ -51,7 +52,7 @@ class AMRWBProvider(SetupProvider):
     def download(self) -> Path:
         """Download the AMR-WB source from 3GPP FTP.
 
-        Uses ``curl`` for robust SSL and redirect handling.
+        Uses stdlib urllib — no external tools required.
 
         Returns:
             Path to the extracted source directory.
@@ -63,10 +64,7 @@ class AMRWBProvider(SetupProvider):
             tmp_path = Path(tmp)
             outer_zip = tmp_path / "26204-j00.zip"
 
-            run_build_command(
-                ["curl", "-fsSL", "-o", str(outer_zip), self.SOURCE_URL],
-                codec_name=self.codec_name,
-            )
+            download_file(self.SOURCE_URL, outer_zip)
 
             with zipfile.ZipFile(outer_zip) as zf:
                 inner_candidates = [

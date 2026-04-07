@@ -32,9 +32,9 @@ audio-codecs status
 
 | Codec | Download method | Build tool | Notes |
 |-------|----------------|------------|-------|
-| AMR | `curl` → 3GPP FTP | `make` | Downloads `26104-j00.zip` |
-| AMR-WB | `curl` → 3GPP FTP | `make` | Downloads `26204-j00.zip` |
-| EVS | `curl` → 3GPP FTP | `make` | Downloads `26443-j00.zip` |
+| AMR | urllib (Python stdlib) | `make` | Downloads `26104-j00.zip` |
+| AMR-WB | urllib (Python stdlib) | `make` | Downloads `26204-j00.zip` |
+| EVS | urllib (Python stdlib) | `make` | Downloads `26443-j00.zip` |
 | G.722 | `git clone` GitHub | `cmake` + `make` | Builds `libg722` + CLI wrapper |
 | LC3plus | `git clone` GitHub | `make` | Builds floating-point variant |
 

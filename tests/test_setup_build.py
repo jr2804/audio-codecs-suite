@@ -19,9 +19,11 @@ class TestAMRProviderDownload:
     """Tests for AMR download logic."""
 
     def test_download_success(self, tmp_path: Path) -> None:
-        """Test download with mocked curl and valid zip."""
+        """Test download with mocked download_file and valid zip."""
         import io
         import zipfile
+
+        from audio_codecs_suite.setup.providers._download import download_file
 
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = AMRProvider(config=config)
@@ -38,17 +40,11 @@ class TestAMRProviderDownload:
             outer_zf.writestr("26104-i00_ANSI_C_source_code.zip", inner_buf.read())
         outer_buf.seek(0)
 
-        outer_zip_path = tmp_path / "outer.zip"
-        outer_zip_path.write_bytes(outer_buf.read())
+        with patch("audio_codecs_suite.setup.providers.amr.download_file") as mock_dl:
+            def fake_download(url: str, dest: Path) -> None:
+                dest.write_bytes(outer_buf.getvalue())
 
-        with patch("audio_codecs_suite.setup.providers.amr.run_build_command") as mock_run:
-
-            def fake_build(cmd: list[str], **kwargs: object) -> None:
-                import shutil
-
-                shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
-
-            mock_run.side_effect = fake_build
+            mock_dl.side_effect = fake_download
             source_dir = provider.download()
 
         assert source_dir.is_dir()
@@ -66,17 +62,13 @@ class TestAMRProviderDownload:
         with zipfile.ZipFile(outer_buf, "w") as zf:
             zf.writestr("readme.txt", "no source code here")
         outer_buf.seek(0)
-        outer_zip_path = tmp_path / "outer.zip"
-        outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.amr.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.amr.download_file") as mock_dl:
 
-            def fake_build(cmd: list[str], **kwargs: object) -> None:
-                import shutil
+            def fake_download(url: str, dest: Path) -> None:
+                dest.write_bytes(outer_buf.getvalue())
 
-                shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
-
-            mock_run.side_effect = fake_build
+            mock_dl.side_effect = fake_download
 
             with pytest.raises(BuildError, match="ANSI C source zip not found"):
                 provider.download()
@@ -132,7 +124,7 @@ class TestAMRWBProviderDownload:
     """Tests for AMR-WB download logic."""
 
     def test_download_success(self, tmp_path: Path) -> None:
-        """Test download with mocked curl and valid zip."""
+        """Test download with mocked download_file and valid zip."""
         import io
         import zipfile
 
@@ -150,17 +142,12 @@ class TestAMRWBProviderDownload:
             outer_zf.writestr("26204-i00_ANSI-C_source_code.zip", inner_buf.read())
         outer_buf.seek(0)
 
-        outer_zip_path = tmp_path / "outer.zip"
-        outer_zip_path.write_bytes(outer_buf.read())
+        with patch("audio_codecs_suite.setup.providers.amr_wb.download_file") as mock_dl:
 
-        with patch("audio_codecs_suite.setup.providers.amr_wb.run_build_command") as mock_run:
+            def fake_download(url: str, dest: Path) -> None:
+                dest.write_bytes(outer_buf.getvalue())
 
-            def fake_build(cmd: list[str], **kwargs: object) -> None:
-                import shutil
-
-                shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
-
-            mock_run.side_effect = fake_build
+            mock_dl.side_effect = fake_download
             source_dir = provider.download()
 
         assert source_dir.is_dir()
@@ -178,17 +165,13 @@ class TestAMRWBProviderDownload:
         with zipfile.ZipFile(outer_buf, "w") as zf:
             zf.writestr("readme.txt", "no source code here")
         outer_buf.seek(0)
-        outer_zip_path = tmp_path / "outer.zip"
-        outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.amr_wb.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.amr_wb.download_file") as mock_dl:
 
-            def fake_build(cmd: list[str], **kwargs: object) -> None:
-                import shutil
+            def fake_download(url: str, dest: Path) -> None:
+                dest.write_bytes(outer_buf.getvalue())
 
-                shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
-
-            mock_run.side_effect = fake_build
+            mock_dl.side_effect = fake_download
 
             with pytest.raises(BuildError, match="ANSI C source zip not found"):
                 provider.download()
@@ -240,6 +223,7 @@ class TestEVSProviderDownload:
     """Tests for EVS download logic."""
 
     def test_download_success(self, tmp_path: Path) -> None:
+        """Test download with mocked download_file and valid zip."""
         import io
         import zipfile
 
@@ -258,17 +242,12 @@ class TestEVSProviderDownload:
             outer_zf.writestr("26443-i00_ANSI-C_source_code.zip", inner_buf.read())
         outer_buf.seek(0)
 
-        outer_zip_path = tmp_path / "outer.zip"
-        outer_zip_path.write_bytes(outer_buf.read())
+        with patch("audio_codecs_suite.setup.providers.evs.download_file") as mock_dl:
 
-        with patch("audio_codecs_suite.setup.providers.evs.run_build_command") as mock_run:
+            def fake_download(url: str, dest: Path) -> None:
+                dest.write_bytes(outer_buf.getvalue())
 
-            def fake_build(cmd: list[str], **kwargs: object) -> None:
-                import shutil
-
-                shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
-
-            mock_run.side_effect = fake_build
+            mock_dl.side_effect = fake_download
             source_dir = provider.download()
 
         assert source_dir.is_dir()
@@ -276,6 +255,7 @@ class TestEVSProviderDownload:
         assert (source_dir / "lib_enc" / "encoder.c").is_file()
 
     def test_download_missing_inner_zip(self, tmp_path: Path) -> None:
+        """Test download when the inner ANSI-C zip is missing."""
         import io
         import zipfile
 
@@ -286,17 +266,13 @@ class TestEVSProviderDownload:
         with zipfile.ZipFile(outer_buf, "w") as zf:
             zf.writestr("readme.txt", "no source code here")
         outer_buf.seek(0)
-        outer_zip_path = tmp_path / "outer.zip"
-        outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.evs.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.evs.download_file") as mock_dl:
 
-            def fake_build(cmd: list[str], **kwargs: object) -> None:
-                import shutil
+            def fake_download(url: str, dest: Path) -> None:
+                dest.write_bytes(outer_buf.getvalue())
 
-                shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
-
-            mock_run.side_effect = fake_build
+            mock_dl.side_effect = fake_download
 
             with pytest.raises(BuildError, match="ANSI C source zip not found"):
                 provider.download()
