@@ -1,11 +1,9 @@
 """EVS codec wrapper using the 3GPP TS 26.443 reference implementation.
 
-The 3GPP EVS floating-point encoder/decoder are subprocess-wrapped.
-The encoder (EVS_cod) reads raw 16-bit PCM at 8/16/32/48 kHz and outputs
-EVS bitstreams in G.192 format. The decoder (EVS_dec) reads EVS bitstreams
-and outputs raw 16-bit PCM at the specified sample rate.
-
-This wrapper handles WAV ↔ raw PCM conversion automatically.
+The 3GPP EVS floating-point encoder (EVS_cod) and decoder (EVS_dec) are
+subprocess-wrapped.  EVS is the most feature-rich codec in the suite,
+supporting DTX, bandwidth limiting, VoIP mode, and multiple bitstream
+formats.
 """
 
 from __future__ import annotations
@@ -13,20 +11,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar, override
 
+from audio_codecs_suite.core.options import EVSDecodeOptions, EVSEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
-from audio_codecs_suite.exceptions import AudioFormatError
 
-# EVS native bitrates in kbps
-_NATIVE_BITRATES = (5.9, 7.2, 8.0, 9.6, 13.2, 16.4, 24.4, 32.0, 48.0, 64.0, 96.0, 128.0)
-
-# AMR-WB IO bitrates in kbps
-_AMRWB_IO_BITRATES = (6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85)
-
-# All supported sample rates in Hz
-_SAMPLE_RATES = (8000, 16000, 32000, 48000)
-
-# Map sample rate to kHz string used by EVS CLI
+# Sample rate → kHz flag for EVS CLI
 _SR_TO_KHZ: dict[int, int] = {
     8000: 8,
     16000: 16,
@@ -34,22 +23,56 @@ _SR_TO_KHZ: dict[int, int] = {
     48000: 48,
 }
 
-# Map kbps → bps for the encoder CLI
-_KBPS_TO_BPS: dict[float, int] = {br: int(br * 1000) for br in _NATIVE_BITRATES + _AMRWB_IO_BITRATES}
+# Bitrate in kbps → bps for EVS encoder CLI
+_KBPS_TO_BPS: dict[float, int] = {
+    # Native EVS bitrates
+    5.9: 5900,
+    7.2: 7200,
+    8.0: 8000,
+    9.6: 9600,
+    13.2: 13200,
+    16.4: 16400,
+    24.4: 24400,
+    32.0: 32000,
+    48.0: 48000,
+    64.0: 64000,
+    96.0: 96000,
+    128.0: 128000,
+    # AMR-WB IO bitrates
+    6.6: 6600,
+    8.85: 8850,
+    12.65: 12650,
+    14.25: 14250,
+    15.85: 15850,
+    18.25: 18250,
+    19.85: 19850,
+    23.05: 23050,
+    23.85: 23850,
+}
+
+_VALID_MAX_BANDWIDTHS = frozenset({"NB", "WB", "SWB", "FB"})
 
 
 @registry.register
 class EVSCodec(SubprocessCodec):
     """EVS codec wrapper using 3GPP TS 26.443 reference implementation.
 
-    Supports EVS native modes (5.9–128 kbps) and AMR-WB IO modes (6.6–23.85 kbps)
-    at sample rates of 8, 16, 32, and 48 kHz.
-    Requires the reference encoder/decoder to be built via ``setup evs``.
+    Supports native EVS bitrates (5.9–128 kbps) and AMR-WB IO mode bitrates
+    at 8, 16, 32, or 48 kHz.  Encode options include DTX, bandwidth limiting,
+    and VoIP mode.
     """
 
     name: ClassVar[str] = "evs"
-    supported_bitrates: ClassVar[tuple[float, ...]] = _NATIVE_BITRATES + _AMRWB_IO_BITRATES
-    supported_sample_rates: ClassVar[tuple[int, ...]] = _SAMPLE_RATES
+    supported_bitrates: ClassVar[tuple[float, ...]] = (
+        # Native EVS
+        5.9, 7.2, 8.0, 9.6, 13.2, 16.4, 24.4, 32.0, 48.0, 64.0, 96.0, 128.0,
+        # AMR-WB IO
+        6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85,
+    )
+    supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
+    EncodeOptions = EVSEncodeOptions
+    DecodeOptions = EVSDecodeOptions
+
     encoder_bin: ClassVar[str] = "EVS_cod"
     decoder_bin: ClassVar[str] = "EVS_dec"
     default_extension: ClassVar[str] = ".evs"
@@ -57,57 +80,64 @@ class EVSCodec(SubprocessCodec):
     @override
     def encode_args(
         self,
-        bitrate: float,
+        opts: EVSEncodeOptions,
         raw_input: Path,
         output: Path,
-        **kwargs: object,
     ) -> list[str]:
-        """Build EVS encoder command.
+        """Build EVS encode command with DTX/bandwidth/VoIP options."""
+        bps = _KBPS_TO_BPS[opts.bitrate]
+        khz = _SR_TO_KHZ.get(opts.sample_rate or self.sample_rate, 16)
 
-        Args:
-            bitrate: Target bitrate in kbps.
-            raw_input: Path to raw PCM input file.
-            output: Path for the encoded output file.
-            **kwargs: Must include 'sample_rate' (int) for input sample rate.
+        cmd = [
+            str(self._encoder_path()),
+            "-native",
+            f"{khz * 100}",
+            str(bps),
+            str(raw_input),
+            str(output),
+        ]
 
-        Returns:
-            Command arguments for the EVS encoder.
-        """
-        bps = _KBPS_TO_BPS[bitrate]
-        sample_rate = kwargs.get("sample_rate", 16000)
-        if sample_rate not in _SR_TO_KHZ:
-            supported = ", ".join(str(s) for s in _SAMPLE_RATES)
-            msg = (
-                f"EVS supports {supported} Hz, "
-                f"got {sample_rate} Hz"
-            )
-            raise AudioFormatError(str(raw_input), msg)
-        fs_khz = _SR_TO_KHZ[sample_rate]
-        return [str(self._encoder_path()), str(bps), str(fs_khz), str(raw_input), str(output)]
+        if opts.dtx:
+            cmd.append("-DTX")
+            if opts.dtx_sid_interval is not None:
+                cmd.append(str(opts.dtx_sid_interval))
+
+        if opts.max_bandwidth is not None:
+            bw = opts.max_bandwidth.upper()
+            if bw not in _VALID_MAX_BANDWIDTHS:
+                msg = f"Invalid max_bandwidth '{bw}'. Must be one of {sorted(_VALID_MAX_BANDWIDTHS)}"
+                raise ValueError(msg)
+            cmd.extend(["-MAX_BAND", bw])
+
+        if opts.voip_mode:
+            cmd.append("-VOIP")
+
+        return cmd
 
     @override
-    def decode_args(self, encoded: Path, raw_output: Path, **kwargs: object) -> list[str]:
-        """Build EVS decoder command.
+    def decode_args(
+        self,
+        encoded: Path,
+        raw_output: Path,
+        *,
+        opts: EVSDecodeOptions | None = None,
+    ) -> list[str]:
+        """Build EVS decode command with bitstream format options."""
+        opts = opts or EVSDecodeOptions()
+        khz = _SR_TO_KHZ.get(opts.sample_rate or self.sample_rate, 16)
 
-        Args:
-            encoded: Path to the EVS bitstream file.
-            raw_output: Path for the raw PCM output file.
-            **kwargs: Must include 'sample_rate' (int) for output sample rate.
+        cmd = [
+            str(self._decoder_path()),
+            "-native",
+            str(raw_output),
+            str(encoded),
+            f"{khz * 100}",
+        ]
 
-        Returns:
-            Command arguments for the EVS decoder.
+        if opts.bitstream_format == "mime":
+            cmd.append("-mime")
 
-        Raises:
-            AudioFormatError: If sample_rate is not supported.
-        """
-        sample_rate = kwargs.get("sample_rate", 16000)
-        if sample_rate not in _SR_TO_KHZ:
-            supported = ", ".join(str(s) for s in _SAMPLE_RATES)
-            msg = (
-                f"EVS decode supports {supported} Hz, "
-                f"got {sample_rate} Hz"
-            )
-            raise AudioFormatError(str(encoded), msg)
+        if not opts.delay_compensation:
+            cmd.append("-no_delay_cmp")
 
-        fs_khz = _SR_TO_KHZ[sample_rate]
-        return [str(self._decoder_path()), str(fs_khz), str(encoded), str(raw_output)]
+        return cmd

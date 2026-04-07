@@ -1,4 +1,4 @@
-"""Tests for the AMR-NB codec wrapper."""
+"""Tests for the AMR codec wrapper."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from audio_codecs_suite.codecs.amr_nb import _BITRATE_TO_MODE, AMRNBCodec
+from audio_codecs_suite.codecs.amr import _BITRATE_TO_MODE, AMRCodec
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.options import AMREncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
@@ -18,47 +19,47 @@ from audio_codecs_suite.exceptions import (
 _PLAT_DIR = "linux-x86_64"
 
 
-class TestAMRNBCodecRegistration:
-    """Tests for AMR-NB codec registration."""
+class TestAMRCodecRegistration:
+    """Tests for AMR codec registration."""
 
     def test_registered(self) -> None:
-        codec = registry.get("amr-nb")
-        assert isinstance(codec, AMRNBCodec)
+        codec = registry.get("amr")
+        assert isinstance(codec, AMRCodec)
 
     def test_name(self) -> None:
-        assert AMRNBCodec.name == "amr-nb"
+        assert AMRCodec.name == "amr"
 
     def test_supported_bitrates(self) -> None:
         expected = (4.75, 5.15, 5.9, 6.7, 7.4, 7.95, 10.2, 12.2)
-        assert AMRNBCodec.supported_bitrates == expected
+        assert AMRCodec.supported_bitrates == expected
 
     def test_supported_sample_rates(self) -> None:
-        assert AMRNBCodec.supported_sample_rates == (8000,)
+        assert AMRCodec.supported_sample_rates == (8000,)
 
 
 class TestAMRNBBitrateValidation:
-    """Tests for AMR-NB bitrate validation."""
+    """Tests for AMR bitrate validation."""
 
     def test_valid_bitrates(self) -> None:
-        codec = AMRNBCodec()
-        for bitrate in AMRNBCodec.supported_bitrates:
+        codec = AMRCodec()
+        for bitrate in AMRCodec.supported_bitrates:
             codec.validate_bitrate(bitrate)  # Should not raise
 
     def test_invalid_bitrate(self) -> None:
-        codec = AMRNBCodec()
+        codec = AMRCodec()
         with pytest.raises(ValueError, match="Unsupported bitrate"):
             codec.validate_bitrate(64.0)
 
 
 class TestAMRNBSampleRateValidation:
-    """Tests for AMR-NB sample rate validation."""
+    """Tests for AMR sample rate validation."""
 
     def test_valid_8khz(self) -> None:
-        codec = AMRNBCodec()
+        codec = AMRCodec()
         codec.validate_sample_rate(8000)  # Should not raise
 
     def test_invalid_16khz(self) -> None:
-        codec = AMRNBCodec()
+        codec = AMRCodec()
         with pytest.raises(ValueError, match="Unsupported sample rate"):
             codec.validate_sample_rate(16000)
 
@@ -67,7 +68,7 @@ class TestAMRNBBitrateModeMap:
     """Tests for the bitrate-to-mode mapping."""
 
     def test_all_bitrates_mapped(self) -> None:
-        for bitrate in AMRNBCodec.supported_bitrates:
+        for bitrate in AMRCodec.supported_bitrates:
             assert bitrate in _BITRATE_TO_MODE
 
     def test_mode_strings(self) -> None:
@@ -76,77 +77,77 @@ class TestAMRNBBitrateModeMap:
 
 
 class TestAMRNBNotInstalled:
-    """Tests for AMR-NB when the reference codec is not built."""
+    """Tests for AMR when the reference codec is not built."""
 
     def test_not_installed_by_default(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
-        codec = AMRNBCodec(config=config)
+        codec = AMRCodec(config=config)
         assert not codec.is_installed
 
     def test_encode_raises_not_installed(self, wav_8k: Path, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
-        codec = AMRNBCodec(config=config)
-        with pytest.raises(CodecNotInstalledError, match="amr-nb"):
-            codec.encode(wav_8k, 12.2)
+        codec = AMRCodec(config=config)
+        with pytest.raises(CodecNotInstalledError, match="amr"):
+            codec.encode(wav_8k, AMREncodeOptions(bitrate=12.2))
 
     def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
-        codec = AMRNBCodec(config=config)
+        codec = AMRCodec(config=config)
         dummy = tmp_path / "test.amr"
         dummy.write_bytes(b"dummy")
-        with pytest.raises(CodecNotInstalledError, match="amr-nb"):
+        with pytest.raises(CodecNotInstalledError, match="amr"):
             codec.decode(dummy)
 
 class TestAMRNBPaths:
-    """Tests for AMR-NB executable path resolution."""
+    """Tests for AMR executable path resolution."""
 
     def test_encoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
-        codec = AMRNBCodec(config=config)
-        assert codec._encoder_path() == tmp_path / f"amr-nb/{_PLAT_DIR}/bin/encoder"
+        codec = AMRCodec(config=config)
+        assert codec._encoder_path() == tmp_path / f"amr/{_PLAT_DIR}/bin/encoder"
 
     def test_decoder_path(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path)
-        codec = AMRNBCodec(config=config)
-        assert codec._decoder_path() == tmp_path / f"amr-nb/{_PLAT_DIR}/bin/decoder"
+        codec = AMRCodec(config=config)
+        assert codec._decoder_path() == tmp_path / f"amr/{_PLAT_DIR}/bin/decoder"
 
 
 class TestAMRNBEncodeErrors:
-    """Tests for AMR-NB encode error paths."""
+    """Tests for AMR encode error paths."""
 
     def test_encode_subprocess_failure(self, wav_8k: Path, tmp_path: Path) -> None:
         """Test that a failing encoder subprocess raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
-        codec = AMRNBCodec(config=config)
+        codec = AMRCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "encoder").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_8k, 12.2, tmp_path / "out.amr")
+            codec.encode(wav_8k, AMREncodeOptions(bitrate=12.2), tmp_path / "out.amr")
 
     def test_encode_no_output_file(self, wav_8k: Path, tmp_path: Path) -> None:
         """Test that missing output file raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
-        codec = AMRNBCodec(config=config)
+        codec = AMRCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "encoder").chmod(0o755)
 
         output = tmp_path / "out.amr"
         with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_8k, 12.2, output)
+            codec.encode(wav_8k, AMREncodeOptions(bitrate=12.2), output)
 
     def test_decode_missing_file(self, tmp_path: Path) -> None:
         """Test that decoding a missing file raises AudioFormatError."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        codec = AMRNBCodec(config=config)
+        codec = AMRCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "decoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "decoder").chmod(0o755)
@@ -157,9 +158,9 @@ class TestAMRNBEncodeErrors:
     def test_decode_subprocess_failure(self, tmp_path: Path) -> None:
         """Test that a failing decoder subprocess raises CodecError."""
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
-        codec = AMRNBCodec(config=config)
+        codec = AMRCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "decoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "decoder").chmod(0o755)

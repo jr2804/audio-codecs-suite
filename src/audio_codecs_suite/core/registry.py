@@ -49,7 +49,7 @@ class CodecRegistry:
         """Instantiate and return a codec by name.
 
         Args:
-            name: Codec identifier (e.g. 'amr-nb').
+            name: Codec identifier (e.g. 'amr').
             config: Optional configuration to pass to the codec.
 
         Returns:

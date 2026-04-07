@@ -73,12 +73,7 @@ def setup(
 
 
 def _setup_codec(codec_name: str, manager: SetupManager) -> None:
-    """Set up a single codec.
-
-    Args:
-        codec_name: Name of the codec to set up.
-        manager: The setup manager instance.
-    """
+    """Set up a single codec."""
     console.print(f"[cyan]Setting up {codec_name}...[/cyan]")
     try:
         bin_dir = manager.setup_codec(codec_name)

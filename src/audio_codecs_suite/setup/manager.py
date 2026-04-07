@@ -174,7 +174,7 @@ def register_provider(cls: type[SetupProvider]) -> type[SetupProvider]:
     Can be used as a decorator::
 
         @register_provider
-        class AMRNBProvider(SetupProvider): ...
+        class AMRProvider(SetupProvider): ...
 
     Args:
         cls: The provider class to register.
@@ -217,7 +217,7 @@ class SetupManager:
     Usage::
 
         manager = SetupManager()
-        manager.setup_codec("amr-nb")
+        manager.setup_codec("amr")
     """
 
     def __init__(self, config: CodecConfig | None = None) -> None:

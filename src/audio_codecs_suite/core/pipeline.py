@@ -11,13 +11,29 @@ from audio_codecs_suite.exceptions import CodecError, CodecNotInstalledError
 from audio_codecs_suite.io.audio import read_audio_info
 
 
+def _build_encode_opts(codec_name: str, bitrate: float) -> object:
+    """Construct the correct encode options type for the given codec.
+
+    Args:
+        codec_name: Registered codec name.
+        bitrate: Target bitrate in kbps.
+
+    Returns:
+        A frozen dataclass instance with the codec's EncodeOptions type.
+    """
+    codec = registry.get(codec_name)
+    opts_cls = codec.EncodeOptions
+    # All EncodeOptions types have bitrate as first field via BitrateOptions
+    return opts_cls(bitrate=bitrate)
+
+
 class Pipeline:
     """Orchestrates the encode → decode pipeline for a given codec.
 
     Usage::
 
         pipeline = Pipeline()
-        result = pipeline.run("input.wav", codec_name="amr-nb", bitrate=12.2)
+        result = pipeline.run("input.wav", codec_name="amr", bitrate=12.2)
         print(result.decoded_path)
     """
 
@@ -34,7 +50,7 @@ class Pipeline:
         """Run the encode → decode pipeline.
 
         Args:
-            input_path: Path to the input WAV file.
+            input_path: Path to the input audio file.
             codec_name: Name of the codec to use (must be registered).
             bitrate: Target bitrate in kbps.
             output_dir: Optional directory for output files.
@@ -44,7 +60,6 @@ class Pipeline:
 
         Raises:
             CodecNotInstalledError: If the codec is not installed.
-            AudioFormatError: If the input format is invalid.
             CodecError: If encoding or decoding fails.
         """
         input_path = Path(input_path)
@@ -57,26 +72,26 @@ class Pipeline:
         if not codec.is_installed:
             raise CodecNotInstalledError(codec_name)
 
-        codec.validate_bitrate(bitrate)
-
+        opts = _build_encode_opts(codec_name, bitrate)
         self._config.ensure_dirs()
+
+        # Get sample rate from input for the result metadata
+        info = read_audio_info(input_path)
 
         # Determine output paths
         out_dir = Path(output_dir) if output_dir else self._config.temp_dir
         out_dir.mkdir(parents=True, exist_ok=True)
 
         stem = input_path.stem
-        encoded_path = out_dir / f"{stem}_{codec_name}_{bitrate}.encoded"
+        ext = codec.default_extension
+        encoded_path = out_dir / f"{stem}_{codec_name}_{bitrate}{ext}"
         decoded_path = out_dir / f"{stem}_{codec_name}_{bitrate}_decoded.wav"
 
         # Encode
-        actual_encoded = codec.encode(input_path, bitrate, encoded_path)
+        actual_encoded = codec.encode(input_path, opts, encoded_path)
 
         # Decode
         actual_decoded = codec.decode(actual_encoded, decoded_path)
-
-        # Get sample rate from input for the result metadata
-        info = read_audio_info(input_path)
 
         return CodecResult(
             input_path=input_path,

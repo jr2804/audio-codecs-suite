@@ -1,8 +1,9 @@
 """LC3plus codec wrapper using the ETSI TS 103 634 reference implementation.
 
-The LC3plus executable handles both encoding and decoding via ``-E`` and ``-D``
-flags. Unlike other codecs, LC3plus reads/writes WAV files directly, so this
-wrapper bypasses the raw PCM conversion in the SubprocessCodec base class.
+The LC3plus reference implementation provides a single ``LC3plus`` executable
+with encode (``-E``) and decode (``-D``) modes.  Unlike other codecs in the
+suite, LC3plus reads and writes WAV files directly — no raw PCM conversion
+needed.  Encode/decode are therefore fully overridden.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.options import LC3PlusDecodeOptions, LC3PlusEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import (
@@ -21,28 +23,24 @@ from audio_codecs_suite.exceptions import (
 )
 from audio_codecs_suite.setup.platform import detect_platform
 
-# Common bitrates in kbps
-_COMMON_BITRATES = (16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0)
-
-# Supported sample rates in Hz
-_SAMPLE_RATES = (8000, 16000, 24000, 32000, 44100, 48000, 96000)
-
 
 @registry.register
 class LC3PlusCodec(CodecProtocol):
     """LC3plus codec wrapper using ETSI TS 103 634 reference implementation.
 
-    Supports common bitrates from 16 to 128 kbps at sample rates from
-    8 kHz to 96 kHz. The LC3plus executable reads/writes WAV files directly,
-    so the encode/decode methods bypass the raw PCM pipeline.
-
-    Requires the reference codec to be built via ``setup lc3plus``.
+    Supports bitrates from 16 to 128 kbps at multiple sample rates.
+    Handles WAV I/O natively — overrides encode/decode from CodecProtocol.
     """
 
     name: ClassVar[str] = "lc3plus"
-    supported_bitrates: ClassVar[tuple[float, ...]] = _COMMON_BITRATES
-    supported_sample_rates: ClassVar[tuple[int, ...]] = _SAMPLE_RATES
-    default_extension: ClassVar[str] = ".lc3"
+    supported_bitrates: ClassVar[tuple[float, ...]] = (
+        16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0,
+    )
+    supported_sample_rates: ClassVar[tuple[int, ...]] = (
+        8000, 16000, 24000, 32000, 44100, 48000, 96000,
+    )
+    EncodeOptions = LC3PlusEncodeOptions
+    DecodeOptions = LC3PlusDecodeOptions
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
@@ -51,58 +49,46 @@ class LC3PlusCodec(CodecProtocol):
             self._config.cache_dir / self.name / platform_info.dir_name / "bin"
         )
 
-    @property
-    def _exe_path(self) -> Path:
-        """Path to the LC3plus executable."""
+    @override
+    def _encoder_path(self) -> Path:
         return self._bin_dir / "LC3plus"
 
     @override
-    def _encoder_path(self) -> Path:
-        """Return the path to the encoder executable."""
-        return self._exe_path
-
-    @override
     def _decoder_path(self) -> Path:
-        """Return the path to the decoder executable."""
-        return self._exe_path
+        return self._bin_dir / "LC3plus"
 
     @override
-    def encode(self, input_path: Path, bitrate: float, output_path: Path | None = None) -> Path:
-        """Encode a WAV file using LC3plus.
-
-        Args:
-            input_path: Path to input WAV file.
-            bitrate: Target bitrate in kbps.
-            output_path: Optional output path for the encoded file.
-
-        Returns:
-            Path to the encoded output file.
-
-        Raises:
-            CodecNotInstalledError: If the encoder is not installed.
-            CodecError: If encoding fails.
-        """
-        if not self._exe_path.is_file():
+    def encode(
+        self,
+        input_path: Path,
+        opts: LC3PlusEncodeOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """Encode a WAV file to LC3plus bitstream (WAV in, bitstream out)."""
+        if not self._encoder_path().is_file():
             raise CodecNotInstalledError(self.name)
 
-        self.validate_bitrate(bitrate)
+        self.validate_bitrate(opts.bitrate)
+
+        if not input_path.is_file():
+            raise AudioFormatError(str(input_path), "Input file not found")
 
         if output_path is None:
             output_path = (
                 self._config.temp_dir
-                / f"{input_path.stem}_{self.name}_{bitrate}{self.default_extension}"
+                / f"{input_path.stem}_{self.name}_{opts.bitrate}.lc3"
             )
-
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        bitrate_bps = int(bitrate * 1000)
+        bps = int(opts.bitrate * 1000)
         cmd = [
-            str(self._exe_path),
+            str(self._encoder_path()),
             "-E",
             str(input_path),
             str(output_path),
-            str(bitrate_bps),
+            str(bps),
         ]
+
         run_codec_command(cmd, operation="encoding", codec_name=self.name)
 
         if not output_path.is_file():
@@ -112,38 +98,33 @@ class LC3PlusCodec(CodecProtocol):
         return output_path
 
     @override
-    def decode(self, encoded_path: Path, output_path: Path | None = None, **kwargs: int) -> Path:
-        """Decode an LC3plus file back to WAV.
-
-        Args:
-            encoded_path: Path to the encoded file.
-            output_path: Optional output path for the decoded WAV.
-            **kwargs: Ignored (for API compatibility).
-
-        Returns:
-            Path to the decoded WAV file.
-
-        Raises:
-            CodecNotInstalledError: If the decoder is not installed.
-            CodecError: If decoding fails.
-        """
-        if not self._exe_path.is_file():
+    def decode(
+        self,
+        encoded_path: Path,
+        output_path: Path | None = None,
+        *,
+        opts: LC3PlusDecodeOptions | None = None,
+    ) -> Path:
+        """Decode an LC3plus bitstream back to WAV (bitstream in, WAV out)."""
+        if not self._decoder_path().is_file():
             raise CodecNotInstalledError(self.name)
 
         if not encoded_path.is_file():
             raise AudioFormatError(str(encoded_path), "Encoded file not found")
 
+        opts = opts or LC3PlusDecodeOptions()
+
         if output_path is None:
             output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
-
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = [
-            str(self._exe_path),
+            str(self._decoder_path()),
             "-D",
             str(encoded_path),
             str(output_path),
         ]
+
         run_codec_command(cmd, operation="decoding", codec_name=self.name)
 
         if not output_path.is_file():

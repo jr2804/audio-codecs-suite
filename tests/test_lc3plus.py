@@ -8,6 +8,7 @@ import pytest
 
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.options import LC3PlusEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
@@ -81,7 +82,7 @@ class TestLC3PlusNotInstalled:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
         codec = LC3PlusCodec(config=config)
         with pytest.raises(CodecNotInstalledError, match="lc3plus"):
-            codec.encode(wav_16k, 64.0)
+            codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0))
 
     def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
@@ -124,7 +125,7 @@ class TestLC3PlusEncodeErrors:
         (bin_dir / "LC3plus").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, 64.0, tmp_path / "out.lc3")
+            codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0), tmp_path / "out.lc3")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
@@ -137,7 +138,7 @@ class TestLC3PlusEncodeErrors:
 
         output = tmp_path / "out.lc3"
         with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_16k, 64.0, output)
+            codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0), output)
 
 
 class TestLC3PlusDecodeErrors:

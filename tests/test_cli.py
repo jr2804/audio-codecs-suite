@@ -33,7 +33,7 @@ class TestListCodecs:
         result = runner.invoke(app, ["list"])
         assert result.exit_code == 0
         assert "passthrough" in result.output
-        assert "amr-nb" in result.output
+        assert "amr" in result.output
 
     def test_list_shows_installed_status(self) -> None:
         result = runner.invoke(app, ["list"])
@@ -48,7 +48,7 @@ class TestSetupCommand:
         assert result.exit_code == 1
 
     def test_setup_show_licenses(self) -> None:
-        result = runner.invoke(app, ["setup", "amr-nb", "--show-licenses"])
+        result = runner.invoke(app, ["setup", "amr", "--show-licenses"])
         assert result.exit_code == 0
         assert "3GPP" in result.output
 

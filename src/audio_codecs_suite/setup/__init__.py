@@ -20,7 +20,7 @@ from audio_codecs_suite.setup.platform import (  # noqa: F401
     detect_platform,
 )
 from audio_codecs_suite.setup.providers import (  # noqa: F401
-    AMRNBProvider,
+    AMRProvider,
     AMRWBProvider,
     EVSProvider,
     G722Provider,
@@ -28,7 +28,7 @@ from audio_codecs_suite.setup.providers import (  # noqa: F401
 )
 
 __all__ = [
-    "AMRNBProvider",
+    "AMRProvider",
     "AMRWBProvider",
     "EVSProvider",
     "G722Provider",

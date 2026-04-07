@@ -20,8 +20,8 @@ from audio_codecs_suite.setup.platform import detect_build_tools, detect_compile
 
 
 @register_provider
-class AMRNBProvider(SetupProvider):
-    """Download and build the 3GPP AMR-NB floating-point reference codec.
+class AMRProvider(SetupProvider):
+    """Download and build the 3GPP AMR floating-point reference codec.
 
     Source: 3GPP TS 26.104 (float-point ANSI-C source code).
     URL: https://www.3gpp.org/ftp/Specs/archive/26_series/26.104/
@@ -30,7 +30,7 @@ class AMRNBProvider(SetupProvider):
     The decoder reads AMR bitstreams and outputs raw 16-bit PCM.
     """
 
-    codec_name = "amr-nb"
+    codec_name = "amr"
 
     SOURCE_URL = (
         "https://www.3gpp.org/ftp/Specs/archive/26_series/26.104/26104-j00.zip"
@@ -74,7 +74,7 @@ class AMRNBProvider(SetupProvider):
 
     @override
     def download(self) -> Path:
-        """Download the AMR-NB source from 3GPP FTP.
+        """Download the AMR source from 3GPP FTP.
 
         Uses ``curl`` for robust SSL and redirect handling.
 
@@ -115,7 +115,7 @@ class AMRNBProvider(SetupProvider):
 
     @override
     def build(self, source_dir: Path) -> Path:
-        """Build the AMR-NB encoder and decoder.
+        """Build the AMR encoder and decoder.
 
         Args:
             source_dir: Directory containing the c-code/ with makefile.gcc.
@@ -147,9 +147,9 @@ class AMRNBProvider(SetupProvider):
 
     @override
     def license_text(self) -> str:
-        """Return license information for the AMR-NB reference code."""
+        """Return license information for the AMR reference code."""
         return (
-            "3GPP AMR-NB Floating-point Speech Codec Reference Implementation\n"
+            "3GPP AMR Floating-point Speech Codec Reference Implementation\n"
             "Source: TS 26.104\n"
             "\n"
             "This reference code is provided by 3GPP for evaluation purposes.\n"

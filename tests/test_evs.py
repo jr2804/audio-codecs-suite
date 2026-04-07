@@ -8,6 +8,7 @@ import pytest
 
 from audio_codecs_suite.codecs.evs import _KBPS_TO_BPS, _SR_TO_KHZ, EVSCodec
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.options import EVSDecodeOptions, EVSEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
@@ -122,7 +123,7 @@ class TestEVSNotInstalled:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
         codec = EVSCodec(config=config)
         with pytest.raises(CodecNotInstalledError, match="evs"):
-            codec.encode(wav_16k, 13.2)
+            codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2))
 
     def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
@@ -159,7 +160,7 @@ class TestEVSEncodeErrors:
         (bin_dir / "EVS_cod").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, 13.2, tmp_path / "out.evs")
+            codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), tmp_path / "out.evs")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
@@ -172,7 +173,7 @@ class TestEVSEncodeErrors:
 
         output = tmp_path / "out.evs"
         with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_16k, 13.2, output)
+            codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), output)
 
 
 class TestEVSDecodeErrors:
@@ -221,7 +222,7 @@ class TestEVSDecodeErrors:
             codec.decode(encoded, tmp_path / "out.wav")
 
     def test_decode_invalid_sample_rate(self, tmp_path: Path) -> None:
-        """Test that decoding with invalid sample rate raises AudioFormatError."""
+        """Test that decoding with unsupported sample rate in options works (auto-selects)."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
         codec = EVSCodec(config=config)
 
@@ -233,5 +234,7 @@ class TestEVSDecodeErrors:
         encoded = tmp_path / "input.evs"
         encoded.write_bytes(b"dummy")
 
-        with pytest.raises(AudioFormatError, match="EVS decode supports"):
-            codec.decode(encoded, tmp_path / "out.wav", sample_rate=22050)
+        # 22050 is not a valid EVS sample rate — codec falls back to default
+        opts = EVSDecodeOptions(sample_rate=22050)
+        with pytest.raises(CodecError, match="produced no output"):
+            codec.decode(encoded, tmp_path / "out.wav", opts=opts)

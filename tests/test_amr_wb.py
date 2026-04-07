@@ -8,6 +8,7 @@ import pytest
 
 from audio_codecs_suite.codecs.amr_wb import _BITRATE_TO_MODE, AMRWBCodec
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.options import AMRWBEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
@@ -88,7 +89,7 @@ class TestAMRWBNotInstalled:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
         codec = AMRWBCodec(config=config)
         with pytest.raises(CodecNotInstalledError, match="amr-wb"):
-            codec.encode(wav_16k, 12.65)
+            codec.encode(wav_16k, AMRWBEncodeOptions(bitrate=12.65))
 
     def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
@@ -125,7 +126,7 @@ class TestAMRWBEncodeErrors:
         (bin_dir / "encoder").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, 12.65, tmp_path / "out.amr")
+            codec.encode(wav_16k, AMRWBEncodeOptions(bitrate=12.65), tmp_path / "out.amr")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
@@ -138,7 +139,7 @@ class TestAMRWBEncodeErrors:
 
         output = tmp_path / "out.amr"
         with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_16k, 12.65, output)
+            codec.encode(wav_16k, AMRWBEncodeOptions(bitrate=12.65), output)
 
     def test_decode_missing_file(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache")

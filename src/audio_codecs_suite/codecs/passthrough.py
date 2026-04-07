@@ -8,13 +8,25 @@ without requiring any real codec reference implementations.
 from __future__ import annotations
 
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.codec import CodecProtocol, DecodeOptions, EncodeOptions
+from audio_codecs_suite.core.options import BitrateOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import AudioFormatError
+
+
+@dataclass(frozen=True)
+class PassthroughEncodeOptions(BitrateOptions):
+    """Passthrough encode options — bitrate is ignored."""
+
+
+@dataclass(frozen=True)
+class PassthroughDecodeOptions:
+    """Passthrough decode options — no configurable parameters."""
 
 
 @registry.register
@@ -27,21 +39,21 @@ class PassthroughCodec(CodecProtocol):
     name: ClassVar[str] = "passthrough"
     supported_bitrates: ClassVar[tuple[float, ...]] = (0.0,)
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
+    EncodeOptions = PassthroughEncodeOptions
+    DecodeOptions = PassthroughDecodeOptions
+    default_extension: ClassVar[str] = ".wav"
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
 
-    def encode(self, input_path: Path, bitrate: float, output_path: Path | None = None) -> Path:
-        """'Encode' by copying the input file.
-
-        Args:
-            input_path: Path to the input WAV file.
-            bitrate: Ignored for passthrough.
-            output_path: Optional output path.
-
-        Returns:
-            Path to the 'encoded' file (actually a copy).
-        """
+    @override
+    def encode(
+        self,
+        input_path: Path,
+        opts: EncodeOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """'Encode' by copying the input file."""
         if not input_path.is_file():
             raise AudioFormatError(str(input_path), "File not found")
 
@@ -52,16 +64,15 @@ class PassthroughCodec(CodecProtocol):
         shutil.copy2(input_path, output_path)
         return output_path
 
-    def decode(self, encoded_path: Path, output_path: Path | None = None) -> Path:
-        """'Decode' by copying the encoded file.
-
-        Args:
-            encoded_path: Path to the encoded file.
-            output_path: Optional output path.
-
-        Returns:
-            Path to the 'decoded' file (actually a copy).
-        """
+    @override
+    def decode(
+        self,
+        encoded_path: Path,
+        output_path: Path | None = None,
+        *,
+        opts: DecodeOptions | None = None,
+    ) -> Path:
+        """'Decode' by copying the encoded file."""
         if not encoded_path.is_file():
             raise AudioFormatError(str(encoded_path), "File not found")
 

@@ -1,6 +1,6 @@
-"""Integration tests for AMR-NB end-to-end encode/decode.
+"""Integration tests for AMR end-to-end encode/decode.
 
-These tests require the AMR-NB reference codec to be built.
+These tests require the AMR reference codec to be built.
 They are marked with @pytest.mark.integration so they can be
 skipped in environments without network or build tools.
 """
@@ -12,16 +12,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from audio_codecs_suite.codecs.amr_nb import AMRNBCodec
+from audio_codecs_suite.codecs.amr import AMRCodec
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.options import AMREncodeOptions
 from audio_codecs_suite.core.pipeline import Pipeline
 from audio_codecs_suite.io.audio import generate_test_wav, read_audio_info
 
 
 @pytest.fixture
 def amr_nb_installed() -> bool:
-    """Check if AMR-NB reference codec is built."""
-    return AMRNBCodec().is_installed
+    """Check if AMR reference codec is built."""
+    return AMRCodec().is_installed
 
 
 @pytest.fixture
@@ -41,21 +42,21 @@ def wav_8k_short(tmp_path: Path) -> Path:
 
 
 @pytest.mark.skipif(
-    not AMRNBCodec().is_installed,
-    reason="AMR-NB reference codec not built",
+    not AMRCodec().is_installed,
+    reason="AMR reference codec not built",
 )
 class TestAMRNBIntegration:
-    """Integration tests for AMR-NB encode/decode with real reference codec."""
+    """Integration tests for AMR encode/decode with real reference codec."""
 
     def test_encode_produces_output(self, wav_8k_1s: Path, tmp_path: Path) -> None:
-        codec = AMRNBCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
-        encoded = codec.encode(wav_8k_1s, 12.2, tmp_path / "test.amr")
+        codec = AMRCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
+        encoded = codec.encode(wav_8k_1s, AMREncodeOptions(bitrate=12.2), tmp_path / "test.amr")
         assert encoded.is_file()
         assert encoded.stat().st_size > 0
 
     def test_decode_produces_wav(self, wav_8k_1s: Path, tmp_path: Path) -> None:
-        codec = AMRNBCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
-        encoded = codec.encode(wav_8k_1s, 12.2, tmp_path / "test.amr")
+        codec = AMRCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
+        encoded = codec.encode(wav_8k_1s, AMREncodeOptions(bitrate=12.2), tmp_path / "test.amr")
         decoded = codec.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
         info = read_audio_info(decoded)
@@ -63,8 +64,8 @@ class TestAMRNBIntegration:
         assert info.channels == 1
 
     def test_roundtrip_preserves_duration(self, wav_8k_1s: Path, tmp_path: Path) -> None:
-        codec = AMRNBCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
-        encoded = codec.encode(wav_8k_1s, 12.2, tmp_path / "test.amr")
+        codec = AMRCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
+        encoded = codec.encode(wav_8k_1s, AMREncodeOptions(bitrate=12.2), tmp_path / "test.amr")
         decoded = codec.decode(encoded, tmp_path / "decoded.wav")
         info_in = read_audio_info(wav_8k_1s)
         info_out = read_audio_info(decoded)
@@ -72,8 +73,8 @@ class TestAMRNBIntegration:
         assert info_out.duration == pytest.approx(info_in.duration, abs=0.025)
 
     def test_encode_all_bitrates(self, wav_8k_short: Path, tmp_path: Path) -> None:
-        codec = AMRNBCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
-        for bitrate in AMRNBCodec.supported_bitrates:
+        codec = AMRCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
+        for bitrate in AMRCodec.supported_bitrates:
             encoded = codec.encode(
                 wav_8k_short, bitrate, tmp_path / f"test_{bitrate}.amr"
             )
@@ -84,20 +85,20 @@ class TestAMRNBIntegration:
         pipeline = Pipeline(config=config)
         result = pipeline.run(
             wav_8k_1s,
-            codec_name="amr-nb",
+            codec_name="amr",
             bitrate=12.2,
             output_dir=tmp_path / "output",
         )
         assert result.encoded_path.is_file()
         assert result.decoded_path.is_file()
-        assert result.codec_name == "amr-nb"
+        assert result.codec_name == "amr"
         assert result.bitrate == 12.2
         assert result.sample_rate == 8000
 
     def test_different_bitrates_produce_different_decoded_output(self, wav_8k_1s: Path, tmp_path: Path) -> None:
-        codec = AMRNBCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
-        encoded_low = codec.encode(wav_8k_1s, 4.75, tmp_path / "low.amr")
-        encoded_high = codec.encode(wav_8k_1s, 12.2, tmp_path / "high.amr")
+        codec = AMRCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
+        encoded_low = codec.encode(wav_8k_1s, AMREncodeOptions(bitrate=4.75), tmp_path / "low.amr")
+        encoded_high = codec.encode(wav_8k_1s, AMREncodeOptions(bitrate=12.2), tmp_path / "high.amr")
         decoded_low = codec.decode(encoded_low, tmp_path / "decoded_low.wav")
         decoded_high = codec.decode(encoded_high, tmp_path / "decoded_high.wav")
 

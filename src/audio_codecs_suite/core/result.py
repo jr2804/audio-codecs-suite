@@ -15,7 +15,7 @@ class CodecResult:
         input_path: Original input WAV file.
         encoded_path: Path to the encoded (compressed) file.
         decoded_path: Path to the decoded (reconstructed) WAV file.
-        codec_name: Name of the codec used (e.g. 'amr-nb').
+        codec_name: Name of the codec used (e.g. 'amr').
         bitrate: Bitrate used for encoding in kbps.
         sample_rate: Sample rate of the original input in Hz.
         metadata: Additional metadata about the processing run.

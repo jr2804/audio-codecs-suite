@@ -8,6 +8,7 @@ import pytest
 
 from audio_codecs_suite.codecs.g722 import _BITRATE_TO_MODE, G722Codec
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.options import G722EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
@@ -88,7 +89,7 @@ class TestG722NotInstalled:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
         codec = G722Codec(config=config)
         with pytest.raises(CodecNotInstalledError, match="g722"):
-            codec.encode(wav_16k, 64.0)
+            codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0))
 
     def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
@@ -126,7 +127,7 @@ class TestG722EncodeErrors:
         (bin_dir / "g722_encoder").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, 64.0, tmp_path / "out.g722")
+            codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), tmp_path / "out.g722")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
         """Test that missing output file raises CodecError."""
@@ -140,7 +141,7 @@ class TestG722EncodeErrors:
 
         output = tmp_path / "out.g722"
         with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_16k, 64.0, output)
+            codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), output)
 
     def test_decode_missing_file(self, tmp_path: Path) -> None:
         """Test that decoding a missing file raises AudioFormatError."""

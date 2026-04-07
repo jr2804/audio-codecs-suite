@@ -16,7 +16,7 @@ from audio_codecs_suite.setup.manager import (
     get_provider,
     list_provider_names,
 )
-from audio_codecs_suite.setup.providers import AMRNBProvider, AMRWBProvider, EVSProvider, G722Provider, LC3PlusProvider
+from audio_codecs_suite.setup.providers import AMRProvider, AMRWBProvider, EVSProvider, G722Provider, LC3PlusProvider
 
 # Platform dir name for this system
 _PLAT_DIR = "linux-x86_64"
@@ -31,8 +31,8 @@ class TestSetupProviderABC:
 
     def test_build_dir_property(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "test-cache")
-        provider = AMRNBProvider(config=config)
-        assert provider.build_dir == tmp_path / "test-cache" / "amr-nb" / _PLAT_DIR
+        provider = AMRProvider(config=config)
+        assert provider.build_dir == tmp_path / "test-cache" / "amr" / _PLAT_DIR
 
 
 class TestProviderRegistry:
@@ -40,11 +40,11 @@ class TestProviderRegistry:
 
     def test_amr_nb_registered(self) -> None:
         names = list_provider_names()
-        assert "amr-nb" in names
+        assert "amr" in names
 
     def test_get_provider_returns_instance(self) -> None:
-        provider = get_provider("amr-nb")
-        assert isinstance(provider, AMRNBProvider)
+        provider = get_provider("amr")
+        assert isinstance(provider, AMRProvider)
 
     def test_get_unknown_provider(self) -> None:
         with pytest.raises(BuildError, match="No setup provider"):
@@ -55,42 +55,42 @@ class TestProviderRegistry:
         assert names == sorted(names)
 
 
-class TestAMRNBProvider:
-    """Tests for the AMR-NB setup provider."""
+class TestAMRProvider:
+    """Tests for the AMR setup provider."""
 
     def test_codec_name(self) -> None:
-        provider = AMRNBProvider()
-        assert provider.codec_name == "amr-nb"
+        provider = AMRProvider()
+        assert provider.codec_name == "amr"
 
     def test_is_available_with_tools(self) -> None:
-        provider = AMRNBProvider()
+        provider = AMRProvider()
         # Should find gcc and make on this system
         assert provider.is_available() is True
 
     def test_is_available_no_compiler(self) -> None:
-        provider = AMRNBProvider()
+        provider = AMRProvider()
         with patch("audio_codecs_suite.setup.providers.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
     def test_is_available_no_make(self) -> None:
-        provider = AMRNBProvider()
+        provider = AMRProvider()
         with patch("audio_codecs_suite.setup.providers.detect_build_tools", return_value=[]):
             assert provider.is_available() is False
 
     def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "test-cache")
-        provider = AMRNBProvider(config=config)
-        assert provider.encoder_path == tmp_path / f"test-cache/amr-nb/{_PLAT_DIR}/bin/encoder"
-        assert provider.decoder_path == tmp_path / f"test-cache/amr-nb/{_PLAT_DIR}/bin/decoder"
+        provider = AMRProvider(config=config)
+        assert provider.encoder_path == tmp_path / f"test-cache/amr/{_PLAT_DIR}/bin/encoder"
+        assert provider.decoder_path == tmp_path / f"test-cache/amr/{_PLAT_DIR}/bin/decoder"
 
     def test_license_text(self) -> None:
-        provider = AMRNBProvider()
+        provider = AMRProvider()
         text = provider.license_text()
         assert "3GPP" in text
         assert "TS 26.104" in text
 
     def test_setup_raises_if_prerequisites_not_met(self) -> None:
-        provider = AMRNBProvider()
+        provider = AMRProvider()
         with patch.object(provider, "is_installed", return_value=False), \
              patch.object(provider, "is_available", return_value=False), \
              pytest.raises(BuildError, match="Prerequisites not met"):
@@ -98,13 +98,13 @@ class TestAMRNBProvider:
 
     def test_is_installed_false_by_default(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "empty-cache")
-        provider = AMRNBProvider(config=config)
+        provider = AMRProvider(config=config)
         assert provider.is_installed() is False
 
     def test_is_installed_true_when_binaries_exist(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        provider = AMRNBProvider(config=config)
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        provider = AMRProvider(config=config)
+        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh")
         (bin_dir / "decoder").write_text("#!/bin/sh")
@@ -112,8 +112,8 @@ class TestAMRNBProvider:
 
     def test_setup_returns_early_if_installed(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        provider = AMRNBProvider(config=config)
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        provider = AMRProvider(config=config)
+        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh")
         (bin_dir / "decoder").write_text("#!/bin/sh")
@@ -209,7 +209,7 @@ class TestSetupManager:
 
     def test_get_license(self) -> None:
         manager = SetupManager()
-        text = manager.get_license("amr-nb")
+        text = manager.get_license("amr")
         assert "3GPP" in text
 
     def test_get_license_unknown_codec(self) -> None:
@@ -227,8 +227,8 @@ class TestSetupManager:
         manager = SetupManager(config=config)
 
         # Mock all providers to fail
-        with patch.object(AMRNBProvider, "is_installed", return_value=False), \
-             patch.object(AMRNBProvider, "is_available", return_value=False), \
+        with patch.object(AMRProvider, "is_installed", return_value=False), \
+             patch.object(AMRProvider, "is_available", return_value=False), \
              patch.object(AMRWBProvider, "is_installed", return_value=False), \
              patch.object(AMRWBProvider, "is_available", return_value=False), \
              patch.object(EVSProvider, "is_installed", return_value=False), \
@@ -249,28 +249,28 @@ class TestSetupManager:
         config = CodecConfig(cache_dir=tmp_path / "cache")
         manager = SetupManager(config=config)
 
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("fake")
         (bin_dir / "decoder").write_text("fake")
 
         result = manager.setup_all()
-        assert "amr-nb" in result.succeeded
+        assert "amr" in result.succeeded
 
 
 class TestSetupAllResult:
     """Tests for the SetupAllResult dataclass."""
 
     def test_all_ok_when_no_failures(self) -> None:
-        SetupAllResult(succeeded={"amr-nb": Path("/fake/bin")})
+        SetupAllResult(succeeded={"amr": Path("/fake/bin")})
 
     def test_all_ok_when_failures(self) -> None:
         result = SetupAllResult(
-            succeeded={"amr-nb": Path("/fake/bin")},
+            succeeded={"amr": Path("/fake/bin")},
             failed={"evs": "build error"},
         )
         assert result.all_ok is False
 
     def test_all_ok_when_all_failed(self) -> None:
-        result = SetupAllResult(failed={"amr-nb": "error1", "evs": "error2"})
+        result = SetupAllResult(failed={"amr": "error1", "evs": "error2"})
         assert result.all_ok is False

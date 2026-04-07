@@ -10,13 +10,13 @@ import pytest
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupManager
-from audio_codecs_suite.setup.providers import AMRNBProvider, AMRWBProvider, EVSProvider
+from audio_codecs_suite.setup.providers import AMRProvider, AMRWBProvider, EVSProvider
 
 _PLAT_DIR = "linux-x86_64"
 
 
-class TestAMRNBProviderDownload:
-    """Tests for AMR-NB download logic."""
+class TestAMRProviderDownload:
+    """Tests for AMR download logic."""
 
     def test_download_success(self, tmp_path: Path) -> None:
         """Test download with mocked curl and valid zip."""
@@ -24,7 +24,7 @@ class TestAMRNBProviderDownload:
         import zipfile
 
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        provider = AMRNBProvider(config=config)
+        provider = AMRProvider(config=config)
 
         # Create a fake zip with the expected structure
         inner_buf = io.BytesIO()
@@ -58,7 +58,7 @@ class TestAMRNBProviderDownload:
         import zipfile
 
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        provider = AMRNBProvider(config=config)
+        provider = AMRProvider(config=config)
 
         outer_buf = io.BytesIO()
         with zipfile.ZipFile(outer_buf, "w") as zf:
@@ -77,13 +77,13 @@ class TestAMRNBProviderDownload:
                 provider.download()
 
 
-class TestAMRNBProviderBuild:
-    """Tests for AMR-NB build logic."""
+class TestAMRProviderBuild:
+    """Tests for AMR build logic."""
 
     def test_build_success(self, tmp_path: Path) -> None:
         """Test build with mocked make."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        provider = AMRNBProvider(config=config)
+        provider = AMRProvider(config=config)
 
         # Create fake source dir with makefile
         source_dir = tmp_path / "src" / "c-code"
@@ -102,7 +102,7 @@ class TestAMRNBProviderBuild:
     def test_build_missing_makefile(self, tmp_path: Path) -> None:
         """Test build when makefile.gcc is missing."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        provider = AMRNBProvider(config=config)
+        provider = AMRProvider(config=config)
 
         source_dir = tmp_path / "empty_src"
         source_dir.mkdir()
@@ -113,7 +113,7 @@ class TestAMRNBProviderBuild:
     def test_build_missing_executables(self, tmp_path: Path) -> None:
         """Test build when make succeeds but executables aren't created."""
         config = CodecConfig(cache_dir=tmp_path / "cache")
-        provider = AMRNBProvider(config=config)
+        provider = AMRProvider(config=config)
 
         source_dir = tmp_path / "src" / "c-code"
         source_dir.mkdir(parents=True)
@@ -344,9 +344,9 @@ class TestSetupManagerSetupAll:
         (bin_dir / "encoder").write_text("fake")
         (bin_dir / "decoder").write_text("fake")
 
-        with patch.object(AMRNBProvider, "download", return_value=source_dir), \
-             patch.object(AMRNBProvider, "build", return_value=bin_dir):
-            result = manager.setup_codec("amr-nb")
+        with patch.object(AMRProvider, "download", return_value=source_dir), \
+             patch.object(AMRProvider, "build", return_value=bin_dir):
+            result = manager.setup_codec("amr")
 
         assert result == bin_dir
 
@@ -354,11 +354,11 @@ class TestSetupManagerSetupAll:
         config = CodecConfig(cache_dir=tmp_path / "cache")
         manager = SetupManager(config=config)
 
-        with patch.object(AMRNBProvider, "is_installed", return_value=False), \
-             patch.object(AMRNBProvider, "is_available", return_value=True), \
-             patch.object(AMRNBProvider, "download", side_effect=RuntimeError("network error")), \
+        with patch.object(AMRProvider, "is_installed", return_value=False), \
+             patch.object(AMRProvider, "is_available", return_value=True), \
+             patch.object(AMRProvider, "download", side_effect=RuntimeError("network error")), \
              pytest.raises(BuildError, match="Download failed"):
-            manager.setup_codec("amr-nb")
+            manager.setup_codec("amr")
 
     def test_setup_codec_build_failure(self, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache")
@@ -367,9 +367,9 @@ class TestSetupManagerSetupAll:
         source_dir = tmp_path / "src"
         source_dir.mkdir()
 
-        with patch.object(AMRNBProvider, "is_installed", return_value=False), \
-             patch.object(AMRNBProvider, "is_available", return_value=True), \
-             patch.object(AMRNBProvider, "download", return_value=source_dir), \
-             patch.object(AMRNBProvider, "build", side_effect=RuntimeError("gcc crashed")), \
+        with patch.object(AMRProvider, "is_installed", return_value=False), \
+             patch.object(AMRProvider, "is_available", return_value=True), \
+             patch.object(AMRProvider, "download", return_value=source_dir), \
+             patch.object(AMRProvider, "build", side_effect=RuntimeError("gcc crashed")), \
              pytest.raises(BuildError, match="Build failed"):
-            manager.setup_codec("amr-nb")
+            manager.setup_codec("amr")
