@@ -12,15 +12,16 @@ This section covers each codec: its history, standardization, technical characte
 
 ## Quick comparison
 
-| Codec | Year | SDO | Type | Bandwidths | Native SR |
-|-------|------|-----|------|------------|-----------|
-| AMR | 1999 | 3GPP | NB | 9 (4.75–12.2) | 8 kHz |
-| AMR-WB | 2001 | 3GPP | WB | 9 (6.6–23.85) | 16 kHz |
-| EVS | 2014 | 3GPP | WB/SWB/FHD | 21 | 8–48 kHz |
-| G.722 | 1988 | ITU-T | WB | 3 (48/56/64) | 16 kHz |
-| LC3plus | 2020 | ETSI | WB/SW/FB | 7 | 8–96 kHz |
+| Codec | Year | SDO | Audio Bandwidth | Bitrate Options | Native SR |
+|-------|------|-----|-----------------|-----------------|-----------|
+| AMR | 1999 | 3GPP | NB | 9 (4.75–12.2 kbps) | 8 kHz |
+| AMR-WB | 2001 | 3GPP | WB | 9 (6.6–23.85 kbps) | 16 kHz |
+| EVS | 2014 | 3GPP | NB/WB/SWB/FB | 21 (5.9–128 kbps) | 8–48 kHz |
+| G.722 | 1988 | ITU-T | WB | 3 (48/56/64 kbps) | 16 kHz |
+| LC3plus | 2020 | ETSI | NB/WB/SWB/FB | 7 (16–160 kbps) | 8–96 kHz |
 
-**NB** = Narrowband, **WB** = Wideband, **SW** = Super Wideband, **FHD** = Full-HD (super-wideband + fullband)
+**NB** = Narrowband (300–3400 Hz), **WB** = Wideband (100–7000 Hz),
+**SWB** = Super-Wideband (50–14000 Hz), **FB** = Fullband (20–20000 Hz)
 
 ## General usage patterns
 

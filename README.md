@@ -8,11 +8,11 @@ Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate 
 
 | Codec | Standard | SDO | Bandwidth | Sample Rate |
 |-------|----------|-----|-----------|-------------|
-| **AMR** | TS 26.104 | 3GPP | 4.75–12.2 kbps | 8 kHz |
-| **AMR-WB** | TS 26.204 | 3GPP | 6.6–23.85 kbps | 16 kHz |
-| **EVS** | TS 26.443 | 3GPP | 5.9–128 kbps | 8–48 kHz |
-| **G.722** | RFC 3551 / G.722 | ITU-T | 48/56/64 kbps | 16 kHz |
-| **LC3plus** | TS 103 634 | ETSI | 16–160 kbps | 8–96 kHz |
+| **AMR** | TS 26.104 | 3GPP | NB | 4.75–12.2 kbps | 8 kHz |
+| **AMR-WB** | TS 26.204 | 3GPP | WB | 6.6–23.85 kbps | 16 kHz |
+| **EVS** | TS 26.443 | 3GPP | NB/WB/SWB/FB | 5.9–128 kbps | 8–48 kHz |
+| **G.722** | RFC 3551 / G.722 | ITU-T | WB | 48/56/64 kbps | 16 kHz |
+| **LC3plus** | TS 103 634 | ETSI | NB/WB/SWB/FB | 16–160 kbps | 8–96 kHz |
 
 ## Quickstart
 
