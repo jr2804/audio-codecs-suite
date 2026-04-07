@@ -81,8 +81,4 @@ def detect_build_tools() -> list[str]:
     Returns:
         Subset of ['make', 'cmake', 'nmake'] that are available.
     """
-    tools: list[str] = []
-    for tool in ("make", "cmake", "nmake"):
-        if shutil.which(tool):
-            tools.append(tool)
-    return tools
+    return [tool for tool in ("make", "cmake", "nmake") if shutil.which(tool)]
