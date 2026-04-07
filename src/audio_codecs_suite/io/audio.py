@@ -1,7 +1,7 @@
 """Audio I/O utilities for reading, writing, and converting audio files.
 
 All file I/O uses ``soundfile`` exclusively. RAW/PCM headerless files
-require explicit parameters (sample rate, channels, bit depth, endianness).
+require explicit parameters (sample rate, channels, bit depth).
 Resampling uses ``soxr`` (SoX Resampler) when the source sample rate
 doesn't match the target.
 """
@@ -139,7 +139,6 @@ def read_raw_pcm(
     sample_rate: int,
     channels: int = 1,
     dtype: str = "int16",
-    endian: str = "LITTLE",
 ) -> AudioData:
     """Read a raw PCM (headerless) audio file.
 
@@ -148,7 +147,6 @@ def read_raw_pcm(
         sample_rate: Sample rate in Hz.
         channels: Number of audio channels.
         dtype: Numpy dtype string (e.g. 'int16', 'float32').
-        endian: Endianness — 'LITTLE' or 'BIG'.
 
     Returns:
         ``AudioData`` with samples and metadata.
