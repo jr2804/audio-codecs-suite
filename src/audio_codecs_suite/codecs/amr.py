@@ -36,7 +36,14 @@ class AMRCodec(SubprocessCodec):
 
     name: ClassVar[str] = "amr"
     supported_bitrates: ClassVar[tuple[float, ...]] = (
-        4.75, 5.15, 5.9, 6.7, 7.4, 7.95, 10.2, 12.2,
+        4.75,
+        5.15,
+        5.9,
+        6.7,
+        7.4,
+        7.95,
+        10.2,
+        12.2,
     )
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000,)
     EncodeOptions = AMREncodeOptions

@@ -59,9 +59,7 @@ class SetupProvider(ABC):
             True if both encoder and decoder exist.
         """
         bin_dir = self.build_dir / "bin"
-        return (bin_dir / self.encoder_name).is_file() and (
-            bin_dir / self.decoder_name
-        ).is_file()
+        return (bin_dir / self.encoder_name).is_file() and (bin_dir / self.decoder_name).is_file()
 
     @property
     @abstractmethod

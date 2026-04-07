@@ -75,9 +75,7 @@ class TestAMRNBIntegration:
     def test_encode_all_bitrates(self, wav_8k_short: Path, tmp_path: Path) -> None:
         codec = AMRCodec(config=CodecConfig(temp_dir=tmp_path / "tmp"))
         for bitrate in AMRCodec.supported_bitrates:
-            encoded = codec.encode(
-                wav_8k_short, bitrate, tmp_path / f"test_{bitrate}.amr"
-            )
+            encoded = codec.encode(wav_8k_short, bitrate, tmp_path / f"test_{bitrate}.amr")
             assert encoded.is_file(), f"Encoding at {bitrate} kbps produced no output"
 
     def test_pipeline_with_amr_nb(self, wav_8k_1s: Path, tmp_path: Path) -> None:
@@ -103,6 +101,7 @@ class TestAMRNBIntegration:
         decoded_high = codec.decode(encoded_high, tmp_path / "decoded_high.wav")
 
         import soundfile as sf
+
         samples_low, _ = sf.read(str(decoded_low))
         samples_high, _ = sf.read(str(decoded_high))
 

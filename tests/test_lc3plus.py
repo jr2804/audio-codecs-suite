@@ -35,7 +35,13 @@ class TestLC3PlusCodecRegistration:
 
     def test_supported_sample_rates(self) -> None:
         assert LC3PlusCodec.supported_sample_rates == (
-            8000, 16000, 24000, 32000, 44100, 48000, 96000,
+            8000,
+            16000,
+            24000,
+            32000,
+            44100,
+            48000,
+            96000,
         )
 
 

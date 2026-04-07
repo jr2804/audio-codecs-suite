@@ -42,6 +42,7 @@ class TestPipeline:
         input_dir = tmp_path / "inputs"
         input_dir.mkdir()
         import shutil
+
         shutil.copy(wav_16k, input_dir / "file1.wav")
         shutil.copy(wav_8k, input_dir / "file2.wav")
 

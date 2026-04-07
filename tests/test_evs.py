@@ -133,6 +133,7 @@ class TestEVSNotInstalled:
         with pytest.raises(CodecNotInstalledError, match="evs"):
             codec.decode(dummy)
 
+
 class TestEVSPaths:
     """Tests for EVS executable path resolution."""
 

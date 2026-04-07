@@ -42,10 +42,7 @@ def run_codec_command(
         raise CodecError(msg) from None
 
     if result.returncode != 0:
-        msg = (
-            f"{codec_name} {operation} failed "
-            f"(exit {result.returncode}): {result.stderr}"
-        )
+        msg = f"{codec_name} {operation} failed (exit {result.returncode}): {result.stderr}"
         raise CodecError(msg)
 
 
@@ -81,8 +78,5 @@ def run_build_command(
         raise BuildError(codec_name, msg) from None
 
     if result.returncode != 0:
-        msg = (
-            f"Build failed for {codec_name} "
-            f"(exit {result.returncode}): {result.stderr}"
-        )
+        msg = f"Build failed for {codec_name} (exit {result.returncode}): {result.stderr}"
         raise BuildError(codec_name, msg)

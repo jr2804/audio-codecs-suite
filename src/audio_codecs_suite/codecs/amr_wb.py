@@ -37,7 +37,15 @@ class AMRWBCodec(SubprocessCodec):
 
     name: ClassVar[str] = "amr-wb"
     supported_bitrates: ClassVar[tuple[float, ...]] = (
-        6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85,
+        6.6,
+        8.85,
+        12.65,
+        14.25,
+        15.85,
+        18.25,
+        19.85,
+        23.05,
+        23.85,
     )
     supported_sample_rates: ClassVar[tuple[int, ...]] = (16000,)
     EncodeOptions = AMRWBEncodeOptions

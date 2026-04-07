@@ -41,9 +41,11 @@ class TestAMRProviderDownload:
         outer_zip_path = tmp_path / "outer.zip"
         outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.amr.run_build_command") as mock_run:
+
             def fake_build(cmd: list[str], **kwargs: object) -> None:
                 import shutil
+
                 shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
 
             mock_run.side_effect = fake_build
@@ -67,10 +69,13 @@ class TestAMRProviderDownload:
         outer_zip_path = tmp_path / "outer.zip"
         outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.amr.run_build_command") as mock_run:
+
             def fake_build(cmd: list[str], **kwargs: object) -> None:
                 import shutil
+
                 shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
+
             mock_run.side_effect = fake_build
 
             with pytest.raises(BuildError, match="ANSI C source zip not found"):
@@ -92,7 +97,7 @@ class TestAMRProviderBuild:
         (source_dir / "encoder").write_text("#!/bin/sh")
         (source_dir / "decoder").write_text("#!/bin/sh")
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command"):
+        with patch("audio_codecs_suite.setup.providers.amr.run_build_command"):
             bin_dir = provider.build(source_dir)
 
         assert bin_dir.is_dir()
@@ -119,8 +124,7 @@ class TestAMRProviderBuild:
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command"), \
-             pytest.raises(BuildError, match="Built executable 'encoder' not found"):
+        with patch("audio_codecs_suite.setup.providers.amr.run_build_command"), pytest.raises(BuildError, match="Built executable 'encoder' not found"):
             provider.build(source_dir)
 
 
@@ -149,10 +153,13 @@ class TestAMRWBProviderDownload:
         outer_zip_path = tmp_path / "outer.zip"
         outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.amr_wb.run_build_command") as mock_run:
+
             def fake_build(cmd: list[str], **kwargs: object) -> None:
                 import shutil
+
                 shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
+
             mock_run.side_effect = fake_build
             source_dir = provider.download()
 
@@ -174,10 +181,13 @@ class TestAMRWBProviderDownload:
         outer_zip_path = tmp_path / "outer.zip"
         outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.amr_wb.run_build_command") as mock_run:
+
             def fake_build(cmd: list[str], **kwargs: object) -> None:
                 import shutil
+
                 shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
+
             mock_run.side_effect = fake_build
 
             with pytest.raises(BuildError, match="ANSI C source zip not found"):
@@ -197,7 +207,7 @@ class TestAMRWBProviderBuild:
         (source_dir / "encoder").write_text("#!/bin/sh")
         (source_dir / "decoder").write_text("#!/bin/sh")
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command"):
+        with patch("audio_codecs_suite.setup.providers.amr_wb.run_build_command"):
             bin_dir = provider.build(source_dir)
 
         assert bin_dir.is_dir()
@@ -222,8 +232,7 @@ class TestAMRWBProviderBuild:
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command"), \
-             pytest.raises(BuildError, match="Built executable 'encoder' not found"):
+        with patch("audio_codecs_suite.setup.providers.amr_wb.run_build_command"), pytest.raises(BuildError, match="Built executable 'encoder' not found"):
             provider.build(source_dir)
 
 
@@ -252,10 +261,13 @@ class TestEVSProviderDownload:
         outer_zip_path = tmp_path / "outer.zip"
         outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.evs.run_build_command") as mock_run:
+
             def fake_build(cmd: list[str], **kwargs: object) -> None:
                 import shutil
+
                 shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
+
             mock_run.side_effect = fake_build
             source_dir = provider.download()
 
@@ -277,10 +289,13 @@ class TestEVSProviderDownload:
         outer_zip_path = tmp_path / "outer.zip"
         outer_zip_path.write_bytes(outer_buf.read())
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command") as mock_run:
+        with patch("audio_codecs_suite.setup.providers.evs.run_build_command") as mock_run:
+
             def fake_build(cmd: list[str], **kwargs: object) -> None:
                 import shutil
+
                 shutil.copy(outer_zip_path, cmd[cmd.index("-o") + 1])
+
             mock_run.side_effect = fake_build
 
             with pytest.raises(BuildError, match="ANSI C source zip not found"):
@@ -300,7 +315,7 @@ class TestEVSProviderBuild:
         (source_dir / "EVS_cod").write_text("#!/bin/sh")
         (source_dir / "EVS_dec").write_text("#!/bin/sh")
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command"):
+        with patch("audio_codecs_suite.setup.providers.evs.run_build_command"):
             bin_dir = provider.build(source_dir)
 
         assert bin_dir.is_dir()
@@ -325,8 +340,7 @@ class TestEVSProviderBuild:
         source_dir.mkdir(parents=True)
         (source_dir / "Makefile").write_text("all:")
 
-        with patch("audio_codecs_suite.setup.providers.run_build_command"), \
-             pytest.raises(BuildError, match="Built executable 'EVS_cod' not found"):
+        with patch("audio_codecs_suite.setup.providers.evs.run_build_command"), pytest.raises(BuildError, match="Built executable 'EVS_cod' not found"):
             provider.build(source_dir)
 
 
@@ -344,8 +358,7 @@ class TestSetupManagerSetupAll:
         (bin_dir / "encoder").write_text("fake")
         (bin_dir / "decoder").write_text("fake")
 
-        with patch.object(AMRProvider, "download", return_value=source_dir), \
-             patch.object(AMRProvider, "build", return_value=bin_dir):
+        with patch.object(AMRProvider, "download", return_value=source_dir), patch.object(AMRProvider, "build", return_value=bin_dir):
             result = manager.setup_codec("amr")
 
         assert result == bin_dir
@@ -354,10 +367,12 @@ class TestSetupManagerSetupAll:
         config = CodecConfig(cache_dir=tmp_path / "cache")
         manager = SetupManager(config=config)
 
-        with patch.object(AMRProvider, "is_installed", return_value=False), \
-             patch.object(AMRProvider, "is_available", return_value=True), \
-             patch.object(AMRProvider, "download", side_effect=RuntimeError("network error")), \
-             pytest.raises(BuildError, match="Download failed"):
+        with (
+            patch.object(AMRProvider, "is_installed", return_value=False),
+            patch.object(AMRProvider, "is_available", return_value=True),
+            patch.object(AMRProvider, "download", side_effect=RuntimeError("network error")),
+            pytest.raises(BuildError, match="Download failed"),
+        ):
             manager.setup_codec("amr")
 
     def test_setup_codec_build_failure(self, tmp_path: Path) -> None:
@@ -367,9 +382,11 @@ class TestSetupManagerSetupAll:
         source_dir = tmp_path / "src"
         source_dir.mkdir()
 
-        with patch.object(AMRProvider, "is_installed", return_value=False), \
-             patch.object(AMRProvider, "is_available", return_value=True), \
-             patch.object(AMRProvider, "download", return_value=source_dir), \
-             patch.object(AMRProvider, "build", side_effect=RuntimeError("gcc crashed")), \
-             pytest.raises(BuildError, match="Build failed"):
+        with (
+            patch.object(AMRProvider, "is_installed", return_value=False),
+            patch.object(AMRProvider, "is_available", return_value=True),
+            patch.object(AMRProvider, "download", return_value=source_dir),
+            patch.object(AMRProvider, "build", side_effect=RuntimeError("gcc crashed")),
+            pytest.raises(BuildError, match="Build failed"),
+        ):
             manager.setup_codec("amr")

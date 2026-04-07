@@ -65,9 +65,28 @@ class EVSCodec(SubprocessCodec):
     name: ClassVar[str] = "evs"
     supported_bitrates: ClassVar[tuple[float, ...]] = (
         # Native EVS
-        5.9, 7.2, 8.0, 9.6, 13.2, 16.4, 24.4, 32.0, 48.0, 64.0, 96.0, 128.0,
+        5.9,
+        7.2,
+        8.0,
+        9.6,
+        13.2,
+        16.4,
+        24.4,
+        32.0,
+        48.0,
+        64.0,
+        96.0,
+        128.0,
         # AMR-WB IO
-        6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85,
+        6.6,
+        8.85,
+        12.65,
+        14.25,
+        15.85,
+        18.25,
+        19.85,
+        23.05,
+        23.85,
     )
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
     EncodeOptions = EVSEncodeOptions

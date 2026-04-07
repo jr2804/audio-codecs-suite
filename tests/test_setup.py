@@ -69,12 +69,12 @@ class TestAMRProvider:
 
     def test_is_available_no_compiler(self) -> None:
         provider = AMRProvider()
-        with patch("audio_codecs_suite.setup.providers.detect_compiler", return_value=None):
+        with patch("audio_codecs_suite.setup.providers.amr.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
     def test_is_available_no_make(self) -> None:
         provider = AMRProvider()
-        with patch("audio_codecs_suite.setup.providers.detect_build_tools", return_value=[]):
+        with patch("audio_codecs_suite.setup.providers.amr.detect_build_tools", return_value=[]):
             assert provider.is_available() is False
 
     def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
@@ -91,9 +91,11 @@ class TestAMRProvider:
 
     def test_setup_raises_if_prerequisites_not_met(self) -> None:
         provider = AMRProvider()
-        with patch.object(provider, "is_installed", return_value=False), \
-             patch.object(provider, "is_available", return_value=False), \
-             pytest.raises(BuildError, match="Prerequisites not met"):
+        with (
+            patch.object(provider, "is_installed", return_value=False),
+            patch.object(provider, "is_available", return_value=False),
+            pytest.raises(BuildError, match="Prerequisites not met"),
+        ):
             provider.setup()
 
     def test_is_installed_false_by_default(self, tmp_path: Path) -> None:
@@ -134,7 +136,7 @@ class TestAMRWBProvider:
 
     def test_is_available_no_compiler(self) -> None:
         provider = AMRWBProvider()
-        with patch("audio_codecs_suite.setup.providers.detect_compiler", return_value=None):
+        with patch("audio_codecs_suite.setup.providers.amr_wb.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
     def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
@@ -152,9 +154,11 @@ class TestAMRWBProvider:
 
     def test_setup_raises_if_prerequisites_not_met(self) -> None:
         provider = AMRWBProvider()
-        with patch.object(provider, "is_installed", return_value=False), \
-             patch.object(provider, "is_available", return_value=False), \
-             pytest.raises(BuildError, match="Prerequisites not met"):
+        with (
+            patch.object(provider, "is_installed", return_value=False),
+            patch.object(provider, "is_available", return_value=False),
+            pytest.raises(BuildError, match="Prerequisites not met"),
+        ):
             provider.setup()
 
 
@@ -171,7 +175,7 @@ class TestEVSProvider:
 
     def test_is_available_no_compiler(self) -> None:
         provider = EVSProvider()
-        with patch("audio_codecs_suite.setup.providers.detect_compiler", return_value=None):
+        with patch("audio_codecs_suite.setup.providers.evs.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
     def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
@@ -189,9 +193,11 @@ class TestEVSProvider:
 
     def test_setup_raises_if_prerequisites_not_met(self) -> None:
         provider = EVSProvider()
-        with patch.object(provider, "is_installed", return_value=False), \
-             patch.object(provider, "is_available", return_value=False), \
-             pytest.raises(BuildError, match="Prerequisites not met"):
+        with (
+            patch.object(provider, "is_installed", return_value=False),
+            patch.object(provider, "is_available", return_value=False),
+            pytest.raises(BuildError, match="Prerequisites not met"),
+        ):
             provider.setup()
 
 
@@ -227,16 +233,18 @@ class TestSetupManager:
         manager = SetupManager(config=config)
 
         # Mock all providers to fail
-        with patch.object(AMRProvider, "is_installed", return_value=False), \
-             patch.object(AMRProvider, "is_available", return_value=False), \
-             patch.object(AMRWBProvider, "is_installed", return_value=False), \
-             patch.object(AMRWBProvider, "is_available", return_value=False), \
-             patch.object(EVSProvider, "is_installed", return_value=False), \
-             patch.object(EVSProvider, "is_available", return_value=False), \
-             patch.object(G722Provider, "is_installed", return_value=False), \
-             patch.object(G722Provider, "is_available", return_value=False), \
-             patch.object(LC3PlusProvider, "is_installed", return_value=False), \
-             patch.object(LC3PlusProvider, "is_available", return_value=False):
+        with (
+            patch.object(AMRProvider, "is_installed", return_value=False),
+            patch.object(AMRProvider, "is_available", return_value=False),
+            patch.object(AMRWBProvider, "is_installed", return_value=False),
+            patch.object(AMRWBProvider, "is_available", return_value=False),
+            patch.object(EVSProvider, "is_installed", return_value=False),
+            patch.object(EVSProvider, "is_available", return_value=False),
+            patch.object(G722Provider, "is_installed", return_value=False),
+            patch.object(G722Provider, "is_available", return_value=False),
+            patch.object(LC3PlusProvider, "is_installed", return_value=False),
+            patch.object(LC3PlusProvider, "is_available", return_value=False),
+        ):
             result = manager.setup_all()
 
         assert isinstance(result, SetupAllResult)

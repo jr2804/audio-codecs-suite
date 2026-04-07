@@ -98,6 +98,7 @@ class TestAMRNBNotInstalled:
         with pytest.raises(CodecNotInstalledError, match="amr"):
             codec.decode(dummy)
 
+
 class TestAMRNBPaths:
     """Tests for AMR executable path resolution."""
 

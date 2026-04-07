@@ -74,17 +74,32 @@ class TestEvaluateCommand:
         generate_test_wav(wav, duration=0.1, sample_rate=8000)
         out_dir = tmp_path / "output"
 
-        result = runner.invoke(app, [
-            "evaluate", str(wav), "passthrough", "--bitrate", "0.0",
-            "--output-dir", str(out_dir),
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "evaluate",
+                str(wav),
+                "passthrough",
+                "--bitrate",
+                "0.0",
+                "--output-dir",
+                str(out_dir),
+            ],
+        )
         assert result.exit_code == 0
         assert "Encoded" in result.output or "Decoded" in result.output
 
     def test_evaluate_nonexistent_input(self) -> None:
-        result = runner.invoke(app, [
-            "evaluate", "/nonexistent/file.wav", "passthrough", "--bitrate", "0.0",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "evaluate",
+                "/nonexistent/file.wav",
+                "passthrough",
+                "--bitrate",
+                "0.0",
+            ],
+        )
         assert result.exit_code != 0
 
     def test_evaluate_batch(self, tmp_path: Path) -> None:
@@ -94,9 +109,17 @@ class TestEvaluateCommand:
         generate_test_wav(input_dir / "b.wav", duration=0.1, sample_rate=8000)
         out_dir = tmp_path / "output"
 
-        result = runner.invoke(app, [
-            "evaluate", str(input_dir), "passthrough", "--bitrate", "0.0",
-            "--output-dir", str(out_dir),
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "evaluate",
+                str(input_dir),
+                "passthrough",
+                "--bitrate",
+                "0.0",
+                "--output-dir",
+                str(out_dir),
+            ],
+        )
         assert result.exit_code == 0
         assert "Processed 2 files" in result.output

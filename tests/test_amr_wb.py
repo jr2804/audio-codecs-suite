@@ -99,6 +99,7 @@ class TestAMRWBNotInstalled:
         with pytest.raises(CodecNotInstalledError, match="amr-wb"):
             codec.decode(dummy)
 
+
 class TestAMRWBPaths:
     """Tests for AMR-WB executable path resolution."""
 

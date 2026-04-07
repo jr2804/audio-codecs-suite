@@ -21,21 +21,9 @@ from audio_codecs_suite.core.options import (
 )
 
 # Type alias: per-codec option types are frozen dataclasses
-EncodeOptions = (
-    AMREncodeOptions
-    | AMRWBEncodeOptions
-    | EVSEncodeOptions
-    | G722EncodeOptions
-    | LC3PlusEncodeOptions
-)
+EncodeOptions = AMREncodeOptions | AMRWBEncodeOptions | EVSEncodeOptions | G722EncodeOptions | LC3PlusEncodeOptions
 
-DecodeOptions = (
-    AMRDecodeOptions
-    | AMRWBDecodeOptions
-    | EVSDecodeOptions
-    | G722DecodeOptions
-    | LC3PlusDecodeOptions
-)
+DecodeOptions = AMRDecodeOptions | AMRWBDecodeOptions | EVSDecodeOptions | G722DecodeOptions | LC3PlusDecodeOptions
 
 
 class CodecProtocol(ABC):
@@ -140,10 +128,7 @@ class CodecProtocol(ABC):
         """
         if bitrate not in self.supported_bitrates:
             supported = ", ".join(f"{b}" for b in self.supported_bitrates)
-            msg = (
-                f"Unsupported bitrate {bitrate} for codec '{self.name}'. "
-                f"Supported bitrates: {supported}"
-            )
+            msg = f"Unsupported bitrate {bitrate} for codec '{self.name}'. Supported bitrates: {supported}"
             raise ValueError(msg)
 
     def validate_sample_rate(self, sample_rate: int) -> None:
@@ -157,8 +142,5 @@ class CodecProtocol(ABC):
         """
         if sample_rate not in self.supported_sample_rates:
             supported = ", ".join(f"{sr}" for sr in self.supported_sample_rates)
-            msg = (
-                f"Unsupported sample rate {sample_rate} for codec '{self.name}'. "
-                f"Supported rates: {supported}"
-            )
+            msg = f"Unsupported sample rate {sample_rate} for codec '{self.name}'. Supported rates: {supported}"
             raise ValueError(msg)

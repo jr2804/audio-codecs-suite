@@ -99,6 +99,7 @@ class TestG722NotInstalled:
         with pytest.raises(CodecNotInstalledError, match="g722"):
             codec.decode(dummy)
 
+
 class TestG722Paths:
     """Tests for G.722 executable path resolution."""
 

@@ -34,10 +34,22 @@ class LC3PlusCodec(CodecProtocol):
 
     name: ClassVar[str] = "lc3plus"
     supported_bitrates: ClassVar[tuple[float, ...]] = (
-        16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0,
+        16.0,
+        24.0,
+        32.0,
+        48.0,
+        64.0,
+        96.0,
+        128.0,
     )
     supported_sample_rates: ClassVar[tuple[int, ...]] = (
-        8000, 16000, 24000, 32000, 44100, 48000, 96000,
+        8000,
+        16000,
+        24000,
+        32000,
+        44100,
+        48000,
+        96000,
     )
     EncodeOptions = LC3PlusEncodeOptions
     DecodeOptions = LC3PlusDecodeOptions
@@ -45,9 +57,7 @@ class LC3PlusCodec(CodecProtocol):
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         platform_info = detect_platform()
-        self._bin_dir = (
-            self._config.cache_dir / self.name / platform_info.dir_name / "bin"
-        )
+        self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
 
     @override
     def _encoder_path(self) -> Path:
@@ -74,10 +84,7 @@ class LC3PlusCodec(CodecProtocol):
             raise AudioFormatError(str(input_path), "Input file not found")
 
         if output_path is None:
-            output_path = (
-                self._config.temp_dir
-                / f"{input_path.stem}_{self.name}_{opts.bitrate}.lc3"
-            )
+            output_path = self._config.temp_dir / f"{input_path.stem}_{self.name}_{opts.bitrate}.lc3"
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         bps = int(opts.bitrate * 1000)

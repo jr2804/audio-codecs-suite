@@ -65,9 +65,7 @@ class SubprocessCodec(CodecProtocol):
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         platform_info = detect_platform()
-        self._bin_dir = (
-            self._config.cache_dir / self.name / platform_info.dir_name / "bin"
-        )
+        self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
 
     @property
     def sample_rate(self) -> int:
@@ -162,9 +160,7 @@ class SubprocessCodec(CodecProtocol):
         if output_path is None:
             ext = self.default_extension
             br = bitrate if bitrate else 0.0
-            output_path = (
-                self._config.temp_dir / f"{input_path.stem}_{self.name}_{br}{ext}"
-            )
+            output_path = self._config.temp_dir / f"{input_path.stem}_{self.name}_{br}{ext}"
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
 

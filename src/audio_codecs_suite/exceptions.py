@@ -16,10 +16,7 @@ class CodecNotInstalledError(CodecError):
 
     def __init__(self, codec_name: str) -> None:
         self.codec_name = codec_name
-        super().__init__(
-            f"Codec '{codec_name}' is not installed. "
-            f"Run 'audio-codecs setup {codec_name}' to install it."
-        )
+        super().__init__(f"Codec '{codec_name}' is not installed. Run 'audio-codecs setup {codec_name}' to install it.")
 
 
 class AudioFormatError(CodecError):

@@ -37,32 +37,28 @@ class TestDetectPlatform:
     """Tests for detect_platform()."""
 
     def test_linux_x86_64(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
             mock_sys.platform = "linux"
             mock_platform.machine.return_value = "x86_64"
             info = detect_platform()
             assert info == PlatformInfo(os="linux", arch="x86_64")
 
     def test_macos_arm64(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
             mock_sys.platform = "darwin"
             mock_platform.machine.return_value = "arm64"
             info = detect_platform()
             assert info == PlatformInfo(os="macos", arch="arm64")
 
     def test_windows_amd64(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
             mock_sys.platform = "win32"
             mock_platform.machine.return_value = "AMD64"
             info = detect_platform()
             assert info == PlatformInfo(os="windows", arch="x86_64")
 
     def test_linux_aarch64(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-             patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.platform") as mock_platform:
             mock_sys.platform = "linux"
             mock_platform.machine.return_value = "aarch64"
             info = detect_platform()
@@ -96,19 +92,23 @@ class TestDetectCompiler:
 
     def test_clang_fallback(self) -> None:
         with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+
             def fake_which(name: str) -> str | None:
                 if name == "clang":
                     return "/usr/bin/clang"
                 return None
+
             mock_shutil.which.side_effect = fake_which
             assert detect_compiler() == "clang"
 
     def test_msvc_on_windows(self) -> None:
         with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+
             def fake_which(name: str) -> str | None:
                 if name == "cl.exe":
                     return r"C:\MSVC\cl.exe"
                 return None
+
             mock_shutil.which.side_effect = fake_which
             assert detect_compiler() == "msvc"
 
