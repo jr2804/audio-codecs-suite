@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import importlib.metadata
+from audio_codecs_suite import __about__
+from audio_codecs_suite import codecs as codecs
 
 try:
-    __version__ = importlib.metadata.version(__name__)
-except importlib.metadata.PackageNotFoundError:
-    __version__ = "0.0.0"  # Fallback for development mode
+    __version__ = __about__.__version__
+except AttributeError:
+    __version__ = "0.0.0"
 
 # Import codecs and setup to trigger registration
 import audio_codecs_suite.codecs  # noqa: F401

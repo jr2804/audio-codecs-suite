@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from importlib.metadata import version
-
 import typer
+
+from audio_codecs_suite import __about__
 
 
 def _get_version() -> str:
     """Get application version from package metadata."""
     try:
-        return version("audio_codecs_suite")
-    except Exception:
+        return __about__.__version__  # type: ignore[attr-defined]
+    except AttributeError:
         return "0.0.0"
 
 

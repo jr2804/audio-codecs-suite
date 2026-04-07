@@ -267,7 +267,8 @@ class SetupManager:
             SetupAllResult with succeeded and failed mappings.
         """
         result = SetupAllResult()
-        for name in list_provider_names():
+        provider_names = list_provider_names()
+        for name in provider_names:
             try:
                 result.succeeded[name] = self.setup_codec(name)
             except BuildError as exc:
