@@ -1,138 +1,69 @@
 # Audio Codecs Suite
 
-Standardized speech codec evaluation toolkit using official SDO reference implementations
+**Standardized speech codec evaluation toolkit** using official SDO reference implementations.
+
+Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate quality — all from Python.
+
+## Supported Codecs
+
+| Codec | Standard | SDO | Bandwidth | Sample Rate |
+|-------|----------|-----|-----------|-------------|
+| **AMR** | TS 26.104 | 3GPP | 4.75–12.2 kbps | 8 kHz |
+| **AMR-WB** | TS 26.204 | 3GPP | 6.6–23.85 kbps | 16 kHz |
+| **EVS** | TS 26.443 | 3GPP | 5.9–128 kbps | 8–48 kHz |
+| **G.722** | RFC 3551 / G.722 | ITU-T | 48/56/64 kbps | 16 kHz |
+| **LC3plus** | TS 103 634 | ETSI | 16–160 kbps | 8–96 kHz |
+
+## Quickstart
+
+```bash
+# Install
+pip install audio-codecs-suite
+
+# Set up a codec (download + build reference implementation)
+audio-codecs setup amr --all          # all codecs
+audio-codecs setup amr                # single codec
+
+# Encode and decode
+audio-codecs encode input.wav amr --bitrate 12.2
+audio-codecs decode input.amr amr-wb --output output.wav
+
+# Batch evaluation (clean vs degraded pairs)
+audio-codecs evaluate ./samples/ amr --bitrate 12.2 --output ./results/
+
+# List codecs and status
+audio-codecs list
+audio-codecs status
+```
+
+## Python API
+
+```python
+from audio_codecs_suite import AMRCodec, AMREncodeOptions
+
+codec = AMRCodec()
+result = codec.encode("input.wav", AMREncodeOptions(bitrate=12.2))
+decoded = codec.decode(result.encoded_path, opts=AMRDecodeOptions())
+
+print(f"Encoded: {result.encoded_path}")
+print(f"Decoded: {decoded.decoded_path}")
+```
 
 ## Features
 
-- ✅ **UV Package Manager**: Fast, modern Python dependency and virtual environment management
-- ✅ **ty Type Checking**: Strict type checking for all Python code
-- ✅ **Pytest**: Testing framework with 100% coverage requirement
-- ✅ **Ruff**: Fast Python linter and formatter
-- ✅ **codespell**: Spell checker for code and documentation
-- ✅ **mise Task System**: Advanced task runner with DAG dependency management
-- ✅ **Pre-commit Hooks**: Automated code quality checks
-- ✅ **Zensical**: Modern documentation with Material Design theme
-- ✅ **Dynamic Versioning**: Git-based versioning with uv-dynamic-versioning
+- **Multi-platform**: auto-detects OS and arch, stores binaries in `~/.cache/audio-codecs-suite/`
+- **Auto-resampling**: input audio resampled to codec's native sample rate via `soxr`
+- **Multi-channel**: no mono mixdown, channels preserved through pipeline
+- **Composable options**: enable DTX, bandwidth limits, VoIP modes per codec
+- **Graceful setup**: `setup --all` continues on failure, records which codecs succeeded/failed
 
-## Installation
+## Requirements
 
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/audio-codecs-suite.git
-cd audio-codecs-suite
-
-# Install dependencies
-mise dev
-
-# Or manually
-uv sync --dev
-```
-
-## Usage
-
-### Running Tests
-
-```bash
-mise test
-# or
-uv run pytest
-```
-
-### Code Quality
-
-```bash
-# Run linter
-mise lint
-
-# Format code
-mise format
-
-# Check spelling
-mise spell
-
-# Run all checks
-mise all
-```
-
-### CLI Commands
-
-```bash
-# Default command
-uv run audio_codecs_suite
-
-# Greet someone
-uv run audio_codecs_suite greet Alice
-
-# Add numbers
-uv run audio_codecs_suite add 5 3
-
-# Show version
-uv run audio_codecs_suite --version
-```
-
-### Environment Variables
-
-| Variable | Description |
-|----------|-------------|
-| `AUDIO_CODECS_SUITE_CACHE` | Enable/disable caching (true/false) |
-| `AUDIO_CODECS_SUITE_OUTPUT_FILE` | Default output file path |
-
-## Development
-
-### Setting Up Development Environment
-
-```bash
-# Install all dependencies including dev tools
-mise dev
-```
-
-### Pre-commit Hooks
-
-Install pre-commit hooks to run quality checks before commits:
-
-```bash
-pre-commit install
-pre-commit run --all-files
-```
-
-## Project Structure
-
-```
-audio-codecs-suite/
-├── .config/mise/config.toml                # mise tasks/configuration
-├── src/audio_codecs_suite/
-│   ├── __init__.py
-│   ├── __about__.py                        # Version info
-│   └── cli/                                # Typer CLI module
-├── tests/                                  # Pytest tests
-├── .pre-commit-config.yaml                 # Pre-commit hooks configuration
-├── ruff.toml                               # Ruff linter configuration
-├── ty.toml                                 # ty type checker configuration
-└── pyproject.toml                          # Project configuration
-```
-
-## Versioning
-
-This project uses **uv-dynamic-versioning** for automatic version management based on Git tags.
-
-- Version is derived from Git tags (e.g., `v0.1.0`)
-- Fallback version: `0.0.0` for development mode
-- No need to manually update version strings
+- Python 3.13+
+- C compiler (gcc/clang) for building reference implementations
+- `curl` (AMR, AMR-WB, EVS) or `git` (G.722, LC3plus) for downloading sources
+- `make` or `cmake` depending on the codec
 
 ## License
 
-This project is licensed under the **MIT** license.
-
-See the [LICENSE](LICENSE) file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run quality checks: `mise all`
-5. Submit a pull request
-
-## Support
-
-For issues and feature requests, please use the GitHub issue tracker.
+MIT — see LICENSE file.
