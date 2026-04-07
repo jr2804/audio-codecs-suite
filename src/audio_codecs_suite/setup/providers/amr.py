@@ -12,11 +12,10 @@ import zipfile
 from pathlib import Path
 from typing import ClassVar, override
 
-from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_build_tools, detect_compiler
+from audio_codecs_suite.setup.platform import detect_compiler
 
 
 @register_provider
@@ -31,6 +30,7 @@ class AMRProvider(SetupProvider):
     """
 
     codec_name = "amr"
+    required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://www.3gpp.org/ftp/Specs/archive/26_series/26.104/26104-j00.zip"
 
@@ -39,36 +39,13 @@ class AMRProvider(SetupProvider):
 
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
-    def __init__(self, config: CodecConfig | None = None) -> None:
-        super().__init__(config)
-        self._bin_dir = self.build_dir / "bin"
-
     @property
     def encoder_name(self) -> str:
-        """Filename of the encoder executable."""
         return self.ENCODER_NAME
 
     @property
     def decoder_name(self) -> str:
-        """Filename of the decoder executable."""
         return self.DECODER_NAME
-
-    @property
-    def encoder_path(self) -> Path:
-        """Path to the built encoder executable."""
-        return self._bin_dir / self.ENCODER_NAME
-
-    @property
-    def decoder_path(self) -> Path:
-        """Path to the built decoder executable."""
-        return self._bin_dir / self.DECODER_NAME
-
-    @override
-    def is_available(self) -> bool:
-        """Check if a C compiler and make are available."""
-        compiler = detect_compiler()
-        tools = detect_build_tools()
-        return compiler is not None and "make" in tools
 
     @override
     def download(self) -> Path:
@@ -92,7 +69,10 @@ class AMRProvider(SetupProvider):
             )
 
             with zipfile.ZipFile(outer_zip) as zf:
-                inner_candidates = [n for n in zf.namelist() if "ANSI_C_source_code" in n and n.endswith(".zip")]
+                inner_candidates = [
+                    n for n in zf.namelist()
+                    if "ANSI_C_source_code" in n and n.endswith(".zip")
+                ]
                 if not inner_candidates:
                     raise BuildError(self.codec_name, "ANSI C source zip not found in archive")
                 inner_name = inner_candidates[0]
@@ -110,14 +90,7 @@ class AMRProvider(SetupProvider):
 
     @override
     def build(self, source_dir: Path) -> Path:
-        """Build the AMR encoder and decoder.
-
-        Args:
-            source_dir: Directory containing the c-code/ with makefile.gcc.
-
-        Returns:
-            Path to the directory containing built executables.
-        """
+        """Build the AMR encoder and decoder."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
         makefile = source_dir / "makefile.gcc"
@@ -142,7 +115,6 @@ class AMRProvider(SetupProvider):
 
     @override
     def license_text(self) -> str:
-        """Return license information for the AMR reference code."""
         return (
             "3GPP AMR Floating-point Speech Codec Reference Implementation\n"
             "Source: TS 26.104\n"
@@ -154,5 +126,3 @@ class AMRProvider(SetupProvider):
             "\n"
             "See 3GPP website for full terms: https://www.3gpp.org/\n"
         )
-
-

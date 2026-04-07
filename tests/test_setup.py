@@ -69,12 +69,12 @@ class TestAMRProvider:
 
     def test_is_available_no_compiler(self) -> None:
         provider = AMRProvider()
-        with patch("audio_codecs_suite.setup.providers.amr.detect_compiler", return_value=None):
+        with patch("audio_codecs_suite.setup.manager.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
     def test_is_available_no_make(self) -> None:
         provider = AMRProvider()
-        with patch("audio_codecs_suite.setup.providers.amr.detect_build_tools", return_value=[]):
+        with patch("audio_codecs_suite.setup.manager.detect_build_tools", return_value=[]):
             assert provider.is_available() is False
 
     def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
@@ -136,7 +136,7 @@ class TestAMRWBProvider:
 
     def test_is_available_no_compiler(self) -> None:
         provider = AMRWBProvider()
-        with patch("audio_codecs_suite.setup.providers.amr_wb.detect_compiler", return_value=None):
+        with patch("audio_codecs_suite.setup.manager.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
     def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
@@ -175,7 +175,7 @@ class TestEVSProvider:
 
     def test_is_available_no_compiler(self) -> None:
         provider = EVSProvider()
-        with patch("audio_codecs_suite.setup.providers.evs.detect_compiler", return_value=None):
+        with patch("audio_codecs_suite.setup.manager.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
     def test_encoder_decoder_paths(self, tmp_path: Path) -> None:

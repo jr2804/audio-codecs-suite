@@ -12,10 +12,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import ClassVar
 
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
-from audio_codecs_suite.setup.platform import detect_platform
+from audio_codecs_suite.setup.platform import detect_build_tools, detect_compiler, detect_platform
 
 
 class SetupProvider(ABC):
@@ -26,13 +27,17 @@ class SetupProvider(ABC):
 
     Attributes:
         codec_name: Name of the codec this provider handles.
+        required_tools: Tools required to build from source (e.g. frozenset({"make"})).
+            Subclasses can override to require cmake instead.
     """
 
     codec_name: str
+    required_tools: ClassVar[frozenset[str]] = frozenset()  # overridden per provider
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         self._config = config or CodecConfig()
         self._platform_info = detect_platform()
+        self._bin_dir = self.build_dir / "bin"
 
     @property
     def build_dir(self) -> Path:
@@ -44,13 +49,34 @@ class SetupProvider(ABC):
         """
         return self._config.cache_dir / self.codec_name / self._platform_info.dir_name
 
-    @abstractmethod
-    def is_available(self) -> bool:
-        """Check if prerequisites for building are met.
+    @property
+    def bin_dir(self) -> Path:
+        """Directory containing built executables."""
+        return self._bin_dir
 
-        Returns:
-            True if the system has all required tools (compiler, cmake, etc.).
+    def is_available(self) -> bool:
+        """Check if a C compiler and required build tools are available.
+
+        A codec is available when the system has a C compiler and all
+        tools listed in ``required_tools`` are present.
         """
+        compiler = detect_compiler()
+        available = detect_build_tools()
+        return compiler is not None and self.required_tools.issubset(set(available))
+
+    @abstractmethod
+    def license_text(self) -> str:
+        """Return the codec's license text for display."""
+
+    @property
+    def encoder_path(self) -> Path:
+        """Path to the built encoder executable."""
+        return self._bin_dir / self.encoder_name
+
+    @property
+    def decoder_path(self) -> Path:
+        """Path to the built decoder executable."""
+        return self._bin_dir / self.decoder_name
 
     def is_installed(self) -> bool:
         """Check if executables exist in the platform-aware cache dir.
@@ -58,8 +84,7 @@ class SetupProvider(ABC):
         Returns:
             True if both encoder and decoder exist.
         """
-        bin_dir = self.build_dir / "bin"
-        return (bin_dir / self.encoder_name).is_file() and (bin_dir / self.decoder_name).is_file()
+        return self.encoder_path.is_file() and self.decoder_path.is_file()
 
     @property
     @abstractmethod
@@ -138,10 +163,6 @@ class SetupProvider(ABC):
             raise
         except Exception as exc:
             raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
-
-    @abstractmethod
-    def license_text(self) -> str:
-        """Return the codec's license text for display."""
 
 
 @dataclass
