@@ -30,21 +30,21 @@ audio-codecs status
 
 ### Per-codec requirements
 
-| Codec | Download method | Build tool | Source Version | Notes |
-|-------|----------------|------------|----------------|-------|
-| AMR | urllib (Python stdlib) | `make` | TS 26.104 v15.2.0 (j00) | Downloads `26104-j00.zip` |
-| AMR-WB | urllib (Python stdlib) | `make` | TS 26.204 v15.2.0 (j00) | Downloads `26204-j00.zip` |
-| Codec 2 | `git clone` GitHub | `cmake` | codec2 v1.2.0 | Builds `c2enc`/`c2dec` |
-| EVS | urllib (Python stdlib) | `make` | TS 26.443 v17.1.0 (j00) | Downloads `26443-j00.zip` |
-| G.722 | `git clone` GitHub | `cmake` + `make` | sippy/libg722 (latest) | Builds `libg722` + CLI wrapper |
-| G.723.1 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
-| G.726 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
-| G.729 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
-| G.729.1 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
-| LC3 | `git clone` GitHub | `make` | google/liblc3 v1.1.0 | Builds `elc3`/`dlc3` |
-| LC3plus | `git clone` GitHub | `make` | arkq/LC3plus (latest) | Builds floating-point variant |
-| Opus | urllib or source | `autotools` | Xiph libopus 1.6.1 | Pre-built for Windows |
-| SBC/mSBC | `git clone` GitHub | `cmake` | google/libsbc (latest) | Builds `esbc`/`dsbc` |
+| Codec | Standard | Download method | Build tool | Source | Notes |
+|-------|----------|----------------|------------|--------|-------|
+| AMR | 3GPP TS 26.104 Rel-15 | urllib (Python stdlib) | `make` | v15.2.0 (26104-j00.zip) | |
+| AMR-WB | 3GPP TS 26.204 Rel-15 | urllib (Python stdlib) | `make` | v15.2.0 (26204-j00.zip) | |
+| Codec 2 | — (open-source) | `git clone` GitHub | `cmake` | drowe67/codec2 v1.2.0 | |
+| EVS | 3GPP TS 26.443 Rel-17 | urllib (Python stdlib) | `make` | v17.1.0 (26443-j00.zip) | |
+| G.722 | ITU-T G.722 (2012) | `git clone` GitHub | `cmake` + `make` | sippy/libg722 (git HEAD) | CLI wrapper |
+| G.723.1 | ITU-T G.723.1 (05/2006) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
+| G.726 | ITU-T G.726 (12/1990) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
+| G.729 | ITU-T G.729 Annex A (11/2000) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
+| G.729.1 | ITU-T G.729.1 (05/2006) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
+| LC3 | Bluetooth SIG LC3 (2020) | `git clone` GitHub | `make` | google/liblc3 v1.1.0 | |
+| LC3plus | ETSI TS 103 634 v1.5.1 | `git clone` GitHub | `make` | arkq/LC3plus (git HEAD) | |
+| Opus | IETF RFC 6716 (09/2012) | urllib or source | `autotools` | Xiph libopus 1.6.1 (01/2026) | Pre-built for Windows |
+| SBC/mSBC | Bluetooth SIG SBC (2004) | `git clone` GitHub | `cmake` | google/libsbc (git HEAD) | |
 
 ## Binary cache location
 

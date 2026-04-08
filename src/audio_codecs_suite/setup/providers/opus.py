@@ -34,7 +34,8 @@ class OpusProvider(SetupProvider):
     """
 
     codec_name = "opus"
-    source_version: ClassVar[str] = "Xiph libopus 1.6.1"
+    standard_version: ClassVar[str] = "IETF RFC 6716 (09/2012, updated by RFC 8253)"
+    source_version: ClassVar[str] = "Xiph libopus 1.6.1 (01/2026)"
     required_tools: ClassVar[frozenset[str]] = frozenset()
 
     # Pre-built binaries for supported platforms

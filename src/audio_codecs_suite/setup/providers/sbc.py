@@ -31,7 +31,8 @@ class SBCProvider(SetupProvider):
     """
 
     codec_name = "sbc"
-    source_version: ClassVar[str] = "google/libsbc (commit latest)"
+    standard_version: ClassVar[str] = "Bluetooth SIG SBC (Bluetooth 2.0+EDR, 2004)"
+    source_version: ClassVar[str] = "google/libsbc (git HEAD)"
     required_tools = frozenset({"cmake", "make"})
 
     SOURCE_URL = "https://github.com/google/libsbc.git"

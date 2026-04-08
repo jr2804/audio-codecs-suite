@@ -31,6 +31,7 @@ class Codec2Provider(SetupProvider):
     """
 
     codec_name = "codec2"
+    standard_version: ClassVar[str] = "Codec 2 (open-source, not an SDO standard)"
     source_version: ClassVar[str] = "drowe67/codec2 v1.2.0"
     required_tools = frozenset({"cmake", "make"})
 

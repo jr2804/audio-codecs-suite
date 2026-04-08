@@ -127,7 +127,8 @@ class G726Provider(_STLProvider):
     """
 
     codec_name = "g726"
-    source_version: ClassVar[str] = "ITU-T STL2024 (G.191)"
+    standard_version: ClassVar[str] = "ITU-T G.726 (12/1990, confirmed 2019)"
+    source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
     ENCODER_NAME = "g726"
     DECODER_NAME = "g726"
     _cmake_encoder_target = "src/g726test:g726test"
@@ -146,7 +147,8 @@ class G723Provider(_STLProvider):
     """
 
     codec_name = "g723"
-    source_version: ClassVar[str] = "ITU-T STL2024 (G.191)"
+    standard_version: ClassVar[str] = "ITU-T G.723.1 (05/2006)"
+    source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
     ENCODER_NAME = "g723test"
     DECODER_NAME = "g723test"
     _cmake_encoder_target = "src/g723test:g723test"
@@ -165,7 +167,8 @@ class G729Provider(_STLProvider):
     """
 
     codec_name = "g729"
-    source_version: ClassVar[str] = "ITU-T STL2024 (G.191)"
+    standard_version: ClassVar[str] = "ITU-T G.729 Annex A (11/2000)"
+    source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
     ENCODER_NAME = "g729test"
     DECODER_NAME = "g729test"
     _cmake_encoder_target = "src/g729test:g729test"
@@ -184,7 +187,8 @@ class G729_1Provider(_STLProvider):
     """
 
     codec_name = "g7291"
-    source_version: ClassVar[str] = "ITU-T STL2024 (G.191)"
+    standard_version: ClassVar[str] = "ITU-T G.729.1 (05/2006)"
+    source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
     ENCODER_NAME = "g7291test"
     DECODER_NAME = "g7291test"
     _cmake_encoder_target = "src/g7291test:g7291test"

@@ -32,7 +32,8 @@ class EVSProvider(SetupProvider):
     """
 
     codec_name = "evs"
-    source_version: ClassVar[str] = "3GPP TS 26.443 v17.1.0 (j00)"
+    standard_version: ClassVar[str] = "3GPP TS 26.443 Rel-17 (06/2022)"
+    source_version: ClassVar[str] = "3GPP TS 26.443 v17.1.0 (26443-j00.zip)"
     required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://www.3gpp.org/ftp/Specs/archive/26_series/26.443/26443-j00.zip"

@@ -28,6 +28,7 @@ class LC3Provider(SetupProvider):
     """
 
     codec_name = "lc3"
+    standard_version: ClassVar[str] = "Bluetooth SIG LC3 (Bluetooth 5.2+, 2020)"
     source_version: ClassVar[str] = "google/liblc3 v1.1.0"
     required_tools = frozenset({"make"})
 

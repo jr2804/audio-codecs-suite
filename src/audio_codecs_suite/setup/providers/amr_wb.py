@@ -31,7 +31,8 @@ class AMRWBProvider(SetupProvider):
     """
 
     codec_name = "amr-wb"
-    source_version: ClassVar[str] = "3GPP TS 26.204 v15.2.0 (j00)"
+    standard_version: ClassVar[str] = "3GPP TS 26.204 Rel-15 (06/2018)"
+    source_version: ClassVar[str] = "3GPP TS 26.204 v15.2.0 (26204-j00.zip)"
     required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://www.3gpp.org/ftp/Specs/archive/26_series/26.204/26204-j00.zip"

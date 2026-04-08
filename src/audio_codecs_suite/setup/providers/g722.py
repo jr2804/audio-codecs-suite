@@ -27,7 +27,8 @@ class G722Provider(SetupProvider):
     """
 
     codec_name = "g722"
-    source_version: ClassVar[str] = "sippy/libg722 (commit latest)"
+    standard_version: ClassVar[str] = "ITU-T G.722 (11/1988, confirmed 2012)"
+    source_version: ClassVar[str] = "sippy/libg722 (git HEAD)"
     required_tools = frozenset({"cmake"})
 
     SOURCE_URL = "https://github.com/sippy/libg722.git"
