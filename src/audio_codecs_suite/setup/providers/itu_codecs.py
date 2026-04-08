@@ -309,26 +309,29 @@ class G723Provider(SetupProvider):
         return None
 
 
-# ── G.729 Annex A (separate ITU-T package, mirrored on GitHub) ────────────
+# ── G.729 Annex A (ITU-T official ZIP download) ───────────────────────────
 
 
 @register_provider
 class G729Provider(SetupProvider):
-    """ITU-T G.729 Annex A CS-ACELP codec.
+    """ITU-T G.729 CS-ACELP codec.
 
     G.729 operates at 8 kbps fixed, 8 kHz sample rate (narrowband).
-    Source from ITU-T reference code mirrored on GitHub.
+    Source from official ITU-T reference code (ZIP download).
     """
 
     codec_name = "g729"
     required_tools = frozenset({"make"})
-    standard_version: ClassVar[str] = "ITU-T G.729 Annex A (11/2000)"
-    source_version: ClassVar[str] = "ITU-T G.729A ANSI-C v1.5 (10/2006)"
+    standard_version: ClassVar[str] = "ITU-T G.729 (06/2012)"
+    source_version: ClassVar[str] = "ITU-T G.729 ANSI-C v3.3 (2012 edition)"
 
     ENCODER_NAME = "coder"
     DECODER_NAME = "decoder"
 
-    SOURCE_URL = "https://github.com/DoubangoTelecom/g729.git"
+    SOURCE_URL = (
+        "https://www.itu.int/rec/dologin_pub.asp?lang=e"
+        "&id=T-REC-G.729-201206-I!!SOFT-ZST-E&type=items"
+    )
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     @property
@@ -341,30 +344,48 @@ class G729Provider(SetupProvider):
 
     @override
     def download(self) -> Path:
-        """Clone the G.729A reference code."""
+        """Download and extract the ITU-T G.729 reference code ZIP."""
         source_dir = self.build_dir / "src"
         if source_dir.is_dir():
             return source_dir
 
-        run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
-            codec_name=self.codec_name,
-        )
+        zip_path = self.build_dir / "g729.zip"
+        zip_path.parent.mkdir(parents=True, exist_ok=True)
+        if not zip_path.is_file():
+            download_file(self.SOURCE_URL, zip_path)
+
+        extract_dir = self.build_dir / "extract"
+        extract_dir.mkdir(parents=True, exist_ok=True)
+
+        with zipfile.ZipFile(zip_path, "r") as z:
+            z.extractall(extract_dir)
+
+        src = _find_source_dir(extract_dir, "CODER.C")
+        if src is None:
+            raise BuildError(self.codec_name, "Could not find source directory in ZIP")
+
+        source_dir.mkdir(parents=True, exist_ok=True)
+        for item in src.iterdir():
+            shutil.move(str(item), str(source_dir / item.name))
+
         return source_dir
 
     @override
     def build(self, source_dir: Path) -> Path:
-        """Build G.729A encoder and decoder."""
+        """Build G.729 encoder and decoder via makefiles."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
-
         compiler = detect_compiler() or "gcc"
-        run_build_command(
-            ["make", f"CC={compiler}"],
-            codec_name=self.codec_name,
-            cwd=source_dir,
-        )
+        _rename_to_lowercase(source_dir)
 
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+        make_flags = [f"CC={compiler}", "CFLAGS=-O2 -Wall"]
+        for makefile, target in [("coder.mak", "coder"), ("decoder.mak", "decoder")]:
+            run_build_command(
+                ["make", "-f", makefile] + make_flags + [target],
+                codec_name=self.codec_name,
+                cwd=source_dir,
+            )
+
+        for exe_name in ("coder", "decoder"):
             src = source_dir / exe_name
             if not src.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
@@ -375,8 +396,8 @@ class G729Provider(SetupProvider):
     @override
     def license_text(self) -> str:
         return (
-            "ITU-T G.729 Annex A Speech Coder\n"
-            "Source: ITU-T reference ANSI-C code v1.5\n"
+            "ITU-T G.729 Speech Coder\n"
+            "Source: ITU-T reference ANSI-C code\n"
             "\n"
             "Copyright (c) 1996, AT&T, France Telecom, NTT,\n"
             "Universite de Sherbrooke, Lucent Technologies.\n"
@@ -384,29 +405,30 @@ class G729Provider(SetupProvider):
         )
 
 
-# ── G.729.1 (separate ITU-T package) ──────────────────────────────────────
+# ── G.729.1 (ITU-T official ZIP download) ─────────────────────────────────
 
 
 @register_provider
 class G729_1Provider(SetupProvider):
-    """ITU-T G.29.1 embedded variable-rate codec.
+    """ITU-T G.729.1 embedded variable-rate codec.
 
     G.729.1 operates at 8-32 kbps with 8/16 kHz sample rates.
-    Source from ITU-T reference code.
+    Source from official ITU-T reference code (ZIP download).
     """
 
     codec_name = "g7291"
     required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.729.1 (05/2006)"
-    source_version: ClassVar[str] = "ITU-T G.729.1 ANSI-C (2007)"
+    source_version: ClassVar[str] = "ITU-T G.729.1 Fixed-point ANSI-C v1.1.a (12/2006)"
 
     ENCODER_NAME = "encoder"
     DECODER_NAME = "decoder"
 
-    SOURCE_URL = "https://github.com/opentelecoms-org/codecs.git"
+    SOURCE_URL = (
+        "https://www.itu.int/rec/dologin_pub.asp?lang=e"
+        "&id=T-REC-G.729.1-200605-I!!SOFT-ZST-E&type=items"
+    )
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
-
-    _SUBDIR = "g729/ITU-samples-200701/Soft/g7291ev"
 
     @property
     def encoder_name(self) -> str:
@@ -418,35 +440,50 @@ class G729_1Provider(SetupProvider):
 
     @override
     def download(self) -> Path:
-        """Clone the codecs repo containing G.729.1 reference code."""
+        """Download and extract G.729.1 from ITU-T."""
         source_dir = self.build_dir / "src"
         if source_dir.is_dir():
             return source_dir
 
-        run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
-            codec_name=self.codec_name,
-        )
+        zip_path = self.build_dir / "g7291.zip"
+        zip_path.parent.mkdir(parents=True, exist_ok=True)
+        if not zip_path.is_file():
+            download_file(self.SOURCE_URL, zip_path)
+
+        extract_dir = self.build_dir / "extract"
+        extract_dir.mkdir(parents=True, exist_ok=True)
+
+        with zipfile.ZipFile(zip_path, "r") as z:
+            z.extractall(extract_dir)
+
+        # Find the workspace directory (contains Makefile.gcc)
+        workspace = _find_source_dir(extract_dir, "Makefile.gcc")
+        if workspace is None:
+            raise BuildError(self.codec_name, "Could not find workspace in ZIP")
+
+        # Move the entire parent directory to preserve ../src/ relative paths
+        parent = workspace.parent
+        shutil.move(str(parent), str(source_dir))
+
         return source_dir
 
     @override
     def build(self, source_dir: Path) -> Path:
-        """Build G.729.1 encoder and decoder."""
+        """Build G.729.1 encoder and decoder using the GCC Makefile."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
-        g7291_dir = source_dir / self._SUBDIR
-        if not g7291_dir.is_dir():
-            raise BuildError(self.codec_name, f"G.729.1 source not found at {g7291_dir}")
+        workspace = source_dir / "workspace"
+        if not (workspace / "Makefile.gcc").is_file():
+            raise BuildError(self.codec_name, "workspace/Makefile.gcc not found")
 
-        compiler = detect_compiler() or "gcc"
         run_build_command(
-            ["make", f"CC={compiler}"],
+            ["make", "-f", "Makefile.gcc"],
             codec_name=self.codec_name,
-            cwd=g7291_dir,
+            cwd=workspace,
         )
 
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = g7291_dir / exe_name
+        for exe_name in ("encoder", "decoder"):
+            src = workspace / exe_name
             if not src.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
             shutil.copy2(str(src), str(self._bin_dir / exe_name))
@@ -455,4 +492,10 @@ class G729_1Provider(SetupProvider):
 
     @override
     def license_text(self) -> str:
-        return "ITU-T G.729.1 Embedded Variable-Rate Codec\nSource: ITU-T reference ANSI-C code\n\nCommercial use may require licensing from patent holders.\n"
+        return (
+            "ITU-T G.729.1 Embedded Variable-Rate Codec\n"
+            "Source: ITU-T reference ANSI-C code\n"
+            "\n"
+            "Commercial use may require licensing from patent holders.\n"
+        )
+
