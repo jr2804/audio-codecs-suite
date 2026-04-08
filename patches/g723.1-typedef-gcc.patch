@@ -1,0 +1,14 @@
+--- TYPEDEF.H
++++ TYPEDEF.H
+@@ -25,6 +25,11 @@
+typedef short  Word16;
+typedef long  Word32;
+typedef int   Flag;
++#elif defined(__GNUC__)
++/* GCC on Linux x86/x86_64 */
++typedef short int   Word16;
++typedef int         Word32;
++typedef int         Flag;
+ #else
+ #error  COMPILER NOT TESTED typedef.h needs to be updated, see readme
+ #endif

@@ -6,7 +6,9 @@ codec's SDO reference implementation from source.
 
 from __future__ import annotations
 
+import os
 import shutil
+import zipfile
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -14,6 +16,7 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.providers._download import download_file
 
 # ── Shared STL base for codecs that live in the ITU-T Software Tool Library ─
 
@@ -117,7 +120,7 @@ class G726Provider(_STLProvider):
     _cmake_target = "g726demo"
 
 
-# ── G.723.1 (separate ITU-T package, mirrored on GitHub) ──────────────────
+# ── G.723.1 (ITU-T official ZIP download) ─────────────────────────────────
 
 
 @register_provider
@@ -125,18 +128,19 @@ class G723Provider(SetupProvider):
     """ITU-T G.723.1 dual-rate speech coder.
 
     G.723.1 operates at 5.3 kbps (ACELP) or 6.3 kbps (MP-MLQ).
-    Source from ITU-T reference code mirrored on GitHub.
+    Source from official ITU-T reference code (ZIP download).
     """
 
     codec_name = "g723"
-    required_tools = frozenset({"make"})
+    required_tools = frozenset({"make", "unzip"})
     standard_version: ClassVar[str] = "ITU-T G.723.1 (05/2006)"
     source_version: ClassVar[str] = "ITU-T G.723.1 ANSI-C v5.2 (03/2006)"
 
-    ENCODER_NAME = "test_cod"
-    DECODER_NAME = "test_dec"
+    ENCODER_NAME = "coder"
+    DECODER_NAME = "decoder"
 
-    SOURCE_URL = "https://github.com/happyherry/g723.1.git"
+    # ITU-T direct download URL (English version)
+    SOURCE_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.723.1-200605-I!!SOFT-ZST-E&type=items"
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     @property
@@ -147,17 +151,53 @@ class G723Provider(SetupProvider):
     def decoder_name(self) -> str:
         return self.DECODER_NAME
 
+    @staticmethod
+    def _find_source_dir(extract_dir: Path) -> Path | None:
+        """Find the actual source directory containing coder.c."""
+        for root, _dirs, files in os.walk(extract_dir):
+            if "coder.c" in [f.lower() for f in files]:
+                return Path(root)
+        return None
+
     @override
     def download(self) -> Path:
-        """Clone the G.723.1 reference code."""
+        """Download and extract the ITU-T G.723.1 reference code ZIP."""
         source_dir = self.build_dir / "src"
         if source_dir.is_dir():
             return source_dir
 
-        run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
-            codec_name=self.codec_name,
-        )
+        zip_path = self.build_dir / "g723.1.zip"
+        zip_path.parent.mkdir(parents=True, exist_ok=True)
+        if not zip_path.is_file():
+            download_file(self.SOURCE_URL, zip_path)
+
+        extract_dir = self.build_dir / "extract"
+        extract_dir.mkdir(parents=True, exist_ok=True)
+
+        with zipfile.ZipFile(zip_path, "r") as z:
+            z.extractall(extract_dir)
+
+        src = self._find_source_dir(extract_dir)
+        if src is None:
+            raise BuildError(self.codec_name, "Could not find source directory in ZIP")
+
+        # Move the found source to the expected location
+        source_dir.mkdir(parents=True, exist_ok=True)
+        for item in src.iterdir():
+            shutil.move(str(item), str(source_dir / item.name))
+
+        # Apply patch for gcc support (adds __GNUC__ typedef) before renaming to lowercase
+        typedef_h = source_dir / "TYPEDEF.H"
+        if typedef_h.is_file():
+            content = typedef_h.read_text()
+            if '#elif defined(__GNUC__)' not in content:
+                # Add GCC support before the #else
+                content = content.replace(
+                    '#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme',
+                    '#elif defined(__GNUC__)\n/* GCC on Linux x86/x86_64 */\ntypedef short int   Word16;\ntypedef int         Word32;\ntypedef int         Flag;\n#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme'
+                )
+                typedef_h.write_text(content)
+
         return source_dir
 
     @override
@@ -165,18 +205,46 @@ class G723Provider(SetupProvider):
         """Build G.723.1 encoder and decoder."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
-        compiler = detect_compiler() or "gcc"
-        run_build_command(
-            ["make", f"CC={compiler}"],
-            codec_name=self.codec_name,
-            cwd=source_dir,
-        )
+        compiler = detect_compiler() or "cc"
 
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = source_dir / exe_name
-            if not src.is_file():
-                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+        # The ITU-T source has uppercase filenames but we need lowercase for compilation
+        # Rename all .C, .H, and .MAK files to lowercase
+        for item in source_dir.iterdir():
+            if item.suffix.upper() in {".C", ".H", ".MAK"}:
+                lower_name = item.name.lower()
+                if item.name != lower_name:
+                    item.rename(source_dir / lower_name)
+
+        # Compile all .c files to .o files, then link
+        cflags = ["-Wall", "-O2"]
+        c_files = [
+            "lbccodec.c", "coder.c", "decod.c", "lpc.c", "exc_lbc.c",
+            "lsp.c", "tab_lbc.c", "util_lbc.c", "basop.c", "vad.c",
+            "cod_cng.c", "dec_cng.c", "util_cng.c", "tame.c",
+        ]
+
+        # Compile each .c file
+        for c_file in c_files:
+            src_file = source_dir / c_file
+            if not src_file.is_file():
+                raise BuildError(self.codec_name, f"Source file not found: {c_file}")
+            obj_file = source_dir / c_file.replace(".c", ".o")
+            cmd = [compiler] + cflags + ["-c", str(src_file), "-o", str(obj_file)]
+            run_build_command(cmd, codec_name=self.codec_name)
+
+        # Link all object files
+        obj_files = [str(source_dir / f.replace(".c", ".o")) for f in c_files]
+        lbccodec = source_dir / "lbccodec"
+        cmd = [compiler] + obj_files + ["-lm", "-o", str(lbccodec)]
+        run_build_command(cmd, codec_name=self.codec_name)
+
+        if not lbccodec.is_file():
+            raise BuildError(self.codec_name, "lbccodec not found after build")
+
+        # Copy to bin dir and create symlinks for encoder/decoder
+        shutil.copy2(str(lbccodec), str(self._bin_dir / "lbccodec"))
+        (self._bin_dir / "coder").symlink_to("lbccodec")
+        (self._bin_dir / "decoder").symlink_to("lbccodec")
 
         return self._bin_dir
 
