@@ -110,14 +110,6 @@ class CodecProtocol(ABC):
             CodecError: If decoding fails.
         """
 
-    @abstractmethod
-    def _encoder_path(self) -> Path:
-        """Return the path to the encoder executable."""
-
-    @abstractmethod
-    def _decoder_path(self) -> Path:
-        """Return the path to the decoder executable."""
-
     def validate_bitrate(self, bitrate: float) -> None:
         """Validate that the bitrate is supported by this codec.
 
@@ -145,3 +137,11 @@ class CodecProtocol(ABC):
             supported = ", ".join(f"{sr}" for sr in self.supported_sample_rates)
             msg = f"Unsupported sample rate {sample_rate} for codec '{self.name}'. Supported rates: {supported}"
             raise ValueError(msg)
+
+    @abstractmethod
+    def _encoder_path(self) -> Path:
+        """Return the path to the encoder executable."""
+
+    @abstractmethod
+    def _decoder_path(self) -> Path:
+        """Return the path to the decoder executable."""

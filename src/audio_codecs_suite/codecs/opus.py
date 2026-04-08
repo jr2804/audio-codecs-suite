@@ -61,14 +61,6 @@ class OpusCodec(CodecProtocol):
         self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
 
     @override
-    def _encoder_path(self) -> Path:
-        return self._bin_dir / "opusenc"
-
-    @override
-    def _decoder_path(self) -> Path:
-        return self._bin_dir / "opusdec"
-
-    @override
     def encode(
         self,
         input_path: Path,
@@ -138,3 +130,11 @@ class OpusCodec(CodecProtocol):
             raise CodecError(msg)
 
         return output_path
+
+    @override
+    def _encoder_path(self) -> Path:
+        return self._bin_dir / "opusenc"
+
+    @override
+    def _decoder_path(self) -> Path:
+        return self._bin_dir / "opusdec"

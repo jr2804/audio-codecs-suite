@@ -23,7 +23,6 @@ class TestAMRProviderDownload:
         import io
         import zipfile
 
-        from audio_codecs_suite.setup.providers._download import download_file
 
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = AMRProvider(config=config)
@@ -41,6 +40,7 @@ class TestAMRProviderDownload:
         outer_buf.seek(0)
 
         with patch("audio_codecs_suite.setup.providers.amr.download_file") as mock_dl:
+
             def fake_download(url: str, dest: Path) -> None:
                 dest.write_bytes(outer_buf.getvalue())
 

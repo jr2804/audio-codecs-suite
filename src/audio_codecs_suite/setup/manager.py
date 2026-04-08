@@ -115,17 +115,6 @@ class SetupProvider(ABC):
             Path to the directory containing the built executables.
         """
 
-    @staticmethod
-    def download_prebuilt() -> Path | None:
-        """Download pre-built binaries if available.
-
-        Override in subclasses that support pre-built downloads.
-
-        Returns:
-            Path to the binary directory, or None if not available.
-        """
-        return None
-
     def setup(self) -> Path:
         """Run the full setup: check installed → prebuilt → download + build.
 
@@ -163,6 +152,17 @@ class SetupProvider(ABC):
             raise
         except Exception as exc:
             raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
+
+    @staticmethod
+    def download_prebuilt() -> Path | None:
+        """Download pre-built binaries if available.
+
+        Override in subclasses that support pre-built downloads.
+
+        Returns:
+            Path to the binary directory, or None if not available.
+        """
+        return None
 
 
 @dataclass

@@ -72,14 +72,6 @@ class SubprocessCodec(CodecProtocol):
         """Default sample rate (first supported rate)."""
         return self.supported_sample_rates[0]
 
-    @override
-    def _encoder_path(self) -> Path:
-        return self._bin_dir / self.encoder_bin
-
-    @override
-    def _decoder_path(self) -> Path:
-        return self._bin_dir / self.decoder_bin
-
     def encode_args(
         self,
         opts: EncodeOptions,
@@ -122,22 +114,6 @@ class SubprocessCodec(CodecProtocol):
         """
         msg = "Subclasses must implement decode_args"
         raise NotImplementedError(msg)
-
-    def _run_codec(self, cmd: list[str], operation: str) -> None:
-        """Run a codec subprocess command."""
-        run_codec_command(cmd, operation=operation, codec_name=self.name)
-
-    def _resolve_sample_rate(self, input_sr: int) -> int:
-        """Find the best matching supported sample rate."""
-        if input_sr in self.supported_sample_rates:
-            return input_sr
-        return min(self.supported_sample_rates, key=lambda sr: abs(sr - input_sr))
-
-    def _get_target_sr(self, opts: EncodeOptions) -> int:
-        """Extract target sample rate from encode options or fall back."""
-        if isinstance(opts, SampleRateOptions) and opts.sample_rate is not None:
-            return opts.sample_rate
-        return self.sample_rate
 
     @override
     def encode(
@@ -241,6 +217,30 @@ class SubprocessCodec(CodecProtocol):
             raw_pcm.unlink(missing_ok=True)
 
         return output_path
+
+    @override
+    def _encoder_path(self) -> Path:
+        return self._bin_dir / self.encoder_bin
+
+    @override
+    def _decoder_path(self) -> Path:
+        return self._bin_dir / self.decoder_bin
+
+    def _run_codec(self, cmd: list[str], operation: str) -> None:
+        """Run a codec subprocess command."""
+        run_codec_command(cmd, operation=operation, codec_name=self.name)
+
+    def _resolve_sample_rate(self, input_sr: int) -> int:
+        """Find the best matching supported sample rate."""
+        if input_sr in self.supported_sample_rates:
+            return input_sr
+        return min(self.supported_sample_rates, key=lambda sr: abs(sr - input_sr))
+
+    def _get_target_sr(self, opts: EncodeOptions) -> int:
+        """Extract target sample rate from encode options or fall back."""
+        if isinstance(opts, SampleRateOptions) and opts.sample_rate is not None:
+            return opts.sample_rate
+        return self.sample_rate
 
     def _default_decode_opts(self) -> DecodeOptions:
         """Return default decode options for this codec."""

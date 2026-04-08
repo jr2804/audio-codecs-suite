@@ -69,10 +69,7 @@ class AMRWBProvider(SetupProvider):
             download_file(self.SOURCE_URL, outer_zip)
 
             with zipfile.ZipFile(outer_zip) as zf:
-                inner_candidates = [
-                    n for n in zf.namelist()
-                    if "ANSI" in n and "C_source_code" in n and n.endswith(".zip")
-                ]
+                inner_candidates = [n for n in zf.namelist() if "ANSI" in n and "C_source_code" in n and n.endswith(".zip")]
                 if not inner_candidates:
                     raise BuildError(self.codec_name, "ANSI C source zip not found in archive")
                 inner_name = inner_candidates[0]

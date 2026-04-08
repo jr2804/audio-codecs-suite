@@ -83,6 +83,12 @@ class PassthroughCodec(CodecProtocol):
         shutil.copy2(encoded_path, output_path)
         return output_path
 
+    @property
+    @override
+    def is_installed(self) -> bool:
+        """Passthrough is always 'installed'."""
+        return True
+
     @override
     def _encoder_path(self) -> Path:
         """Passthrough doesn't need executables."""
@@ -92,9 +98,3 @@ class PassthroughCodec(CodecProtocol):
     def _decoder_path(self) -> Path:
         """Passthrough doesn't need executables."""
         return Path("/bin/true")
-
-    @property
-    @override
-    def is_installed(self) -> bool:
-        """Passthrough is always 'installed'."""
-        return True

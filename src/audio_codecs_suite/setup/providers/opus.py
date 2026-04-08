@@ -68,6 +68,54 @@ class OpusProvider(SetupProvider):
         # Fall back to building from source (requires autotools)
         return self._download_source()
 
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build libopus encoder and decoder from source.
+
+        Requires: autoconf, automake, libtool, pkg-config.
+        """
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        if shutil.which("autoconf") is None or shutil.which("automake") is None:
+            raise BuildError(
+                self.codec_name,
+                "autoconf/automake not found — cannot build libopus from source. Install autotools or use a platform with pre-built binaries.",
+            )
+
+        configure = source_dir / "configure"
+        if not configure.is_file():
+            run_build_command(["sh", "autogen.sh"], codec_name=self.codec_name, cwd=source_dir)
+        else:
+            run_build_command(
+                ["sh", str(configure), f"--prefix={self._bin_dir}"],
+                codec_name=self.codec_name,
+                cwd=source_dir,
+            )
+
+        run_build_command(["make", "-j"], codec_name=self.codec_name, cwd=source_dir)
+
+        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = source_dir / "programs" / exe_name / exe_name
+            if not src.is_file():
+                src = source_dir / exe_name
+            if not src.is_file():
+                raise BuildError(self.codec_name, f"Built '{exe_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "Opus Audio Codec (RFC 6716)\n"
+            "Source: https://opus-codec.org / Xiph.org\n"
+            "\n"
+            "Opus is licensed under the BSD 3-Clause License.\n"
+            "Commercial use is permitted. The specification is royalty-free.\n"
+            "\n"
+            "See: https://opus-codec.org/license/\n"
+        )
+
     def _download_prebuilt(self, key: str) -> Path:
         """Extract pre-built opus-tools."""
         url = self.PREBUILT_URLS[key]
@@ -112,52 +160,3 @@ class OpusProvider(SetupProvider):
         if not extracted.is_dir():
             raise BuildError(self.codec_name, f"Source extraction failed: {extracted} not found")
         return extracted
-
-    @override
-    def build(self, source_dir: Path) -> Path:
-        """Build libopus encoder and decoder from source.
-
-        Requires: autoconf, automake, libtool, pkg-config.
-        """
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
-
-        if shutil.which("autoconf") is None or shutil.which("automake") is None:
-            raise BuildError(
-                self.codec_name,
-                "autoconf/automake not found — cannot build libopus from source. "
-                "Install autotools or use a platform with pre-built binaries.",
-            )
-
-        configure = source_dir / "configure"
-        if not configure.is_file():
-            run_build_command(["sh", "autogen.sh"], codec_name=self.codec_name, cwd=source_dir)
-        else:
-            run_build_command(
-                ["sh", str(configure), f"--prefix={self._bin_dir}"],
-                codec_name=self.codec_name,
-                cwd=source_dir,
-            )
-
-        run_build_command(["make", "-j"], codec_name=self.codec_name, cwd=source_dir)
-
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = source_dir / "programs" / exe_name / exe_name
-            if not src.is_file():
-                src = source_dir / exe_name
-            if not src.is_file():
-                raise BuildError(self.codec_name, f"Built '{exe_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name))
-
-        return self._bin_dir
-
-    @override
-    def license_text(self) -> str:
-        return (
-            "Opus Audio Codec (RFC 6716)\n"
-            "Source: https://opus-codec.org / Xiph.org\n"
-            "\n"
-            "Opus is licensed under the BSD 3-Clause License.\n"
-            "Commercial use is permitted. The specification is royalty-free.\n"
-            "\n"
-            "See: https://opus-codec.org/license/\n"
-        )

@@ -61,14 +61,6 @@ class LC3PlusCodec(CodecProtocol):
         self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
 
     @override
-    def _encoder_path(self) -> Path:
-        return self._bin_dir / "LC3plus"
-
-    @override
-    def _decoder_path(self) -> Path:
-        return self._bin_dir / "LC3plus"
-
-    @override
     def encode(
         self,
         input_path: Path,
@@ -140,3 +132,11 @@ class LC3PlusCodec(CodecProtocol):
             raise CodecError(msg)
 
         return output_path
+
+    @override
+    def _encoder_path(self) -> Path:
+        return self._bin_dir / "LC3plus"
+
+    @override
+    def _decoder_path(self) -> Path:
+        return self._bin_dir / "LC3plus"

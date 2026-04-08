@@ -234,8 +234,8 @@ class TestSetupManager:
             Codec2Provider,
             G723Provider,
             G726Provider,
-            G729Provider,
             G729_1Provider,
+            G729Provider,
             LC3Provider,
             OpusProvider,
             SBCProvider,
@@ -246,9 +246,18 @@ class TestSetupManager:
 
         # Mock all providers to fail
         all_providers = [
-            AMRProvider, AMRWBProvider, EVSProvider, G722Provider,
-            LC3PlusProvider, LC3Provider, OpusProvider, SBCProvider,
-            Codec2Provider, G723Provider, G726Provider, G729Provider,
+            AMRProvider,
+            AMRWBProvider,
+            EVSProvider,
+            G722Provider,
+            LC3PlusProvider,
+            LC3Provider,
+            OpusProvider,
+            SBCProvider,
+            Codec2Provider,
+            G723Provider,
+            G726Provider,
+            G729Provider,
             G729_1Provider,
         ]
         mocks = []
@@ -276,8 +285,8 @@ class TestSetupManager:
             G722Provider,
             G723Provider,
             G726Provider,
-            G729Provider,
             G729_1Provider,
+            G729Provider,
             LC3PlusProvider,
             LC3Provider,
             OpusProvider,
@@ -294,9 +303,18 @@ class TestSetupManager:
 
         # Mock all non-AMR providers to be unavailable so they skip quickly
         other_providers = [
-            AMRWBProvider, EVSProvider, G722Provider, LC3PlusProvider,
-            LC3Provider, OpusProvider, SBCProvider, Codec2Provider,
-            G723Provider, G726Provider, G729Provider, G729_1Provider,
+            AMRWBProvider,
+            EVSProvider,
+            G722Provider,
+            LC3PlusProvider,
+            LC3Provider,
+            OpusProvider,
+            SBCProvider,
+            Codec2Provider,
+            G723Provider,
+            G726Provider,
+            G729Provider,
+            G729_1Provider,
         ]
         mocks = []
         for prov in other_providers:

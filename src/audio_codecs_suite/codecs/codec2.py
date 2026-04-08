@@ -30,12 +30,12 @@ class Codec2Codec(SubprocessCodec):
     # The most commonly used modes are listed here.
     default_bitrate: ClassVar[float] = 1.3
     supported_bitrates: ClassVar[tuple[float, ...]] = (
-        0.7,   # 700 bit/s
-        1.2,   # 1200 bit/s
-        1.3,   # 1300 bit/s (most used mode)
-        2.0,   # 2000 bit/s
-        2.4,   # 2400 bit/s
-        3.2,   # 3200 bit/s
+        0.7,  # 700 bit/s
+        1.2,  # 1200 bit/s
+        1.3,  # 1300 bit/s (most used mode)
+        2.0,  # 2000 bit/s
+        2.4,  # 2400 bit/s
+        3.2,  # 3200 bit/s
     )
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000,)
     EncodeOptions = Codec2EncodeOptions

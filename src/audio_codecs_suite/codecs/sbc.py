@@ -45,12 +45,12 @@ class SBCCodec(CodecProtocol):
     # These map to bitpool values. Common BT default bitpools give ~128-256 kbps.
     default_bitrate: ClassVar[float] = 128.0
     supported_bitrates: ClassVar[tuple[float, ...]] = (
-        64.0,    # low quality mono
-        128.0,   # typical mono
-        229.0,   # typical stereo (A2DP SBC MP2)
-        256.0,   # typical stereo (A2DP SBC HQ)
-        328.0,   # high quality stereo (A2DP SBC)
-        345.0,   # maximum SBC
+        64.0,  # low quality mono
+        128.0,  # typical mono
+        229.0,  # typical stereo (A2DP SBC MP2)
+        256.0,  # typical stereo (A2DP SBC HQ)
+        328.0,  # high quality stereo (A2DP SBC)
+        345.0,  # maximum SBC
     )
     # Standard SBC: 8/16/32/44.1/48 kHz. mSBC: 16 kHz.
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 44100, 48000)
@@ -61,14 +61,6 @@ class SBCCodec(CodecProtocol):
         super().__init__(config)
         platform_info = detect_platform()
         self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
-
-    @override
-    def _encoder_path(self) -> Path:
-        return self._bin_dir / "esbc"
-
-    @override
-    def _decoder_path(self) -> Path:
-        return self._bin_dir / "dsbc"
 
     @override
     def encode(
@@ -99,10 +91,10 @@ class SBCCodec(CodecProtocol):
 
         if opts.msbc:
             # mSBC HFP mode: 16 kHz, 1 channel, fixed parameters
-            cmd.extend(["-B", "15"])           # 15 blocks
-            cmd.extend(["-s", "8"])            # 8 subbands
-            cmd.extend(["-b", str(bitpool)])   # bitpool → ~16 kbps
-            cmd.extend(["-m", "m"])             # mono
+            cmd.extend(["-B", "15"])  # 15 blocks
+            cmd.extend(["-s", "8"])  # 8 subbands
+            cmd.extend(["-b", str(bitpool)])  # bitpool → ~16 kbps
+            cmd.extend(["-m", "m"])  # mono
         else:
             cmd.extend(["-b", str(bitpool)])
 
@@ -149,6 +141,14 @@ class SBCCodec(CodecProtocol):
 
         return output_path
 
+    @override
+    def _encoder_path(self) -> Path:
+        return self._bin_dir / "esbc"
+
+    @override
+    def _decoder_path(self) -> Path:
+        return self._bin_dir / "dsbc"
+
 
 def _bitrate_to_bitpool(bitrate_kbps: float) -> int:
     """Approximate bitrate → SBC bitpool value.
@@ -161,12 +161,12 @@ def _bitrate_to_bitpool(bitrate_kbps: float) -> int:
     # These are tuned approximations for common BT sample rates
     BITPOOL_MAP: dict[float, tuple[int, int, int]] = {
         # (bitpool, sample_rate, channels)
-        64.0:   (26,  16000, 1),
-        128.0:  (50,  32000, 1),
-        229.0:  (53,  44100, 2),
-        256.0:  (53,  44100, 2),
-        328.0:  (119, 44100, 2),
-        345.0:  (128, 48000, 2),
+        64.0: (26, 16000, 1),
+        128.0: (50, 32000, 1),
+        229.0: (53, 44100, 2),
+        256.0: (53, 44100, 2),
+        328.0: (119, 44100, 2),
+        345.0: (128, 48000, 2),
     }
     if bitrate_kbps not in BITPOOL_MAP:
         return int(bitrate_kbps * 0.4)  # rough fallback

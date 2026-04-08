@@ -71,8 +71,7 @@ def _assert_valid_roundtrip(
 
     duration_diff = abs(info_out.duration - info_in.duration)
     assert duration_diff <= tolerance, (
-        f"Duration mismatch: input={info_in.duration:.3f}s, "
-        f"output={info_out.duration:.3f}s, diff={duration_diff:.3f}s > {tolerance}s"
+        f"Duration mismatch: input={info_in.duration:.3f}s, output={info_out.duration:.3f}s, diff={duration_diff:.3f}s > {tolerance}s"
     )
 
 

@@ -151,14 +151,6 @@ class G723Provider(SetupProvider):
     def decoder_name(self) -> str:
         return self.DECODER_NAME
 
-    @staticmethod
-    def _find_source_dir(extract_dir: Path) -> Path | None:
-        """Find the actual source directory containing coder.c."""
-        for root, _dirs, files in os.walk(extract_dir):
-            if "coder.c" in [f.lower() for f in files]:
-                return Path(root)
-        return None
-
     @override
     def download(self) -> Path:
         """Download and extract the ITU-T G.723.1 reference code ZIP."""
@@ -190,11 +182,18 @@ class G723Provider(SetupProvider):
         typedef_h = source_dir / "TYPEDEF.H"
         if typedef_h.is_file():
             content = typedef_h.read_text()
-            if '#elif defined(__GNUC__)' not in content:
+            if "#elif defined(__GNUC__)" not in content:
                 # Add GCC support before the #else
+                gcc_typedefs = (
+                    "#elif defined(__GNUC__)\n"
+                    "/* GCC on Linux x86/x86_64 */\n"
+                    "typedef short int   Word16;\n"
+                    "typedef int         Word32;\n"
+                    "typedef int         Flag;\n"
+                )
                 content = content.replace(
-                    '#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme',
-                    '#elif defined(__GNUC__)\n/* GCC on Linux x86/x86_64 */\ntypedef short int   Word16;\ntypedef int         Word32;\ntypedef int         Flag;\n#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme'
+                    "#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
+                    f"{gcc_typedefs}#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
                 )
                 typedef_h.write_text(content)
 
@@ -218,9 +217,20 @@ class G723Provider(SetupProvider):
         # Compile all .c files to .o files, then link
         cflags = ["-Wall", "-O2"]
         c_files = [
-            "lbccodec.c", "coder.c", "decod.c", "lpc.c", "exc_lbc.c",
-            "lsp.c", "tab_lbc.c", "util_lbc.c", "basop.c", "vad.c",
-            "cod_cng.c", "dec_cng.c", "util_cng.c", "tame.c",
+            "lbccodec.c",
+            "coder.c",
+            "decod.c",
+            "lpc.c",
+            "exc_lbc.c",
+            "lsp.c",
+            "tab_lbc.c",
+            "util_lbc.c",
+            "basop.c",
+            "vad.c",
+            "cod_cng.c",
+            "dec_cng.c",
+            "util_cng.c",
+            "tame.c",
         ]
 
         # Compile each .c file
@@ -258,6 +268,14 @@ class G723Provider(SetupProvider):
             "Universite de Sherbrooke. All rights reserved.\n"
             "Commercial use may require licensing from patent holders.\n"
         )
+
+    @staticmethod
+    def _find_source_dir(extract_dir: Path) -> Path | None:
+        """Find the actual source directory containing coder.c."""
+        for root, _dirs, files in os.walk(extract_dir):
+            if "coder.c" in [f.lower() for f in files]:
+                return Path(root)
+        return None
 
 
 # ── G.729 Annex A (separate ITU-T package, mirrored on GitHub) ────────────
@@ -406,9 +424,4 @@ class G729_1Provider(SetupProvider):
 
     @override
     def license_text(self) -> str:
-        return (
-            "ITU-T G.729.1 Embedded Variable-Rate Codec\n"
-            "Source: ITU-T reference ANSI-C code\n"
-            "\n"
-            "Commercial use may require licensing from patent holders.\n"
-        )
+        return "ITU-T G.729.1 Embedded Variable-Rate Codec\nSource: ITU-T reference ANSI-C code\n\nCommercial use may require licensing from patent holders.\n"
