@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -229,22 +230,35 @@ class TestSetupManager:
 
     def test_setup_all_graceful_failure(self, tmp_path: Path) -> None:
         """setup_all should not raise on individual failures."""
+        from audio_codecs_suite.setup.providers import (
+            Codec2Provider,
+            G723Provider,
+            G726Provider,
+            G729Provider,
+            G729_1Provider,
+            LC3Provider,
+            OpusProvider,
+            SBCProvider,
+        )
+
         config = CodecConfig(cache_dir=tmp_path / "cache")
         manager = SetupManager(config=config)
 
         # Mock all providers to fail
-        with (
-            patch.object(AMRProvider, "is_installed", return_value=False),
-            patch.object(AMRProvider, "is_available", return_value=False),
-            patch.object(AMRWBProvider, "is_installed", return_value=False),
-            patch.object(AMRWBProvider, "is_available", return_value=False),
-            patch.object(EVSProvider, "is_installed", return_value=False),
-            patch.object(EVSProvider, "is_available", return_value=False),
-            patch.object(G722Provider, "is_installed", return_value=False),
-            patch.object(G722Provider, "is_available", return_value=False),
-            patch.object(LC3PlusProvider, "is_installed", return_value=False),
-            patch.object(LC3PlusProvider, "is_available", return_value=False),
-        ):
+        all_providers = [
+            AMRProvider, AMRWBProvider, EVSProvider, G722Provider,
+            LC3PlusProvider, LC3Provider, OpusProvider, SBCProvider,
+            Codec2Provider, G723Provider, G726Provider, G729Provider,
+            G729_1Provider,
+        ]
+        mocks = []
+        for prov in all_providers:
+            mocks.append(patch.object(prov, "is_installed", return_value=False))
+            mocks.append(patch.object(prov, "is_available", return_value=False))
+
+        with contextlib.ExitStack() as stack:
+            for m in mocks:
+                stack.enter_context(m)
             result = manager.setup_all()
 
         assert isinstance(result, SetupAllResult)

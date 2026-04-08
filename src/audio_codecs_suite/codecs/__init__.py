@@ -9,9 +9,32 @@ from __future__ import annotations
 # to be functional, but it always registers itself.
 from audio_codecs_suite.codecs.amr import AMRCodec  # noqa: F401
 from audio_codecs_suite.codecs.amr_wb import AMRWBCodec  # noqa: F401
+from audio_codecs_suite.codecs.codec2 import Codec2Codec  # noqa: F401
 from audio_codecs_suite.codecs.evs import EVSCodec  # noqa: F401
 from audio_codecs_suite.codecs.g722 import G722Codec  # noqa: F401
+from audio_codecs_suite.codecs.g723 import G723Codec  # noqa: F401
+from audio_codecs_suite.codecs.g726 import G726Codec  # noqa: F401
+from audio_codecs_suite.codecs.g729 import G729Codec  # noqa: F401
+from audio_codecs_suite.codecs.g729_1 import G729_1Codec  # noqa: F401
+from audio_codecs_suite.codecs.lc3 import LC3Codec  # noqa: F401
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec  # noqa: F401
+from audio_codecs_suite.codecs.opus import OpusCodec  # noqa: F401
 from audio_codecs_suite.codecs.passthrough import PassthroughCodec  # noqa: F401
+from audio_codecs_suite.codecs.sbc import SBCCodec  # noqa: F401
 
-__all__ = ["AMRCodec", "AMRWBCodec", "EVSCodec", "G722Codec", "LC3PlusCodec", "PassthroughCodec"]
+__all__ = [
+    "AMRCodec",
+    "AMRWBCodec",
+    "Codec2Codec",
+    "EVSCodec",
+    "G722Codec",
+    "G723Codec",
+    "G726Codec",
+    "G729Codec",
+    "G729_1Codec",
+    "LC3Codec",
+    "LC3PlusCodec",
+    "OpusCodec",
+    "PassthroughCodec",
+    "SBCCodec",
+]

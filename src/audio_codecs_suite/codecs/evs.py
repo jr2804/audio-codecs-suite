@@ -63,6 +63,7 @@ class EVSCodec(SubprocessCodec):
     """
 
     name: ClassVar[str] = "evs"
+    default_bitrate: ClassVar[float] = 24.4
     supported_bitrates: ClassVar[tuple[float, ...]] = (
         # Native EVS
         5.9,

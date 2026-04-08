@@ -1,0 +1,173 @@
+"""SBC codec wrapper using Google's libsbc reference implementation.
+
+SBC (Bluetooth Sub-band Codec) is defined by the Bluetooth SIG. The reference
+implementation from google/libsbc provides the encoder (esbc) and decoder (dsbc).
+
+Two variants are supported:
+- **SBC**: standard Bluetooth audio codec, stereo/mono, 8–48 kHz
+- **mSBC**: modified SBC for Hands-Free Profile (HFP) speech, 16 kHz mono, fixed ~16 kbps
+
+The encoder reads WAV and outputs .sbc files. The decoder reads .sbc and outputs WAV.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import ClassVar, override
+
+from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.options import SBCCDecodeOptions, SBCEncodeOptions
+from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.core.runners import run_codec_command
+from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
+from audio_codecs_suite.setup.platform import detect_platform
+
+
+@registry.register
+class SBCCodec(CodecProtocol):
+    """SBC / mSBC codec wrapper using google/libsbc reference implementation.
+
+    SBC is the standard Bluetooth audio codec. mSBC is a speech variant used
+    in Bluetooth HFP (Hands-Free Profile). Both share the same encoder/decoder
+    binaries with different parameters.
+
+    Standard SBC: stereo, 44.1/48 kHz, ~64-345 kbps
+    mSBC: mono, 16 kHz, ~16 kbps (fixed parameters per HFP spec)
+
+    The encoder reads WAV and outputs .sbc files.
+    The decoder reads .sbc files and outputs WAV.
+    """
+
+    name: ClassVar[str] = "sbc"
+    default_extension: ClassVar[str] = ".sbc"
+    # Standard SBC bitrates (approximate, depends on sample rate and channels)
+    # These map to bitpool values. Common BT default bitpools give ~128-256 kbps.
+    default_bitrate: ClassVar[float] = 128.0
+    supported_bitrates: ClassVar[tuple[float, ...]] = (
+        64.0,    # low quality mono
+        128.0,   # typical mono
+        229.0,   # typical stereo (A2DP SBC MP2)
+        256.0,   # typical stereo (A2DP SBC HQ)
+        328.0,   # high quality stereo (A2DP SBC)
+        345.0,   # maximum SBC
+    )
+    # Standard SBC: 8/16/32/44.1/48 kHz. mSBC: 16 kHz.
+    supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 44100, 48000)
+    EncodeOptions = SBCEncodeOptions
+    DecodeOptions = SBCCDecodeOptions
+
+    def __init__(self, config: CodecConfig | None = None) -> None:
+        super().__init__(config)
+        platform_info = detect_platform()
+        self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
+
+    @override
+    def _encoder_path(self) -> Path:
+        return self._bin_dir / "esbc"
+
+    @override
+    def _decoder_path(self) -> Path:
+        return self._bin_dir / "dsbc"
+
+    @override
+    def encode(
+        self,
+        input_path: Path,
+        opts: SBCEncodeOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """Encode a WAV file to SBC bitstream (WAV in, .sbc out).
+
+        Use ``opts.msbc=True`` for mSBC (HFP speech) mode.
+        Without that flag, standard SBC parameters are used.
+        """
+        if not self._encoder_path().is_file():
+            raise CodecNotInstalledError(self.name)
+
+        self.validate_bitrate(opts.bitrate)
+
+        if not input_path.is_file():
+            raise AudioFormatError(str(input_path), "Input file not found")
+
+        if output_path is None:
+            output_path = self._config.temp_dir / f"{input_path.stem}.sbc"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        bitpool = _bitrate_to_bitpool(opts.bitrate)
+        cmd = [str(self._encoder_path()), str(input_path), str(output_path)]
+
+        if opts.msbc:
+            # mSBC HFP mode: 16 kHz, 1 channel, fixed parameters
+            cmd.extend(["-B", "15"])           # 15 blocks
+            cmd.extend(["-s", "8"])            # 8 subbands
+            cmd.extend(["-b", str(bitpool)])   # bitpool → ~16 kbps
+            cmd.extend(["-m", "m"])             # mono
+        else:
+            cmd.extend(["-b", str(bitpool)])
+
+            # Set sample rate if specified and non-standard
+            if opts.sample_rate is not None:
+                cmd.extend(["-R", str(opts.sample_rate)])
+
+        run_codec_command(cmd, operation="encoding", codec_name=self.name)
+
+        if not output_path.is_file():
+            msg = f"{self.name} encoding produced no output"
+            raise CodecError(msg)
+
+        return output_path
+
+    @override
+    def decode(
+        self,
+        encoded_path: Path,
+        output_path: Path | None = None,
+        *,
+        opts: SBCCDecodeOptions | None = None,
+    ) -> Path:
+        """Decode an SBC bitstream back to WAV (bitstream in, WAV out)."""
+        if not self._decoder_path().is_file():
+            raise CodecNotInstalledError(self.name)
+
+        if not encoded_path.is_file():
+            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+
+        opts = opts or SBCCDecodeOptions()
+
+        if output_path is None:
+            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = [str(self._decoder_path()), str(encoded_path), str(output_path)]
+
+        run_codec_command(cmd, operation="decoding", codec_name=self.name)
+
+        if not output_path.is_file():
+            msg = f"{self.name} decoding produced no output"
+            raise CodecError(msg)
+
+        return output_path
+
+
+def _bitrate_to_bitpool(bitrate_kbps: float) -> int:
+    """Approximate bitrate → SBC bitpool value.
+
+    SBC bitrate ≈ sample_rate × channels × bitpool / subbands + frame_overhead
+    For typical standard SBC (44.1 kHz, 2 ch, 8 subbands, 16 blocks):
+      bitrate = 44100 * 2 * bitpool / 8 + overhead
+      → bitpool ≈ (bitrate - overhead) * 8 / (sample_rate * channels)
+    """
+    # These are tuned approximations for common BT sample rates
+    BITPOOL_MAP: dict[float, tuple[int, int, int]] = {
+        # (bitpool, sample_rate, channels)
+        64.0:   (26,  16000, 1),
+        128.0:  (50,  32000, 1),
+        229.0:  (53,  44100, 2),
+        256.0:  (53,  44100, 2),
+        328.0:  (119, 44100, 2),
+        345.0:  (128, 48000, 2),
+    }
+    if bitrate_kbps not in BITPOOL_MAP:
+        return int(bitrate_kbps * 0.4)  # rough fallback
+    return BITPOOL_MAP[bitrate_kbps][0]

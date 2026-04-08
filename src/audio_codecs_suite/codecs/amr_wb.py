@@ -36,6 +36,7 @@ class AMRWBCodec(SubprocessCodec):
     """
 
     name: ClassVar[str] = "amr-wb"
+    default_bitrate: ClassVar[float] = 23.85
     supported_bitrates: ClassVar[tuple[float, ...]] = (
         6.6,
         8.85,

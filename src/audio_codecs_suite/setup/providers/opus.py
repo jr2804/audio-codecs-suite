@@ -1,0 +1,161 @@
+"""Per-codec download and build recipes.
+
+Each provider knows how to download, extract, and build a specific
+codec's SDO reference implementation from source.
+"""
+
+from __future__ import annotations
+
+import platform
+import shutil
+import tarfile
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import ClassVar, override
+
+from audio_codecs_suite.core.runners import run_build_command
+from audio_codecs_suite.exceptions import BuildError
+from audio_codecs_suite.setup.manager import SetupProvider, register_provider
+from audio_codecs_suite.setup.providers._download import download_file
+
+
+@register_provider
+class OpusProvider(SetupProvider):
+    """Download pre-built opus-tools or build libopus from source.
+
+    Source: Xiph.org / Mozilla (pre-built opus-tools 0.2 with libopus 1.6.1)
+    URL: https://archive.mozilla.org/pub/opus/win32/opus-tools-0.2-opus-1.3.zip
+
+    Opus is a general-purpose audio codec (not speech-specific) supporting
+    multi-channel audio (the first multi-channel codec in this suite).
+    The encoder (opusenc) reads WAV and outputs .opus files.
+    The decoder (opusdec) reads .opus and outputs WAV.
+    """
+
+    codec_name = "opus"
+    required_tools: ClassVar[frozenset[str]] = frozenset()
+
+    # Pre-built binaries for supported platforms
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {
+        "windows": "https://archive.mozilla.org/pub/opus/win32/opus-tools-0.2-opus-1.3.zip",
+    }
+
+    ENCODER_NAME = "opusenc"
+    DECODER_NAME = "opusdec"
+
+    SOURCE_URL = "https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz"
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Download opus-tools pre-built or fall back to source."""
+        system = platform.system().lower()
+        key = "windows" if system == "windows" else None
+
+        if key and key in self.PREBUILT_URLS:
+            return self._download_prebuilt(key)
+
+        # Fall back to building from source (requires autotools)
+        return self._download_source()
+
+    def _download_prebuilt(self, key: str) -> Path:
+        """Extract pre-built opus-tools."""
+        url = self.PREBUILT_URLS[key]
+        archive_dir = self.build_dir / "src"
+        archive_dir.mkdir(parents=True, exist_ok=True)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            zip_path = Path(tmp) / "opus-tools.zip"
+            download_file(url, zip_path)
+
+            with zipfile.ZipFile(zip_path) as zf:
+                zf.extractall(archive_dir)  # noqa: S202
+
+        # Find extracted tools
+        extracted = list(archive_dir.rglob("opusenc.exe")) + list(archive_dir.rglob("opusenc"))
+        for exe in extracted:
+            if exe.is_file():
+                return exe.parent
+
+        raise BuildError(self.codec_name, "opusenc not found in pre-built archive")
+
+    def _download_source(self) -> Path:
+        """Download and extract libopus source tarball."""
+        source_dir = self.build_dir / "src"
+        if source_dir.is_dir():
+            return source_dir
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tar_path = Path(tmp) / "opus.tar.gz"
+            download_file(self.SOURCE_URL, tar_path)
+
+            with tarfile.open(tar_path) as tf:
+                members = [m for m in tf.getmembers() if m.isdir() and m.name.startswith("opus-")]
+                if not members:
+                    raise BuildError(self.codec_name, f"Unexpected tar structure in {self.SOURCE_URL}")
+                prefix = members[0].name
+                for m in tf.getmembers():
+                    if m.name.startswith(f"{prefix}/"):
+                        tf.extract(m, self.build_dir)
+
+        extracted = self.build_dir / prefix
+        if not extracted.is_dir():
+            raise BuildError(self.codec_name, f"Source extraction failed: {extracted} not found")
+        return extracted
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build libopus encoder and decoder from source.
+
+        Requires: autoconf, automake, libtool, pkg-config.
+        """
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        if shutil.which("autoconf") is None or shutil.which("automake") is None:
+            raise BuildError(
+                self.codec_name,
+                "autoconf/automake not found — cannot build libopus from source. "
+                "Install autotools or use a platform with pre-built binaries.",
+            )
+
+        configure = source_dir / "configure"
+        if not configure.is_file():
+            run_build_command(["sh", "autogen.sh"], codec_name=self.codec_name, cwd=source_dir)
+        else:
+            run_build_command(
+                ["sh", str(configure), f"--prefix={self._bin_dir}"],
+                codec_name=self.codec_name,
+                cwd=source_dir,
+            )
+
+        run_build_command(["make", "-j"], codec_name=self.codec_name, cwd=source_dir)
+
+        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = source_dir / "programs" / exe_name / exe_name
+            if not src.is_file():
+                src = source_dir / exe_name
+            if not src.is_file():
+                raise BuildError(self.codec_name, f"Built '{exe_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "Opus Audio Codec (RFC 6716)\n"
+            "Source: https://opus-codec.org / Xiph.org\n"
+            "\n"
+            "Opus is licensed under the BSD 3-Clause License.\n"
+            "Commercial use is permitted. The specification is royalty-free.\n"
+            "\n"
+            "See: https://opus-codec.org/license/\n"
+        )

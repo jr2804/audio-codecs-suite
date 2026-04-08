@@ -167,3 +167,96 @@ class LC3PlusEncodeOptions(BitrateOptions, SampleRateOptions, FrameDurationOptio
 @dataclass(frozen=True)
 class LC3PlusDecodeOptions(FrameDurationOptions):
     """LC3plus decode options."""
+
+
+@dataclass(frozen=True)
+class LC3EncodeOptions(BitrateOptions, SampleRateOptions):
+    """LC3 encode options — bitrate and optional sample rate."""
+
+
+@dataclass(frozen=True)
+class LC3DecodeOptions:
+    """LC3 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
+class OpusEncodeOptions(BitrateOptions, SampleRateOptions):
+    """Opus encode options — bitrate and optional sample rate."""
+
+
+@dataclass(frozen=True)
+class OpusDecodeOptions:
+    """Opus decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
+class G726EncodeOptions(BitrateOptions):
+    """G.726 encode options — bitrate maps to ADPCM mode (16/24/32/40 kbps)."""
+
+
+@dataclass(frozen=True)
+class G726DecodeOptions:
+    """G.726 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
+class G723EncodeOptions(BitrateOptions):
+    """G.723.1 encode options — bitrate 5.3 or 6.3 kbps (fixed at 8 kHz)."""
+
+
+@dataclass(frozen=True)
+class G723DecodeOptions:
+    """G.723.1 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
+class G729EncodeOptions(BitrateOptions):
+    """G.729 encode options — bitrate fixed at 8 kbps (fixed at 8 kHz)."""
+
+
+@dataclass(frozen=True)
+class G729DecodeOptions:
+    """G.729 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
+class G729_1EncodeOptions(BitrateOptions):
+    """G.729.1 encode options — bitrate 8-32 kbps."""
+
+
+@dataclass(frozen=True)
+class G729_1DecodeOptions:
+    """G.729.1 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
+class Codec2EncodeOptions(BitrateOptions):
+    """Codec 2 encode options — bitrate selects the codec mode."""
+
+
+@dataclass(frozen=True)
+class Codec2DecodeOptions:
+    """Codec 2 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
+class SbcOptions:
+    """SBC / mSBC specific options.
+
+    Attributes:
+        msbc: Use mSBC mode (Bluetooth HFP speech variant). When ``True``,
+            forces 16 kHz mono with fixed parameters per the HFP spec.
+            Use this for speech-oriented evaluation of Bluetooth HFP codings.
+    """
+
+    msbc: bool = field(default=False, kw_only=True)
+
+
+@dataclass(frozen=True)
+class SBCEncodeOptions(BitrateOptions, SampleRateOptions, SbcOptions):
+    """SBC encode options — bitrate, optional sample rate, mSBC mode."""
+
+
+@dataclass(frozen=True)
+class SBCCDecodeOptions:
+    """SBC decode options — no configurable parameters."""

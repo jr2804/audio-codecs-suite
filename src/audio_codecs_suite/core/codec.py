@@ -43,6 +43,7 @@ class CodecProtocol(ABC):
     name: ClassVar[str]
     supported_bitrates: ClassVar[tuple[float, ...]]
     supported_sample_rates: ClassVar[tuple[int, ...]]
+    default_bitrate: ClassVar[float | None] = None
     EncodeOptions: ClassVar[type]
     DecodeOptions: ClassVar[type]
 

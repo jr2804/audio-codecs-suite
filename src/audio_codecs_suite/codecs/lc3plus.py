@@ -33,6 +33,7 @@ class LC3PlusCodec(CodecProtocol):
     """
 
     name: ClassVar[str] = "lc3plus"
+    default_bitrate: ClassVar[float] = 64.0
     supported_bitrates: ClassVar[tuple[float, ...]] = (
         16.0,
         24.0,
