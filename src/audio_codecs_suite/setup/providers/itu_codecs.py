@@ -203,59 +203,19 @@ class G723Provider(SetupProvider):
     def build(self, source_dir: Path) -> Path:
         """Build G.723.1 encoder and decoder."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
-
         compiler = detect_compiler() or "cc"
+        self._rename_to_lowercase(source_dir)
 
-        # The ITU-T source has uppercase filenames but we need lowercase for compilation
-        # Rename all .C, .H, and .MAK files to lowercase
-        for item in source_dir.iterdir():
-            if item.suffix.upper() in {".C", ".H", ".MAK"}:
-                lower_name = item.name.lower()
-                if item.name != lower_name:
-                    item.rename(source_dir / lower_name)
-
-        # Compile all .c files to .o files, then link
-        cflags = ["-Wall", "-O2"]
         c_files = [
-            "lbccodec.c",
-            "coder.c",
-            "decod.c",
-            "lpc.c",
-            "exc_lbc.c",
-            "lsp.c",
-            "tab_lbc.c",
-            "util_lbc.c",
-            "basop.c",
-            "vad.c",
-            "cod_cng.c",
-            "dec_cng.c",
-            "util_cng.c",
-            "tame.c",
+            "lbccodec.c", "coder.c", "decod.c", "lpc.c", "exc_lbc.c",
+            "lsp.c", "tab_lbc.c", "util_lbc.c", "basop.c", "vad.c",
+            "cod_cng.c", "dec_cng.c", "util_cng.c", "tame.c",
         ]
+        self._compile_and_link(source_dir, compiler, c_files, "lbccodec")
 
-        # Compile each .c file
-        for c_file in c_files:
-            src_file = source_dir / c_file
-            if not src_file.is_file():
-                raise BuildError(self.codec_name, f"Source file not found: {c_file}")
-            obj_file = source_dir / c_file.replace(".c", ".o")
-            cmd = [compiler] + cflags + ["-c", str(src_file), "-o", str(obj_file)]
-            run_build_command(cmd, codec_name=self.codec_name)
-
-        # Link all object files
-        obj_files = [str(source_dir / f.replace(".c", ".o")) for f in c_files]
-        lbccodec = source_dir / "lbccodec"
-        cmd = [compiler] + obj_files + ["-lm", "-o", str(lbccodec)]
-        run_build_command(cmd, codec_name=self.codec_name)
-
-        if not lbccodec.is_file():
-            raise BuildError(self.codec_name, "lbccodec not found after build")
-
-        # Copy to bin dir and create symlinks for encoder/decoder
-        shutil.copy2(str(lbccodec), str(self._bin_dir / "lbccodec"))
+        shutil.copy2(str(source_dir / "lbccodec"), str(self._bin_dir / "lbccodec"))
         (self._bin_dir / "coder").symlink_to("lbccodec")
         (self._bin_dir / "decoder").symlink_to("lbccodec")
-
         return self._bin_dir
 
     @override
@@ -273,7 +233,7 @@ class G723Provider(SetupProvider):
     def _find_source_dir(extract_dir: Path) -> Path | None:
         """Find the actual source directory containing coder.c."""
         for root, _dirs, files in os.walk(extract_dir):
-            if "coder.c" in [f.lower() for f in files]:
+            if "coder.c" in {f.lower() for f in files}:
                 return Path(root)
         return None
 
