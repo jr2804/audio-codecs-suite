@@ -17,7 +17,7 @@ from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import CodecProtocol
-from audio_codecs_suite.core.options import SBCCDecodeOptions, SBCEncodeOptions
+from audio_codecs_suite.core.options import SBCDecodeOptions, SBCEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
@@ -55,7 +55,7 @@ class SBCCodec(CodecProtocol):
     # Standard SBC: 8/16/32/44.1/48 kHz. mSBC: 16 kHz.
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 44100, 48000)
     EncodeOptions = SBCEncodeOptions
-    DecodeOptions = SBCCDecodeOptions
+    DecodeOptions = SBCDecodeOptions
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
@@ -124,7 +124,7 @@ class SBCCodec(CodecProtocol):
         encoded_path: Path,
         output_path: Path | None = None,
         *,
-        opts: SBCCDecodeOptions | None = None,
+        opts: SBCDecodeOptions | None = None,
     ) -> Path:
         """Decode an SBC bitstream back to WAV (bitstream in, WAV out)."""
         if not self._decoder_path().is_file():
@@ -133,7 +133,7 @@ class SBCCodec(CodecProtocol):
         if not encoded_path.is_file():
             raise AudioFormatError(str(encoded_path), "Encoded file not found")
 
-        opts = opts or SBCCDecodeOptions()
+        opts = opts or SBCDecodeOptions()
 
         if output_path is None:
             output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"

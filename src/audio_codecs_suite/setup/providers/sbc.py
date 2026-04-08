@@ -31,6 +31,7 @@ class SBCProvider(SetupProvider):
     """
 
     codec_name = "sbc"
+    source_version: ClassVar[str] = "google/libsbc (commit latest)"
     required_tools = frozenset({"cmake", "make"})
 
     SOURCE_URL = "https://github.com/google/libsbc.git"

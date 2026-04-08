@@ -28,6 +28,7 @@ class LC3Provider(SetupProvider):
     """
 
     codec_name = "lc3"
+    source_version: ClassVar[str] = "google/liblc3 v1.1.0"
     required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://github.com/google/liblc3.git"

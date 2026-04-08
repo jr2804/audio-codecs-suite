@@ -258,5 +258,5 @@ class SBCEncodeOptions(BitrateOptions, SampleRateOptions, SbcOptions):
 
 
 @dataclass(frozen=True)
-class SBCCDecodeOptions:
+class SBCDecodeOptions:
     """SBC decode options — no configurable parameters."""

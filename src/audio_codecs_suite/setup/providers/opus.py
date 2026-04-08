@@ -34,6 +34,7 @@ class OpusProvider(SetupProvider):
     """
 
     codec_name = "opus"
+    source_version: ClassVar[str] = "Xiph libopus 1.6.1"
     required_tools: ClassVar[frozenset[str]] = frozenset()
 
     # Pre-built binaries for supported platforms

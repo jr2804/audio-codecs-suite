@@ -31,6 +31,7 @@ class Codec2Provider(SetupProvider):
     """
 
     codec_name = "codec2"
+    source_version: ClassVar[str] = "drowe67/codec2 v1.2.0"
     required_tools = frozenset({"cmake", "make"})
 
     SOURCE_URL = "https://github.com/drowe67/codec2.git"

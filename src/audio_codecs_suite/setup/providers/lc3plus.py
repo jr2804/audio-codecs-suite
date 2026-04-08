@@ -28,6 +28,7 @@ class LC3PlusProvider(SetupProvider):
     """
 
     codec_name = "lc3plus"
+    source_version: ClassVar[str] = "arkq/LC3plus (commit latest)"
     required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://github.com/arkq/LC3plus.git"

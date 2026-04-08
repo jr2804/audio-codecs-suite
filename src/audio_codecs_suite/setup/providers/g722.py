@@ -27,6 +27,7 @@ class G722Provider(SetupProvider):
     """
 
     codec_name = "g722"
+    source_version: ClassVar[str] = "sippy/libg722 (commit latest)"
     required_tools = frozenset({"cmake"})
 
     SOURCE_URL = "https://github.com/sippy/libg722.git"

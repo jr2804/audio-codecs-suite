@@ -30,13 +30,21 @@ audio-codecs status
 
 ### Per-codec requirements
 
-| Codec | Download method | Build tool | Notes |
-|-------|----------------|------------|-------|
-| AMR | urllib (Python stdlib) | `make` | Downloads `26104-j00.zip` |
-| AMR-WB | urllib (Python stdlib) | `make` | Downloads `26204-j00.zip` |
-| EVS | urllib (Python stdlib) | `make` | Downloads `26443-j00.zip` |
-| G.722 | `git clone` GitHub | `cmake` + `make` | Builds `libg722` + CLI wrapper |
-| LC3plus | `git clone` GitHub | `make` | Builds floating-point variant |
+| Codec | Download method | Build tool | Source Version | Notes |
+|-------|----------------|------------|----------------|-------|
+| AMR | urllib (Python stdlib) | `make` | TS 26.104 v15.2.0 (j00) | Downloads `26104-j00.zip` |
+| AMR-WB | urllib (Python stdlib) | `make` | TS 26.204 v15.2.0 (j00) | Downloads `26204-j00.zip` |
+| Codec 2 | `git clone` GitHub | `cmake` | codec2 v1.2.0 | Builds `c2enc`/`c2dec` |
+| EVS | urllib (Python stdlib) | `make` | TS 26.443 v17.1.0 (j00) | Downloads `26443-j00.zip` |
+| G.722 | `git clone` GitHub | `cmake` + `make` | sippy/libg722 (latest) | Builds `libg722` + CLI wrapper |
+| G.723.1 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
+| G.726 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
+| G.729 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
+| G.729.1 | `git clone` GitHub (STL) | `cmake` | ITU-T STL2024 (G.191) | From openitu/STL |
+| LC3 | `git clone` GitHub | `make` | google/liblc3 v1.1.0 | Builds `elc3`/`dlc3` |
+| LC3plus | `git clone` GitHub | `make` | arkq/LC3plus (latest) | Builds floating-point variant |
+| Opus | urllib or source | `autotools` | Xiph libopus 1.6.1 | Pre-built for Windows |
+| SBC/mSBC | `git clone` GitHub | `cmake` | google/libsbc (latest) | Builds `esbc`/`dsbc` |
 
 ## Binary cache location
 
