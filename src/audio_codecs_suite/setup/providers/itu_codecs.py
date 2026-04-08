@@ -13,46 +13,25 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
+from audio_codecs_suite.setup.platform import detect_compiler
 
-_STL_SOURCE_URL = "https://github.com/openitu/STL.git"
-_STL_REQUIRED_TOOLS = frozenset({"cmake"})
-
-
-def _stl_license() -> str:
-    return (
-        "ITU-T Software Tool Library (G.191)\n"
-        "Source: https://github.com/openitu/STL\n"
-        "\n"
-        "The STL is subject to the ITU-T General Public License (ITU-T GPL),\n"
-        "a modified version of GPLv1. Commercial use of reference codec code\n"
-        "may require licensing from the respective patent holders.\n"
-        "\n"
-        "See: https://github.com/openitu/STL/blob/master/LICENSE.md\n"
-    )
-
-
-# ── Base provider for codecs from the openitu/STL repository ───────────────
+# ── Shared STL base for codecs that live in the ITU-T Software Tool Library ─
 
 
 class _STLProvider(SetupProvider):
-    """Base for ITU-T codecs delivered via openitu/STL.
+    """Base for ITU-T codecs delivered via openitu/STL (G.191).
 
-    The STL (G.191) is a monolithic CMake project containing all ITU-T codec
-    reference implementations. Subclasses specify the CMake target for their
-    specific codec executable.
+    The STL contains G.711, G.722, G.726, G.727, G.728 among others.
+    Subclasses specify the CMake target for their specific codec.
     """
 
-    required_tools: ClassVar[frozenset[str]] = _STL_REQUIRED_TOOLS
+    required_tools: ClassVar[frozenset[str]] = frozenset({"cmake"})
 
-    # Subclasses override these
     ENCODER_NAME: ClassVar[str] = ""
     DECODER_NAME: ClassVar[str] = ""
-    # CMake target name within the STL build system (e.g. "src/g711test:g711test")
-    _cmake_encoder_target: ClassVar[str] = ""
-    _cmake_decoder_target: ClassVar[str] = ""
+    _cmake_target: ClassVar[str] = ""
 
-    SOURCE_URL = _STL_SOURCE_URL
-
+    SOURCE_URL = "https://github.com/openitu/STL.git"
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     @property
@@ -63,59 +42,63 @@ class _STLProvider(SetupProvider):
     def decoder_name(self) -> str:
         return self.DECODER_NAME
 
-    def download(self) -> Path:  # type: ignore[override]
+    @override
+    def download(self) -> Path:
         """Clone the openitu/STL repository."""
         source_dir = self.build_dir / "src"
         if source_dir.is_dir():
             return source_dir
 
         run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(self.build_dir / "src")],
+            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
             codec_name=self.codec_name,
         )
-        return self.build_dir / "src"
+        return source_dir
 
-    def build(self, source_dir: Path) -> Path:  # type: ignore[override]
-        """Build one or more codec tools from the STL CMake project."""
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build the codec tool from the STL CMake project."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
         cmake_build_dir = source_dir / "build"
         cmake_build_dir.mkdir(parents=True, exist_ok=True)
 
-        # Configure with CMake (out-of-source)
         cmake_configured = (cmake_build_dir / "Makefile").is_file()
         if not cmake_configured:
             run_build_command(
-                ["cmake", ".."],
+                ["cmake", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", ".."],
                 codec_name=self.codec_name,
                 cwd=cmake_build_dir,
             )
 
-        # Build only the targets for this codec
-        targets = [t for t in (self._cmake_encoder_target, self._cmake_decoder_target) if t]
-        for target in targets:
-            run_build_command(
-                ["cmake", "--build", ".", "--target", target],
-                codec_name=self.codec_name,
-                cwd=cmake_build_dir,
-            )
+        run_build_command(
+            ["cmake", "--build", ".", "--target", self._cmake_target],
+            codec_name=self.codec_name,
+            cwd=cmake_build_dir,
+        )
 
-        # Copy built binaries to _bin_dir
-        built_bin_dir = cmake_build_dir / "bin"
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src_exe = built_bin_dir / exe_name
-            if not src_exe.is_file():
-                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found in {built_bin_dir}")
-            shutil.copy2(str(src_exe), str(self._bin_dir / exe_name))
+        exe_src = cmake_build_dir / "bin" / self.ENCODER_NAME
+        if not exe_src.is_file():
+            raise BuildError(self.codec_name, f"Built executable '{self.ENCODER_NAME}' not found")
+        shutil.copy2(str(exe_src), str(self._bin_dir / self.ENCODER_NAME))
 
         return self._bin_dir
 
     @override
     def license_text(self) -> str:
-        return _stl_license()
+        return (
+            "ITU-T Software Tool Library (G.191)\n"
+            "Source: https://github.com/openitu/STL\n"
+            "\n"
+            "The STL is subject to the ITU-T General Public License (ITU-T GPL).\n"
+            "Commercial use of reference codec code may require licensing\n"
+            "from the respective patent holders.\n"
+            "\n"
+            "See: https://github.com/openitu/STL/blob/master/LICENSE.md\n"
+        )
 
 
-# ── G.726 ──────────────────────────────────────────────────────────────────
+# ── G.726 (in STL) ────────────────────────────────────────────────────────
 
 
 @register_provider
@@ -129,67 +112,235 @@ class G726Provider(_STLProvider):
     codec_name = "g726"
     standard_version: ClassVar[str] = "ITU-T G.726 (12/1990, confirmed 2019)"
     source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
-    ENCODER_NAME = "g726"
-    DECODER_NAME = "g726"
-    _cmake_encoder_target = "src/g726test:g726test"
-    _cmake_decoder_target = "src/g726test:g726test"
+    ENCODER_NAME = "g726demo"
+    DECODER_NAME = "g726demo"
+    _cmake_target = "g726demo"
 
 
-# ── G.723 ──────────────────────────────────────────────────────────────────
+# ── G.723.1 (separate ITU-T package, mirrored on GitHub) ──────────────────
 
 
 @register_provider
-class G723Provider(_STLProvider):
-    """ITU-T G.723.1 dual-rate speech coder from openitu/STL.
+class G723Provider(SetupProvider):
+    """ITU-T G.723.1 dual-rate speech coder.
 
     G.723.1 operates at 5.3 kbps (ACELP) or 6.3 kbps (MP-MLQ).
-    Sample rate is 8 kHz (narrowband).
+    Source from ITU-T reference code mirrored on GitHub.
     """
 
     codec_name = "g723"
+    required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.723.1 (05/2006)"
-    source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
-    ENCODER_NAME = "g723test"
-    DECODER_NAME = "g723test"
-    _cmake_encoder_target = "src/g723test:g723test"
-    _cmake_decoder_target = "src/g723test:g723test"
+    source_version: ClassVar[str] = "ITU-T G.723.1 ANSI-C v5.2 (03/2006)"
+
+    ENCODER_NAME = "test_cod"
+    DECODER_NAME = "test_dec"
+
+    SOURCE_URL = "https://github.com/happyherry/g723.1.git"
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Clone the G.723.1 reference code."""
+        source_dir = self.build_dir / "src"
+        if source_dir.is_dir():
+            return source_dir
+
+        run_build_command(
+            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
+            codec_name=self.codec_name,
+        )
+        return source_dir
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build G.723.1 encoder and decoder."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        compiler = detect_compiler() or "gcc"
+        run_build_command(
+            ["make", f"CC={compiler}"],
+            codec_name=self.codec_name,
+            cwd=source_dir,
+        )
+
+        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = source_dir / exe_name
+            if not src.is_file():
+                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "ITU-T G.723.1 Speech Coder\n"
+            "Source: ITU-T reference ANSI-C code v5.2\n"
+            "\n"
+            "Copyright (c) 1995, AudioCodes, DSP Group, France Telecom,\n"
+            "Universite de Sherbrooke. All rights reserved.\n"
+            "Commercial use may require licensing from patent holders.\n"
+        )
 
 
-# ── G.729 ──────────────────────────────────────────────────────────────────
+# ── G.729 Annex A (separate ITU-T package, mirrored on GitHub) ────────────
 
 
 @register_provider
-class G729Provider(_STLProvider):
-    """ITU-T G.729 CS-ACELP codec from openitu/STL.
+class G729Provider(SetupProvider):
+    """ITU-T G.729 Annex A CS-ACELP codec.
 
-    G.729 operates at 8 kbps (fixed) with 8 kHz sample rate (narrowband).
-    This is the Annex A base model.
+    G.729 operates at 8 kbps fixed, 8 kHz sample rate (narrowband).
+    Source from ITU-T reference code mirrored on GitHub.
     """
 
     codec_name = "g729"
+    required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.729 Annex A (11/2000)"
-    source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
-    ENCODER_NAME = "g729test"
-    DECODER_NAME = "g729test"
-    _cmake_encoder_target = "src/g729test:g729test"
-    _cmake_decoder_target = "src/g729test:g729test"
+    source_version: ClassVar[str] = "ITU-T G.729A ANSI-C v1.5 (10/2006)"
+
+    ENCODER_NAME = "coder"
+    DECODER_NAME = "decoder"
+
+    SOURCE_URL = "https://github.com/DoubangoTelecom/g729.git"
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Clone the G.729A reference code."""
+        source_dir = self.build_dir / "src"
+        if source_dir.is_dir():
+            return source_dir
+
+        run_build_command(
+            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
+            codec_name=self.codec_name,
+        )
+        return source_dir
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build G.729A encoder and decoder."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        compiler = detect_compiler() or "gcc"
+        run_build_command(
+            ["make", f"CC={compiler}"],
+            codec_name=self.codec_name,
+            cwd=source_dir,
+        )
+
+        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = source_dir / exe_name
+            if not src.is_file():
+                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "ITU-T G.729 Annex A Speech Coder\n"
+            "Source: ITU-T reference ANSI-C code v1.5\n"
+            "\n"
+            "Copyright (c) 1996, AT&T, France Telecom, NTT,\n"
+            "Universite de Sherbrooke, Lucent Technologies.\n"
+            "Commercial use may require licensing from patent holders.\n"
+        )
 
 
-# ── G.729.1 ───────────────────────────────────────────────────────────────
+# ── G.729.1 (separate ITU-T package) ──────────────────────────────────────
 
 
 @register_provider
-class G729_1Provider(_STLProvider):
-    """ITU-T G.729.1 embedded variable-rate codec from openitu/STL.
+class G729_1Provider(SetupProvider):
+    """ITU-T G.29.1 embedded variable-rate codec.
 
     G.729.1 operates at 8-32 kbps with 8/16 kHz sample rates.
-    It is the embedded extension of G.729.
+    Source from ITU-T reference code.
     """
 
     codec_name = "g7291"
+    required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.729.1 (05/2006)"
-    source_version: ClassVar[str] = "ITU-T STL 2024 (G.191 05/2024)"
-    ENCODER_NAME = "g7291test"
-    DECODER_NAME = "g7291test"
-    _cmake_encoder_target = "src/g7291test:g7291test"
-    _cmake_decoder_target = "src/g7291test:g7291test"
+    source_version: ClassVar[str] = "ITU-T G.729.1 ANSI-C (2007)"
+
+    ENCODER_NAME = "encoder"
+    DECODER_NAME = "decoder"
+
+    SOURCE_URL = "https://github.com/opentelecoms-org/codecs.git"
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
+
+    _SUBDIR = "g729/ITU-samples-200701/Soft/g7291ev"
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Clone the codecs repo containing G.729.1 reference code."""
+        source_dir = self.build_dir / "src"
+        if source_dir.is_dir():
+            return source_dir
+
+        run_build_command(
+            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
+            codec_name=self.codec_name,
+        )
+        return source_dir
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build G.729.1 encoder and decoder."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        g7291_dir = source_dir / self._SUBDIR
+        if not g7291_dir.is_dir():
+            raise BuildError(self.codec_name, f"G.729.1 source not found at {g7291_dir}")
+
+        compiler = detect_compiler() or "gcc"
+        run_build_command(
+            ["make", f"CC={compiler}"],
+            codec_name=self.codec_name,
+            cwd=g7291_dir,
+        )
+
+        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = g7291_dir / exe_name
+            if not src.is_file():
+                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "ITU-T G.729.1 Embedded Variable-Rate Codec\n"
+            "Source: ITU-T reference ANSI-C code\n"
+            "\n"
+            "Commercial use may require licensing from patent holders.\n"
+        )

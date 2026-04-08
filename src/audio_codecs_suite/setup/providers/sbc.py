@@ -21,19 +21,14 @@ class SBCProvider(SetupProvider):
     """Download and build Google's libsbc reference implementation.
 
     Source: https://github.com/google/libsbc
-    Build: CMake (esbc encoder, dsbc decoder)
+    Build: ``make`` (esbc encoder, dsbc decoder)
 
     SBC (Bluetooth Sub-band Codec) is a widely-deployed Bluetooth audio codec.
     mSBC is a speech-specific variant for HFP (Hands-Free Profile) at 16 kHz.
-
-    Note: SBC is not an ITU-T or 3GPP SDO — it is defined by the Bluetooth SIG
-    and the reference implementation is maintained by Google.
     """
 
     codec_name = "sbc"
-    standard_version: ClassVar[str] = "Bluetooth SIG SBC (Bluetooth 2.0+EDR, 2004)"
-    source_version: ClassVar[str] = "google/libsbc (git HEAD)"
-    required_tools = frozenset({"cmake", "make"})
+    required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://github.com/google/libsbc.git"
 
@@ -65,28 +60,21 @@ class SBCProvider(SetupProvider):
 
     @override
     def build(self, source_dir: Path) -> Path:
-        """Build libsbc encoder and decoder using CMake."""
+        """Build libsbc encoder and decoder using make."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
-
-        build_dir = source_dir / "build"
-        build_dir.mkdir(parents=True, exist_ok=True)
 
         compiler = detect_compiler() or "gcc"
         run_build_command(
-            ["cmake", "-DCMAKE_C_COMPILER=" + compiler, ".."],
+            ["make", f"CC={compiler}", "tools"],
             codec_name=self.codec_name,
-            cwd=build_dir,
-        )
-        run_build_command(
-            ["cmake", "--build", ".", "-j"],
-            codec_name=self.codec_name,
-            cwd=build_dir,
+            cwd=source_dir,
         )
 
+        bin_dir = source_dir / "bin"
         for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = build_dir / "tools" / exe_name
+            src = bin_dir / exe_name
             if not src.is_file():
-                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
+                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found in {bin_dir}")
             shutil.copy2(str(src), str(self._bin_dir / exe_name))
 
         return self._bin_dir

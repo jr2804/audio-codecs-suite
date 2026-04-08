@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-import urllib.error
-import urllib.request
+import shutil
+import subprocess
 from pathlib import Path
 
+import niquests
+
 from audio_codecs_suite.exceptions import BuildError
+
+_USER_AGENT = "audio-codecs-suite/1.0"
 
 
 def download_file(url: str, dest: Path) -> None:
     """Download a file from a URL to a local path.
 
-    Uses stdlib urllib to avoid external tool dependencies (no curl required).
+    Uses ``niquests`` (primary) which handles SSL certificates via certifi,
+    HTTP/2, and connection retries. Falls back to ``curl`` if niquests fails.
 
     Args:
         url: HTTPS URL to download from.
@@ -25,10 +30,40 @@ def download_file(url: str, dest: Path) -> None:
         raise BuildError("download", f"Only HTTPS URLs are supported, got: {url}")
 
     try:
-        request = urllib.request.Request(url, method="GET")  # noqa: S310
-        ctx = urllib.request.urlopen(request, timeout=60)  # noqa: S310
-        data = ctx.read()
-    except urllib.error.URLError as exc:
-        raise BuildError("download", f"Failed to download {url}: {exc.reason}") from exc
+        _download_niquests(url, dest)
+    except BuildError:
+        _download_curl(url, dest)
 
-    dest.write_bytes(data)
+
+def _download_niquests(url: str, dest: Path) -> None:
+    """Download using niquests (primary — handles SSL certs properly)."""
+    try:
+        session = niquests.Session()
+        resp = session.get(url, headers={"User-Agent": _USER_AGENT}, timeout=120)
+        resp.raise_for_status()
+        dest.write_bytes(resp.content)
+    except Exception as exc:
+        raise BuildError("download", f"Failed to download {url}: {exc}") from exc
+
+
+def _download_curl(url: str, dest: Path) -> None:
+    """Download using curl as fallback."""
+    curl_path = shutil.which("curl")
+    if curl_path is None:
+        raise BuildError("download", f"Cannot download {url}: no downloader available")
+
+    try:
+        result = subprocess.run(  # noqa: S603
+            [curl_path, "-fsSL", "-o", str(dest), url],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise BuildError("download", f"Download timed out: {url}") from None
+
+    if result.returncode != 0:
+        raise BuildError("download", f"curl failed (exit {result.returncode}): {result.stderr}")
+    if not dest.is_file():
+        raise BuildError("download", f"curl succeeded but output not found: {dest}")

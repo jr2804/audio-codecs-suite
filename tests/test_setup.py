@@ -268,6 +268,22 @@ class TestSetupManager:
 
     def test_setup_all_partial_success(self, tmp_path: Path) -> None:
         """setup_all should succeed for some and fail for others."""
+        import contextlib
+
+        from audio_codecs_suite.setup.providers import (
+            Codec2Provider,
+            EVSProvider,
+            G722Provider,
+            G723Provider,
+            G726Provider,
+            G729Provider,
+            G729_1Provider,
+            LC3PlusProvider,
+            LC3Provider,
+            OpusProvider,
+            SBCProvider,
+        )
+
         config = CodecConfig(cache_dir=tmp_path / "cache")
         manager = SetupManager(config=config)
 
@@ -276,7 +292,21 @@ class TestSetupManager:
         (bin_dir / "encoder").write_text("fake")
         (bin_dir / "decoder").write_text("fake")
 
-        result = manager.setup_all()
+        # Mock all non-AMR providers to be unavailable so they skip quickly
+        other_providers = [
+            AMRWBProvider, EVSProvider, G722Provider, LC3PlusProvider,
+            LC3Provider, OpusProvider, SBCProvider, Codec2Provider,
+            G723Provider, G726Provider, G729Provider, G729_1Provider,
+        ]
+        mocks = []
+        for prov in other_providers:
+            mocks.append(patch.object(prov, "is_available", return_value=False))
+
+        with contextlib.ExitStack() as stack:
+            for m in mocks:
+                stack.enter_context(m)
+            result = manager.setup_all()
+
         assert "amr" in result.succeeded
 
 
