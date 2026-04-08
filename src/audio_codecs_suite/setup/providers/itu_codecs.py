@@ -18,6 +18,96 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler
 from audio_codecs_suite.setup.providers._download import download_file
 
+# ── Shared helpers for ITU-T ZIP-download codecs ──────────────────────────
+
+
+def _find_source_dir(extract_dir: Path, marker: str) -> Path | None:
+    """Find source directory containing *marker* file."""
+    marker_lower = marker.lower()
+    for root, _dirs, files in os.walk(extract_dir):
+        if marker_lower in {f.lower() for f in files}:
+            return Path(root)
+    return None
+
+
+def _patch_typedef_gcc(source_dir: Path) -> None:
+    """Add __GNUC__ support to TYPEDEF.H if needed."""
+    for name in ("TYPEDEF.H", "typedef.h"):
+        typedef_h = source_dir / name
+        if typedef_h.is_file():
+            content = typedef_h.read_text()
+            if "#elif defined(__GNUC__)" not in content:
+                gcc_block = (
+                    "#elif defined(__GNUC__)\n"
+                    "/* GCC on Linux x86/x86_64 */\n"
+                    "typedef short int   Word16;\n"
+                    "typedef int         Word32;\n"
+                    "typedef int         Flag;\n"
+                )
+                content = content.replace(
+                    "#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
+                    f"{gcc_block}#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
+                )
+                typedef_h.write_text(content)
+            return
+
+
+def _rename_to_lowercase(source_dir: Path) -> None:
+    """Rename all .C, .H, .MAK files to lowercase."""
+    for item in source_dir.iterdir():
+        if item.suffix.upper() in {".C", ".H", ".MAK"}:
+            lower_name = item.name.lower()
+            if item.name != lower_name:
+                item.rename(source_dir / lower_name)
+
+
+def _compile_and_link(
+    source_dir: Path,
+    compiler: str,
+    c_files: list[str],
+    output_name: str,
+    codec_name: str,
+) -> None:
+    """Compile .c files to .o, then link into *output_name*."""
+    cflags = ["-Wall", "-O2"]
+    for c_file in c_files:
+        src_file = source_dir / c_file
+        if not src_file.is_file():
+            raise BuildError(codec_name, f"Source file not found: {c_file}")
+        obj_file = source_dir / c_file.replace(".c", ".o")
+        run_build_command(
+            [compiler] + cflags + ["-c", str(src_file), "-o", str(obj_file)],
+            codec_name=codec_name,
+        )
+
+    obj_files = [str(source_dir / f.replace(".c", ".o")) for f in c_files]
+    exe = source_dir / output_name
+    run_build_command(
+        [compiler] + obj_files + ["-lm", "-o", str(exe)],
+        codec_name=codec_name,
+    )
+
+
+def _download_itu_zip(url: str, zip_name: str, build_dir: Path) -> Path:
+    """Download an ITU-T ZIP and return the source dir."""
+    source_dir = build_dir / "src"
+    if source_dir.is_dir():
+        return source_dir
+
+    zip_path = build_dir / zip_name
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    if not zip_path.is_file():
+        download_file(url, zip_path)
+
+    extract_dir = build_dir / "extract"
+    extract_dir.mkdir(parents=True, exist_ok=True)
+
+    with zipfile.ZipFile(zip_path, "r") as z:
+        z.extractall(extract_dir)
+
+    return source_dir
+
+
 # ── Shared STL base for codecs that live in the ITU-T Software Tool Library ─
 
 
@@ -169,34 +259,15 @@ class G723Provider(SetupProvider):
         with zipfile.ZipFile(zip_path, "r") as z:
             z.extractall(extract_dir)
 
-        src = self._find_source_dir(extract_dir)
+        src = _find_source_dir(extract_dir, "CODER.C")
         if src is None:
             raise BuildError(self.codec_name, "Could not find source directory in ZIP")
 
-        # Move the found source to the expected location
         source_dir.mkdir(parents=True, exist_ok=True)
         for item in src.iterdir():
             shutil.move(str(item), str(source_dir / item.name))
 
-        # Apply patch for gcc support (adds __GNUC__ typedef) before renaming to lowercase
-        typedef_h = source_dir / "TYPEDEF.H"
-        if typedef_h.is_file():
-            content = typedef_h.read_text()
-            if "#elif defined(__GNUC__)" not in content:
-                # Add GCC support before the #else
-                gcc_typedefs = (
-                    "#elif defined(__GNUC__)\n"
-                    "/* GCC on Linux x86/x86_64 */\n"
-                    "typedef short int   Word16;\n"
-                    "typedef int         Word32;\n"
-                    "typedef int         Flag;\n"
-                )
-                content = content.replace(
-                    "#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
-                    f"{gcc_typedefs}#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
-                )
-                typedef_h.write_text(content)
-
+        _patch_typedef_gcc(source_dir)
         return source_dir
 
     @override
@@ -204,14 +275,14 @@ class G723Provider(SetupProvider):
         """Build G.723.1 encoder and decoder."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
         compiler = detect_compiler() or "cc"
-        self._rename_to_lowercase(source_dir)
+        _rename_to_lowercase(source_dir)
 
         c_files = [
             "lbccodec.c", "coder.c", "decod.c", "lpc.c", "exc_lbc.c",
             "lsp.c", "tab_lbc.c", "util_lbc.c", "basop.c", "vad.c",
             "cod_cng.c", "dec_cng.c", "util_cng.c", "tame.c",
         ]
-        self._compile_and_link(source_dir, compiler, c_files, "lbccodec")
+        _compile_and_link(source_dir, compiler, c_files, "lbccodec", self.codec_name)
 
         shutil.copy2(str(source_dir / "lbccodec"), str(self._bin_dir / "lbccodec"))
         (self._bin_dir / "coder").symlink_to("lbccodec")

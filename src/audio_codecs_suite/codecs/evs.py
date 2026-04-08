@@ -108,17 +108,11 @@ class EVSCodec(SubprocessCodec):
         bps = _KBPS_TO_BPS[opts.bitrate]
         khz = _SR_TO_KHZ.get(opts.sample_rate or self.sample_rate, 16)
 
-        cmd = [
-            str(self._encoder_path()),
-            "-native",
-            f"{khz * 100}",
-            str(bps),
-            str(raw_input),
-            str(output),
-        ]
+        cmd = [str(self._encoder_path())]
 
+        # Options (must come before positional args)
         if opts.dtx:
-            cmd.append("-DTX")
+            cmd.append("-dtx")
             if opts.dtx_sid_interval is not None:
                 cmd.append(str(opts.dtx_sid_interval))
 
@@ -127,10 +121,18 @@ class EVSCodec(SubprocessCodec):
             if bw not in _VALID_MAX_BANDWIDTHS:
                 msg = f"Invalid max_bandwidth '{bw}'. Must be one of {sorted(_VALID_MAX_BANDWIDTHS)}"
                 raise ValueError(msg)
-            cmd.extend(["-MAX_BAND", bw])
+            cmd.extend(["-max_band", bw])
 
         if opts.voip_mode:
             cmd.append("-VOIP")
+
+        # Positional args: R Fs input_file bitstream_file
+        cmd.extend([
+            str(bps),
+            str(khz),
+            str(raw_input),
+            str(output),
+        ])
 
         return cmd
 
@@ -146,18 +148,20 @@ class EVSCodec(SubprocessCodec):
         opts = opts or EVSDecodeOptions()
         khz = _SR_TO_KHZ.get(opts.sample_rate or self.sample_rate, 16)
 
-        cmd = [
-            str(self._decoder_path()),
-            "-native",
-            str(raw_output),
-            str(encoded),
-            f"{khz * 100}",
-        ]
+        cmd = [str(self._decoder_path())]
 
+        # Options (must come before positional args)
         if opts.bitstream_format == "mime":
             cmd.append("-mime")
 
         if not opts.delay_compensation:
             cmd.append("-no_delay_cmp")
+
+        # Positional args: Fs bitstream_file output_file
+        cmd.extend([
+            str(khz),
+            str(encoded),
+            str(raw_output),
+        ])
 
         return cmd
