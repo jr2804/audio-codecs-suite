@@ -171,6 +171,9 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - [x] (2026-04-07) Switched to niquests for downloads (SSL cert fix)
 - [x] (2026-04-07) ITU-T G.723.1 support with GCC patch
 - [x] (2026-04-09) Ruff lint fixes across all modules — 257 tests pass, all checks clean
+- [x] (2026-04-09) Fixed EVS CLI args to match 3GPP TS 26.443 reference syntax
+- [x] (2026-04-09) Added shared ITU-T build helpers (GCC patch, lowercase rename, compile+link)
+- [x] (2026-04-09) All phases 2–5 complete: AMR-WB, EVS, G.722, LC3, LC3+, plus 7 extra codecs
 
 ## Decisions
 
