@@ -67,6 +67,7 @@ Codecs auto-register via `import audio_codecs_suite.codecs` in `__init__.py`. Ea
 ## Quality assurance
 
 - For any Python code, guidelines from skill `python-ultimate` must be followed.
+- When updating `AGENTS.md`, apply skill `agent-rules` to ensure the new content adheres to the defined structure and conventions for agent documentation.
 - Code quality checks should be performed on a regular basis, in particular when committing code or creating a pull request. The following commands should be used:
   - `mise lint` to check for linting issues
   - `mise type-check` to check for type errors
