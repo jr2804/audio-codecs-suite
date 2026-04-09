@@ -37,3 +37,4 @@ skills-lock.json
 
 # GrepAI config directory
 .grepai/
+.cytoscnpy
