@@ -11,11 +11,9 @@ depends = ["dev"]
 usage = '''
 arg "<ai_agent>" help="AI assistant: claude, gemini, copilot, opencode, ... (see https://github.com/neondatabase/add-mcp)"
 '''
-shell = "bash"
+
 run = [
-	"clear",
+	#"clear",
 	'bun x add-mcp -y -a {{usage.ai_agent}} -n grepai "grepai mcp-serve"',
 	'bun x add-mcp -y -a {{usage.ai_agent}} -n cytoscnpy-mcp "cytoscnpy mcp-server"',
 ]
-
-
