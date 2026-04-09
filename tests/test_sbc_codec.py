@@ -88,7 +88,7 @@ class TestSBCEncode:
         cmd = mock_run.call_args[0][0]
         assert "-B" in cmd  # blocks
         assert "-s" in cmd  # subbands
-        assert "-m" in cmd  # mono
+        assert "-b" in cmd  # bitpool
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
     def test_encode_with_sample_rate(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_path: Path) -> None:
@@ -98,10 +98,10 @@ class TestSBCEncode:
             Path(cmd[2]).write_bytes(b"\x00" * 100)
 
         mock_run.side_effect = _side_effect
+        # sample_rate in options is informational; encoder reads it from WAV header
         sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0, sample_rate=48000), output_path=out)
         cmd = mock_run.call_args[0][0]
-        assert "-R" in cmd
-        assert "48000" in cmd
+        assert "-b" in cmd  # bitpool always present
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
     def test_encode_auto_output_path(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path) -> None:

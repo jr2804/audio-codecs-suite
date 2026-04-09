@@ -7,6 +7,8 @@ specified for LE Audio.
 
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -14,7 +16,6 @@ from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import CodecProtocol
 from audio_codecs_suite.core.options import LC3DecodeOptions, LC3EncodeOptions
 from audio_codecs_suite.core.registry import registry
-from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
 from audio_codecs_suite.setup.platform import detect_platform
 
@@ -50,7 +51,18 @@ class LC3Codec(CodecProtocol):
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         platform_info = detect_platform()
-        self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
+        codec_dir = self._config.cache_dir / self.name / platform_info.dir_name
+        self._bin_dir = codec_dir / "bin"
+        # LC3 binaries need liblc3.so from the build tree
+        self._lib_dir = codec_dir / "src" / "bin"
+
+    def _subprocess_env(self) -> dict[str, str] | None:
+        """Return env with LD_LIBRARY_PATH set if the shared lib exists."""
+        if self._lib_dir.is_dir():
+            existing = os.environ.get("LD_LIBRARY_PATH", "")
+            ld_path = f"{self._lib_dir}:{existing}" if existing else str(self._lib_dir)
+            return {**os.environ, "LD_LIBRARY_PATH": ld_path}
+        return None
 
     @override
     def encode(
@@ -81,7 +93,18 @@ class LC3Codec(CodecProtocol):
             str(bps),
         ]
 
-        run_codec_command(cmd, operation="encoding", codec_name=self.name)
+        env = self._subprocess_env()
+        try:
+            result = subprocess.run(  # noqa: S603
+                cmd, capture_output=True, text=True, timeout=300, check=False, env=env,
+            )
+        except subprocess.TimeoutExpired:
+            msg = f"{self.name} encoding timed out"
+            raise CodecError(msg) from None
+
+        if result.returncode != 0:
+            msg = f"{self.name} encoding failed (exit {result.returncode}): {result.stderr}"
+            raise CodecError(msg)
 
         if not output_path.is_file():
             msg = f"{self.name} encoding produced no output"
@@ -116,7 +139,18 @@ class LC3Codec(CodecProtocol):
             str(output_path),
         ]
 
-        run_codec_command(cmd, operation="decoding", codec_name=self.name)
+        env = self._subprocess_env()
+        try:
+            result = subprocess.run(  # noqa: S603
+                cmd, capture_output=True, text=True, timeout=300, check=False, env=env,
+            )
+        except subprocess.TimeoutExpired:
+            msg = f"{self.name} decoding timed out"
+            raise CodecError(msg) from None
+
+        if result.returncode != 0:
+            msg = f"{self.name} decoding failed (exit {result.returncode}): {result.stderr}"
+            raise CodecError(msg)
 
         if not output_path.is_file():
             msg = f"{self.name} decoding produced no output"

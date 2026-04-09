@@ -14,12 +14,12 @@ from audio_codecs_suite.core.options import G726DecodeOptions, G726EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
 
-# Bitrate (kbps) → G.726 mode
-_BITRATE_TO_MODE: dict[float, int] = {
-    16.0: 0,
-    24.0: 1,
-    32.0: 2,
-    40.0: 3,
+# Bitrate (kbps) → G.726 bits per sample
+_BITRATE_TO_RATE: dict[float, int] = {
+    16.0: 2,
+    24.0: 3,
+    32.0: 4,
+    40.0: 5,
 }
 
 
@@ -36,7 +36,8 @@ class G726Codec(SubprocessCodec):
     decoder_bin: ClassVar[str] = "g726demo"
     default_extension: ClassVar[str] = ".g726"
     supported_bitrates: ClassVar[tuple[float, ...]] = (16.0, 24.0, 32.0, 40.0)
-    supported_sample_rates: ClassVar[tuple[int, ...]] = (16000,)
+    default_bitrate: ClassVar[float | None] = 32.0
+    supported_sample_rates: ClassVar[tuple[int, ...]] = (8000,)
     EncodeOptions = G726EncodeOptions
     DecodeOptions = G726DecodeOptions
 
@@ -46,14 +47,16 @@ class G726Codec(SubprocessCodec):
         raw_input: Path,
         output: Path,
     ) -> list[str]:
-        mode = _BITRATE_TO_MODE.get(opts.bitrate)
-        if mode is None:
+        rate = _BITRATE_TO_RATE.get(opts.bitrate)
+        if rate is None:
             msg = f"Unsupported G.726 bitrate: {opts.bitrate} kbps"
             raise ValueError(msg)
+        # g726demo: A load <rate> input output (A-law, log→ADPCM)
         return [
             str(self._encoder_path()),
-            "-mode",
-            str(mode),
+            "A",
+            "load",
+            str(rate),
             str(raw_input),
             str(output),
         ]
@@ -65,4 +68,13 @@ class G726Codec(SubprocessCodec):
         *,
         opts: G726DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), str(encoded), str(raw_output)]
+        # g726demo: A adlo <rate> input output (A-law, ADPCM→log)
+        # Use default rate 4 (32 kbps) for decode — rate is embedded in stream
+        return [
+            str(self._decoder_path()),
+            "A",
+            "adlo",
+            "4",
+            str(encoded),
+            str(raw_output),
+        ]

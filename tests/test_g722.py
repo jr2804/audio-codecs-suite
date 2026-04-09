@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from audio_codecs_suite.codecs.g722 import _BITRATE_TO_MODE, G722Codec
+from audio_codecs_suite.codecs.g722 import G722Codec
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.options import G722EncodeOptions
 from audio_codecs_suite.core.registry import registry
@@ -65,16 +65,16 @@ class TestG722SampleRateValidation:
 
 
 class TestG722BitrateModeMap:
-    """Tests for the bitrate-to-mode mapping."""
+    """Tests for bitrate validation (mode mapping removed with new CLI)."""
 
-    def test_all_bitrates_mapped(self) -> None:
+    def test_all_bitrates_valid(self) -> None:
+        """All declared bitrates should pass validation."""
+        codec = G722Codec()
         for bitrate in G722Codec.supported_bitrates:
-            assert bitrate in _BITRATE_TO_MODE
+            codec.validate_bitrate(bitrate)  # Should not raise
 
-    def test_mode_values(self) -> None:
-        assert _BITRATE_TO_MODE[48.0] == 0
-        assert _BITRATE_TO_MODE[56.0] == 1
-        assert _BITRATE_TO_MODE[64.0] == 2
+    def test_bitrate_count(self) -> None:
+        assert len(G722Codec.supported_bitrates) == 3
 
 
 class TestG722NotInstalled:

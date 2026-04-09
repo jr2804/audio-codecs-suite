@@ -53,7 +53,7 @@ class SBCCodec(CodecProtocol):
         345.0,  # maximum SBC
     )
     # Standard SBC: 8/16/32/44.1/48 kHz. mSBC: 16 kHz.
-    supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 44100, 48000)
+    supported_sample_rates: ClassVar[tuple[int, ...]] = (16000, 32000, 44100, 48000)
     EncodeOptions = SBCEncodeOptions
     DecodeOptions = SBCDecodeOptions
 
@@ -90,17 +90,13 @@ class SBCCodec(CodecProtocol):
         cmd = [str(self._encoder_path()), str(input_path), str(output_path)]
 
         if opts.msbc:
-            # mSBC HFP mode: 16 kHz, 1 channel, fixed parameters
+            # mSBC HFP mode: same binary, but with fixed HFP parameters
+            # The WAV file should be 16kHz mono — the encoder handles format from header
             cmd.extend(["-B", "15"])  # 15 blocks
             cmd.extend(["-s", "8"])  # 8 subbands
-            cmd.extend(["-b", str(bitpool)])  # bitpool → ~16 kbps
-            cmd.extend(["-m", "m"])  # mono
+            cmd.extend(["-b", str(bitpool)])
         else:
             cmd.extend(["-b", str(bitpool)])
-
-            # Set sample rate if specified and non-standard
-            if opts.sample_rate is not None:
-                cmd.extend(["-R", str(opts.sample_rate)])
 
         run_codec_command(cmd, operation="encoding", codec_name=self.name)
 

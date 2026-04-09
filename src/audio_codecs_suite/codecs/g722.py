@@ -14,13 +14,6 @@ from audio_codecs_suite.core.options import G722DecodeOptions, G722EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
 
-# Bitrate (kbps) → G.722 mode index
-_BITRATE_TO_MODE: dict[float, int] = {
-    48.0: 0,
-    56.0: 1,
-    64.0: 2,
-}
-
 
 @registry.register
 class G722Codec(SubprocessCodec):
@@ -46,9 +39,8 @@ class G722Codec(SubprocessCodec):
         raw_input: Path,
         output: Path,
     ) -> list[str]:
-        """Build G.722 encode command: g722_encoder MODE input.raw output.g722."""
-        mode = _BITRATE_TO_MODE[opts.bitrate]
-        return [str(self._encoder_path()), str(mode), str(raw_input), str(output)]
+        """Build G.722 encode command: g722_encoder encode input.raw output.g722."""
+        return [str(self._encoder_path()), "encode", str(raw_input), str(output)]
 
     @override
     def decode_args(
@@ -58,6 +50,5 @@ class G722Codec(SubprocessCodec):
         *,
         opts: G722DecodeOptions | None = None,
     ) -> list[str]:
-        """Build G.722 decode command: g722_decoder MODE input.g722 output.raw."""
-        # G.722 decoder needs mode too (determines bit rate for decoding)
-        return [str(self._decoder_path()), str(encoded), str(raw_output)]
+        """Build G.722 decode command: g722_decoder decode input.g722 output.raw."""
+        return [str(self._decoder_path()), "decode", str(encoded), str(raw_output)]

@@ -235,8 +235,10 @@ class Codec2EncodeOptions(BitrateOptions):
 
 
 @dataclass(frozen=True)
-class Codec2DecodeOptions:
-    """Codec 2 decode options — no configurable parameters."""
+class Codec2DecodeOptions(BitrateOptions):
+    """Codec 2 decode options — mode (bitrate) must match encoded stream."""
+
+    bitrate: float = 1.3  # default to 1300 bps mode
 
 
 @dataclass(frozen=True)

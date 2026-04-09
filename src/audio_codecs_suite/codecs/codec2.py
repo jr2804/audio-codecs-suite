@@ -21,19 +21,20 @@ class Codec2Codec(SubprocessCodec):
 
     Codec 2 supports multiple modes at various bitrates. The exact modes
     depend on the built version. The most commonly used mode is 1300 bit/s.
+    Bitrates are specified in kbps internally but converted to bps (integer)
+    for the CLI (e.g. 1.3 kbps → 1300).
     """
 
     name: ClassVar[str] = "codec2"
     encoder_bin: ClassVar[str] = "c2enc"
     decoder_bin: ClassVar[str] = "c2dec"
-    # Note: supported bitrates depend on the compiled Codec 2 build.
-    # The most commonly used modes are listed here.
     default_bitrate: ClassVar[float] = 1.3
     supported_bitrates: ClassVar[tuple[float, ...]] = (
-        0.7,  # 700 bit/s
+        0.7,  # 700 bit/s (700C mode)
         1.2,  # 1200 bit/s
         1.3,  # 1300 bit/s (most used mode)
-        2.0,  # 2000 bit/s
+        1.4,  # 1400 bit/s
+        1.6,  # 1600 bit/s
         2.4,  # 2400 bit/s
         3.2,  # 3200 bit/s
     )
@@ -47,9 +48,13 @@ class Codec2Codec(SubprocessCodec):
         raw_input: Path,
         output: Path,
     ) -> list[str]:
+        # Convert kbps → bps integer (e.g. 1.3 → 1300)
+        mode_bps = int(opts.bitrate * 1000)
+        # Special case: 700 bps mode is "700C" not "700"
+        mode_str = "700C" if mode_bps == 700 else str(mode_bps)
         return [
             str(self._encoder_path()),
-            str(opts.bitrate),  # mode as bitrate float
+            mode_str,
             str(raw_input),
             str(output),
         ]
@@ -61,4 +66,10 @@ class Codec2Codec(SubprocessCodec):
         *,
         opts: Codec2DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), str(encoded), str(raw_output)]
+        # Codec2 decoder needs the mode to match the encoded stream
+        if opts is not None and opts.bitrate is not None:
+            mode_bps = int(opts.bitrate * 1000)
+            mode_str = "700C" if mode_bps == 700 else str(mode_bps)
+        else:
+            mode_str = "1300"  # default mode
+        return [str(self._decoder_path()), mode_str, str(encoded), str(raw_output)]
