@@ -25,6 +25,28 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from audio_codecs_suite.codecs.amr import AMRCodec
+from audio_codecs_suite.codecs.amr_wb import AMRWBCodec
+from audio_codecs_suite.codecs.codec2 import Codec2Codec
+from audio_codecs_suite.codecs.evs import EVSCodec
+from audio_codecs_suite.codecs.g722 import G722Codec
+from audio_codecs_suite.codecs.g723 import G723Codec
+from audio_codecs_suite.codecs.g726 import G726Codec
+from audio_codecs_suite.codecs.g729 import G729Codec
+from audio_codecs_suite.codecs.g729_1 import G729_1Codec
+from audio_codecs_suite.codecs.lc3 import LC3Codec
+from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
+from audio_codecs_suite.codecs.opus import OpusCodec
+from audio_codecs_suite.codecs.sbc import SBCCodec
+from audio_codecs_suite.core.options import (
+    AMREncodeOptions,
+    AMRWBEncodeOptions,
+    EVSEncodeOptions,
+    G726EncodeOptions,
+    LC3EncodeOptions,
+    LC3PlusEncodeOptions,
+    SBCEncodeOptions,
+)
 from audio_codecs_suite.io.audio import read_audio_info
 
 # ── Constants ─────────────────────────────────────────────────────────────
@@ -104,25 +126,21 @@ def _roundtrip_at_bitrate(
 def _get_codec(name: str) -> type:
     """Import and return a codec class by name."""
     import_map = {
-        "amr": ("audio_codecs_suite.codecs.amr", "AMRCodec"),
-        "amr_wb": ("audio_codecs_suite.codecs.amr_wb", "AMRWBCodec"),
-        "codec2": ("audio_codecs_suite.codecs.codec2", "Codec2Codec"),
-        "evs": ("audio_codecs_suite.codecs.evs", "EVSCodec"),
-        "g722": ("audio_codecs_suite.codecs.g722", "G722Codec"),
-        "g723": ("audio_codecs_suite.codecs.g723", "G723Codec"),
-        "g726": ("audio_codecs_suite.codecs.g726", "G726Codec"),
-        "g729": ("audio_codecs_suite.codecs.g729", "G729Codec"),
-        "g7291": ("audio_codecs_suite.codecs.g729_1", "G729_1Codec"),
-        "lc3": ("audio_codecs_suite.codecs.lc3", "LC3Codec"),
-        "lc3plus": ("audio_codecs_suite.codecs.lc3plus", "LC3PlusCodec"),
-        "opus": ("audio_codecs_suite.codecs.opus", "OpusCodec"),
-        "sbc": ("audio_codecs_suite.codecs.sbc", "SBCCodec"),
+        "amr": AMRCodec,
+        "amr_wb": AMRWBCodec,
+        "codec2": Codec2Codec,
+        "evs": EVSCodec,
+        "g722": G722Codec,
+        "g723": G723Codec,
+        "g726": G726Codec,
+        "g729": G729Codec,
+        "g7291": G729_1Codec,
+        "lc3": LC3Codec,
+        "lc3plus": LC3PlusCodec,
+        "opus": OpusCodec,
+        "sbc": SBCCodec,
     }
-    module_path, cls_name = import_map[name]
-    import importlib
-
-    module = importlib.import_module(module_path)
-    return getattr(module, cls_name)
+    return import_map[name]
 
 
 # ── Default bitrate roundtrip — all codecs ────────────────────────────────
@@ -199,7 +217,7 @@ def test_all_bitrates_roundtrip(tmp_path: Path, codec_name: str) -> None:
         assert encoded.is_file(), f"{codec_name} encode failed at {bitrate} kbps"
 
         # Pass bitrate to decode for codecs that need mode info (e.g. Codec2)
-        decode_opts = codec.DecodeOptions(bitrate=bitrate) if hasattr(codec.DecodeOptions, 'bitrate') else None
+        decode_opts = codec.DecodeOptions(bitrate=bitrate) if hasattr(codec.DecodeOptions, "bitrate") else None
         decoded = codec.decode(encoded, bitrate_dir / "decoded.wav", opts=decode_opts)
         _assert_valid_roundtrip(input_path, decoded)
 
@@ -242,8 +260,6 @@ def test_multi_sample_rate_roundtrip(tmp_path: Path, codec_name: str) -> None:
 @pytest.mark.parametrize("channels", [1, 2])
 def test_opus_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
     """Opus multi-channel: roundtrip with 1 and 2 channels."""
-    from audio_codecs_suite.codecs.opus import OpusCodec
-
     codec = OpusCodec()
     if not codec.is_installed:
         pytest.skip("opus not installed")
@@ -259,8 +275,6 @@ def test_opus_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
 @pytest.mark.parametrize("channels", [1, 2])
 def test_sbc_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
     """SBC multi-channel: roundtrip with 1 and 2 channels."""
-    from audio_codecs_suite.codecs.sbc import SBCCodec
-
     codec = SBCCodec()
     if not codec.is_installed:
         pytest.skip("sbc not installed")
@@ -278,9 +292,6 @@ def test_sbc_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
 
 def test_evs_dtx_roundtrip(tmp_path: Path) -> None:
     """EVS with DTX enabled: roundtrip should still produce valid output."""
-    from audio_codecs_suite.codecs.evs import EVSCodec
-    from audio_codecs_suite.core.options import EVSEncodeOptions
-
     codec = EVSCodec()
     if not codec.is_installed:
         pytest.skip("evs not installed")
@@ -296,9 +307,6 @@ def test_evs_dtx_roundtrip(tmp_path: Path) -> None:
 @pytest.mark.xfail(reason="mSBC encode works but dsbc decoder cannot parse mSBC format")
 def test_sbc_msbc_roundtrip(tmp_path: Path) -> None:
     """SBC in mSBC mode (Bluetooth HFP speech): roundtrip."""
-    from audio_codecs_suite.codecs.sbc import SBCCodec
-    from audio_codecs_suite.core.options import SBCEncodeOptions
-
     codec = SBCCodec()
     if not codec.is_installed:
         pytest.skip("sbc not installed")
@@ -317,9 +325,6 @@ def test_sbc_msbc_roundtrip(tmp_path: Path) -> None:
 @pytest.mark.parametrize("frame_ms", [2.5, 5.0, 7.5, 10.0])
 def test_lc3plus_frame_durations(tmp_path: Path, frame_ms: float) -> None:
     """LC3plus: roundtrip at each supported frame duration."""
-    from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
-    from audio_codecs_suite.core.options import LC3PlusEncodeOptions
-
     codec = LC3PlusCodec()
     if not codec.is_installed:
         pytest.skip("lc3plus not installed")
@@ -335,9 +340,6 @@ def test_lc3plus_frame_durations(tmp_path: Path, frame_ms: float) -> None:
 @pytest.mark.parametrize("frame_ms", [1.25])
 def test_lc3plus_short_frame_durations(tmp_path: Path, frame_ms: float) -> None:
     """LC3plus: roundtrip at 1.25ms frame (high bitrate only)."""
-    from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
-    from audio_codecs_suite.core.options import LC3PlusEncodeOptions
-
     codec = LC3PlusCodec()
     if not codec.is_installed:
         pytest.skip("lc3plus not installed")
@@ -369,9 +371,6 @@ def test_lc3plus_bitrate_sample_rate_combos(
     sr: int,
 ) -> None:
     """LC3plus: roundtrip at representative bitrate × sample-rate combos."""
-    from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
-    from audio_codecs_suite.core.options import LC3PlusEncodeOptions
-
     codec = LC3PlusCodec()
     if not codec.is_installed:
         pytest.skip("lc3plus not installed")
@@ -403,9 +402,6 @@ def test_lc3_bitrate_sample_rate_combos(
     sr: int,
 ) -> None:
     """LC3: roundtrip at representative bitrate × sample-rate combos."""
-    from audio_codecs_suite.codecs.lc3 import LC3Codec
-    from audio_codecs_suite.core.options import LC3EncodeOptions
-
     codec = LC3Codec()
     if not codec.is_installed:
         pytest.skip("lc3 not installed")
@@ -431,9 +427,6 @@ def test_lc3_bitrate_sample_rate_combos(
 )
 def test_evs_bandwidth_modes(tmp_path: Path, bandwidth: str, bitrate: float) -> None:
     """EVS: roundtrip with each audio bandwidth mode at a compatible bitrate."""
-    from audio_codecs_suite.codecs.evs import EVSCodec
-    from audio_codecs_suite.core.options import EVSEncodeOptions
-
     codec = EVSCodec()
     if not codec.is_installed:
         pytest.skip("evs not installed")
@@ -455,9 +448,6 @@ def test_evs_bandwidth_modes(tmp_path: Path, bandwidth: str, bitrate: float) -> 
 )
 def test_amr_all_modes(tmp_path: Path, bitrate: float) -> None:
     """AMR: roundtrip at every AMR mode."""
-    from audio_codecs_suite.codecs.amr import AMRCodec
-    from audio_codecs_suite.core.options import AMREncodeOptions
-
     codec = AMRCodec()
     if not codec.is_installed:
         pytest.skip("amr not installed")
@@ -476,9 +466,6 @@ def test_amr_all_modes(tmp_path: Path, bitrate: float) -> None:
 )
 def test_amr_wb_all_modes(tmp_path: Path, bitrate: float) -> None:
     """AMR-WB: roundtrip at every AMR-WB mode."""
-    from audio_codecs_suite.codecs.amr_wb import AMRWBCodec
-    from audio_codecs_suite.core.options import AMRWBEncodeOptions
-
     codec = AMRWBCodec()
     if not codec.is_installed:
         pytest.skip("amr-wb not installed")
@@ -497,9 +484,6 @@ def test_amr_wb_all_modes(tmp_path: Path, bitrate: float) -> None:
 @pytest.mark.parametrize("bitrate", [16.0, 24.0, 32.0, 40.0])
 def test_g726_all_rates(tmp_path: Path, bitrate: float) -> None:
     """G.726: roundtrip at each ADPCM rate."""
-    from audio_codecs_suite.codecs.g726 import G726Codec
-    from audio_codecs_suite.core.options import G726EncodeOptions
-
     codec = G726Codec()
     if not codec.is_installed:
         pytest.skip("g726 not installed")

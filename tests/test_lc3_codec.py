@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import wave
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -25,8 +26,6 @@ def lc3(tmp_path: Path) -> LC3Codec:
 
 @pytest.fixture
 def wav_file(tmp_path: Path) -> Path:
-    import wave
-
     wav = tmp_path / "test.wav"
     with wave.open(str(wav), "w") as wf:
         wf.setnchannels(1)
@@ -62,12 +61,14 @@ class TestLC3Encode:
     @patch("audio_codecs_suite.codecs.lc3.subprocess.run")
     def test_encode_auto_output(self, mock_run: MagicMock, lc3: LC3Codec, wav_file: Path) -> None:
         mock_run.return_value = MagicMock(returncode=0)
+
         # The auto output path is created by encode() — write to it in a side effect
         def _write_output(*args, **kwargs) -> MagicMock:
             cmd = args[0]
             Path(cmd[2]).parent.mkdir(parents=True, exist_ok=True)
             Path(cmd[2]).write_bytes(b"\x00" * 100)
             return MagicMock(returncode=0)
+
         mock_run.side_effect = _write_output
         result = lc3.encode(wav_file, LC3EncodeOptions(bitrate=32.0))
         assert result.suffix == ".lc3"

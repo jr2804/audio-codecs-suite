@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,9 +22,6 @@ class TestAMRProviderDownload:
 
     def test_download_success(self, tmp_path: Path) -> None:
         """Test download with mocked download_file and valid zip."""
-        import io
-        import zipfile
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = AMRProvider(config=config)
 
@@ -51,9 +50,6 @@ class TestAMRProviderDownload:
 
     def test_download_missing_inner_zip(self, tmp_path: Path) -> None:
         """Test download when the inner ANSI-C zip is missing."""
-        import io
-        import zipfile
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = AMRProvider(config=config)
 
@@ -124,9 +120,6 @@ class TestAMRWBProviderDownload:
 
     def test_download_success(self, tmp_path: Path) -> None:
         """Test download with mocked download_file and valid zip."""
-        import io
-        import zipfile
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = AMRWBProvider(config=config)
 
@@ -154,9 +147,6 @@ class TestAMRWBProviderDownload:
 
     def test_download_missing_inner_zip(self, tmp_path: Path) -> None:
         """Test download when the inner ANSI-C zip is missing."""
-        import io
-        import zipfile
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = AMRWBProvider(config=config)
 
@@ -223,9 +213,6 @@ class TestEVSProviderDownload:
 
     def test_download_success(self, tmp_path: Path) -> None:
         """Test download with mocked download_file and valid zip."""
-        import io
-        import zipfile
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = EVSProvider(config=config)
 
@@ -255,9 +242,6 @@ class TestEVSProviderDownload:
 
     def test_download_missing_inner_zip(self, tmp_path: Path) -> None:
         """Test download when the inner ANSI-C zip is missing."""
-        import io
-        import zipfile
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = EVSProvider(config=config)
 

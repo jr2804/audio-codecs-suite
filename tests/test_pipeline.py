@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -41,8 +42,6 @@ class TestPipeline:
     def test_passthrough_batch(self, wav_16k: Path, wav_8k: Path, tmp_path: Path) -> None:
         input_dir = tmp_path / "inputs"
         input_dir.mkdir()
-        import shutil
-
         shutil.copy(wav_16k, input_dir / "file1.wav")
         shutil.copy(wav_8k, input_dir / "file2.wav")
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import wave
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -10,7 +11,7 @@ import pytest
 from audio_codecs_suite.codecs.sbc import SBCCodec, _bitrate_to_bitpool
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.options import SBCEncodeOptions
-from audio_codecs_suite.exceptions import AudioFormatError, CodecNotInstalledError
+from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
 
 
 @pytest.fixture
@@ -28,8 +29,6 @@ def sbc(tmp_path: Path) -> SBCCodec:
 @pytest.fixture
 def wav_file(tmp_path: Path) -> Path:
     """Minimal WAV file."""
-    import wave
-
     wav = tmp_path / "test.wav"
     with wave.open(str(wav), "w") as wf:
         wf.setnchannels(1)
@@ -115,7 +114,6 @@ class TestSBCEncode:
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
     def test_encode_no_output_raises(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_path: Path) -> None:
         mock_run.return_value = None  # subprocess runs but no output created
-        from audio_codecs_suite.exceptions import CodecError
 
         with pytest.raises(CodecError, match="no output"):
             sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0), output_path=tmp_path / "missing.sbc")
@@ -161,8 +159,6 @@ class TestSBCDecode:
         sbc_file = tmp_path / "test.sbc"
         sbc_file.write_bytes(b"\x00" * 100)
         mock_run.return_value = None
-
-        from audio_codecs_suite.exceptions import CodecError
 
         with pytest.raises(CodecError, match="no output"):
             sbc.decode(sbc_file, output_path=tmp_path / "missing.wav")

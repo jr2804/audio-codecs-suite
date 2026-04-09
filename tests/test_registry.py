@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from audio_codecs_suite.codecs.passthrough import PassthroughCodec
 from audio_codecs_suite.core.registry import CodecRegistry, registry
 from audio_codecs_suite.exceptions import CodecError
 
@@ -20,8 +21,6 @@ class TestCodecRegistry:
             registry.get("nonexistent-codec")
 
     def test_register_duplicate(self) -> None:
-        from audio_codecs_suite.codecs.passthrough import PassthroughCodec
-
         fresh = CodecRegistry()
         fresh.register(PassthroughCodec)
         with pytest.raises(CodecError, match="already registered"):

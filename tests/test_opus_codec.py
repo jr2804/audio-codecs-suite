@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import wave
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -25,8 +26,6 @@ def opus(tmp_path: Path) -> OpusCodec:
 
 @pytest.fixture
 def wav_file(tmp_path: Path) -> Path:
-    import wave
-
     wav = tmp_path / "test.wav"
     with wave.open(str(wav), "w") as wf:
         wf.setnchannels(1)

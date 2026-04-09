@@ -56,14 +56,6 @@ class LC3Codec(CodecProtocol):
         # LC3 binaries need liblc3.so from the build tree
         self._lib_dir = codec_dir / "src" / "bin"
 
-    def _subprocess_env(self) -> dict[str, str] | None:
-        """Return env with LD_LIBRARY_PATH set if the shared lib exists."""
-        if self._lib_dir.is_dir():
-            existing = os.environ.get("LD_LIBRARY_PATH", "")
-            ld_path = f"{self._lib_dir}:{existing}" if existing else str(self._lib_dir)
-            return {**os.environ, "LD_LIBRARY_PATH": ld_path}
-        return None
-
     @override
     def encode(
         self,
@@ -96,7 +88,12 @@ class LC3Codec(CodecProtocol):
         env = self._subprocess_env()
         try:
             result = subprocess.run(  # noqa: S603
-                cmd, capture_output=True, text=True, timeout=300, check=False, env=env,
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=False,
+                env=env,
             )
         except subprocess.TimeoutExpired:
             msg = f"{self.name} encoding timed out"
@@ -142,7 +139,12 @@ class LC3Codec(CodecProtocol):
         env = self._subprocess_env()
         try:
             result = subprocess.run(  # noqa: S603
-                cmd, capture_output=True, text=True, timeout=300, check=False, env=env,
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=False,
+                env=env,
             )
         except subprocess.TimeoutExpired:
             msg = f"{self.name} decoding timed out"
@@ -157,6 +159,14 @@ class LC3Codec(CodecProtocol):
             raise CodecError(msg)
 
         return output_path
+
+    def _subprocess_env(self) -> dict[str, str] | None:
+        """Return env with LD_LIBRARY_PATH set if the shared lib exists."""
+        if self._lib_dir.is_dir():
+            existing = os.environ.get("LD_LIBRARY_PATH", "")
+            ld_path = f"{self._lib_dir}:{existing}" if existing else str(self._lib_dir)
+            return {**os.environ, "LD_LIBRARY_PATH": ld_path}
+        return None
 
     @override
     def _encoder_path(self) -> Path:

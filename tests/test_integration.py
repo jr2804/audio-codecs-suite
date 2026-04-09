@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import soundfile as sf
 
 from audio_codecs_suite.codecs.amr import AMRCodec
 from audio_codecs_suite.config import CodecConfig
@@ -93,8 +94,6 @@ class TestAMRNBIntegration:
         encoded_high = codec.encode(wav_8k_1s, AMREncodeOptions(bitrate=12.2), tmp_path / "high.amr")
         decoded_low = codec.decode(encoded_low, tmp_path / "decoded_low.wav")
         decoded_high = codec.decode(encoded_high, tmp_path / "decoded_high.wav")
-
-        import soundfile as sf
 
         samples_low, _ = sf.read(str(decoded_low))
         samples_high, _ = sf.read(str(decoded_high))

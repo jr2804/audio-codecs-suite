@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from audio_codecs_suite.config import CodecConfig
 
 
@@ -31,8 +33,6 @@ class TestCodecConfig:
     def test_frozen(self) -> None:
         config = CodecConfig()
         # Should not be able to set attributes
-        import pytest
-
         with pytest.raises(AttributeError):
             config.cache_dir = Path("/other")  # type: ignore[misc]
 

@@ -17,7 +17,21 @@ from audio_codecs_suite.setup.manager import (
     get_provider,
     list_provider_names,
 )
-from audio_codecs_suite.setup.providers import AMRProvider, AMRWBProvider, EVSProvider, G722Provider, LC3PlusProvider
+from audio_codecs_suite.setup.providers import (
+    AMRProvider,
+    AMRWBProvider,
+    Codec2Provider,
+    EVSProvider,
+    G722Provider,
+    G723Provider,
+    G726Provider,
+    G729_1Provider,
+    G729Provider,
+    LC3PlusProvider,
+    LC3Provider,
+    OpusProvider,
+    SBCProvider,
+)
 
 # Platform dir name for this system
 _PLAT_DIR = "linux-x86_64"
@@ -230,17 +244,6 @@ class TestSetupManager:
 
     def test_setup_all_graceful_failure(self, tmp_path: Path) -> None:
         """setup_all should not raise on individual failures."""
-        from audio_codecs_suite.setup.providers import (
-            Codec2Provider,
-            G723Provider,
-            G726Provider,
-            G729_1Provider,
-            G729Provider,
-            LC3Provider,
-            OpusProvider,
-            SBCProvider,
-        )
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         manager = SetupManager(config=config)
 
@@ -277,22 +280,6 @@ class TestSetupManager:
 
     def test_setup_all_partial_success(self, tmp_path: Path) -> None:
         """setup_all should succeed for some and fail for others."""
-        import contextlib
-
-        from audio_codecs_suite.setup.providers import (
-            Codec2Provider,
-            EVSProvider,
-            G722Provider,
-            G723Provider,
-            G726Provider,
-            G729_1Provider,
-            G729Provider,
-            LC3PlusProvider,
-            LC3Provider,
-            OpusProvider,
-            SBCProvider,
-        )
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         manager = SetupManager(config=config)
 
