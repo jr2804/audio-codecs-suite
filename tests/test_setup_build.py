@@ -23,7 +23,6 @@ class TestAMRProviderDownload:
         import io
         import zipfile
 
-
         config = CodecConfig(cache_dir=tmp_path / "cache")
         provider = AMRProvider(config=config)
 

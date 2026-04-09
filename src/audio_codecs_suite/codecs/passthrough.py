@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol, DecodeOptions, EncodeOptions
+from audio_codecs_suite.core.codec import CodecProtocol
 from audio_codecs_suite.core.options import BitrateOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import AudioFormatError

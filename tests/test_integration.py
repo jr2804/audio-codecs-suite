@@ -20,12 +20,6 @@ from audio_codecs_suite.io.audio import generate_test_wav, read_audio_info
 
 
 @pytest.fixture
-def amr_nb_installed() -> bool:
-    """Check if AMR reference codec is built."""
-    return AMRCodec().is_installed
-
-
-@pytest.fixture
 def wav_8k_1s(tmp_path: Path) -> Path:
     """Generate a 1-second 8 kHz test WAV."""
     path = tmp_path / "test_8k_1s.wav"

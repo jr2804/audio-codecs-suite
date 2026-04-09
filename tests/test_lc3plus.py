@@ -121,6 +121,26 @@ class TestLC3PlusPaths:
 class TestLC3PlusEncodeErrors:
     """Tests for LC3plus encode error paths."""
 
+    def test_encode_passes_frame_duration(self, wav_16k: Path, tmp_path: Path) -> None:
+        """Encode command should include -frame_ms flag."""
+        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+        codec = LC3PlusCodec(config=config)
+
+        bin_dir = tmp_path / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir.mkdir(parents=True)
+        script = bin_dir / "LC3plus"
+        script.write_text('#!/bin/sh\necho "ARGS: $@" > ' + str(tmp_path / "args.txt") + "\nexit 0")
+        script.chmod(0o755)
+
+        opts = LC3PlusEncodeOptions(bitrate=64.0, frame_duration_ms=5.0)
+        # Will fail because no output produced, but we can check the args
+        with pytest.raises(CodecError, match="produced no output"):
+            codec.encode(wav_16k, opts, tmp_path / "out.lc3")
+
+        args = (tmp_path / "args.txt").read_text()
+        assert "-frame_ms" in args
+        assert "5.0" in args
+
     def test_encode_subprocess_failure(self, wav_16k: Path, tmp_path: Path) -> None:
         config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
         codec = LC3PlusCodec(config=config)

@@ -32,19 +32,19 @@ class G726Codec(SubprocessCodec):
     """
 
     name: ClassVar[str] = "g726"
-    encoder_bin: ClassVar[str] = "g726test"
-    decoder_bin: ClassVar[str] = "g726test"
+    encoder_bin: ClassVar[str] = "g726demo"
+    decoder_bin: ClassVar[str] = "g726demo"
     default_extension: ClassVar[str] = ".g726"
     supported_bitrates: ClassVar[tuple[float, ...]] = (16.0, 24.0, 32.0, 40.0)
     supported_sample_rates: ClassVar[tuple[int, ...]] = (16000,)
     EncodeOptions = G726EncodeOptions
     DecodeOptions = G726DecodeOptions
 
-    def _build_encode_cmd(
+    def encode_args(
         self,
-        input_pcm: Path,
-        output: Path,
         opts: G726EncodeOptions,
+        raw_input: Path,
+        output: Path,
     ) -> list[str]:
         mode = _BITRATE_TO_MODE.get(opts.bitrate)
         if mode is None:
@@ -54,14 +54,15 @@ class G726Codec(SubprocessCodec):
             str(self._encoder_path()),
             "-mode",
             str(mode),
-            str(input_pcm),
+            str(raw_input),
             str(output),
         ]
 
-    def _build_decode_cmd(
+    def decode_args(
         self,
-        input_stream: Path,
-        output: Path,
-        opts: G726DecodeOptions,
+        encoded: Path,
+        raw_output: Path,
+        *,
+        opts: G726DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), str(input_stream), str(output)]
+        return [str(self._decoder_path()), str(encoded), str(raw_output)]

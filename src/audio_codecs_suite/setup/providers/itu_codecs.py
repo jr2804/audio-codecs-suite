@@ -278,9 +278,20 @@ class G723Provider(SetupProvider):
         _rename_to_lowercase(source_dir)
 
         c_files = [
-            "lbccodec.c", "coder.c", "decod.c", "lpc.c", "exc_lbc.c",
-            "lsp.c", "tab_lbc.c", "util_lbc.c", "basop.c", "vad.c",
-            "cod_cng.c", "dec_cng.c", "util_cng.c", "tame.c",
+            "lbccodec.c",
+            "coder.c",
+            "decod.c",
+            "lpc.c",
+            "exc_lbc.c",
+            "lsp.c",
+            "tab_lbc.c",
+            "util_lbc.c",
+            "basop.c",
+            "vad.c",
+            "cod_cng.c",
+            "dec_cng.c",
+            "util_cng.c",
+            "tame.c",
         ]
         _compile_and_link(source_dir, compiler, c_files, "lbccodec", self.codec_name)
 
@@ -328,10 +339,7 @@ class G729Provider(SetupProvider):
     ENCODER_NAME = "coder"
     DECODER_NAME = "decoder"
 
-    SOURCE_URL = (
-        "https://www.itu.int/rec/dologin_pub.asp?lang=e"
-        "&id=T-REC-G.729-201206-I!!SOFT-ZST-E&type=items"
-    )
+    SOURCE_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.729-201206-I!!SOFT-ZST-E&type=items"
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     @property
@@ -424,10 +432,7 @@ class G729_1Provider(SetupProvider):
     ENCODER_NAME = "encoder"
     DECODER_NAME = "decoder"
 
-    SOURCE_URL = (
-        "https://www.itu.int/rec/dologin_pub.asp?lang=e"
-        "&id=T-REC-G.729.1-200605-I!!SOFT-ZST-E&type=items"
-    )
+    SOURCE_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.729.1-200605-I!!SOFT-ZST-E&type=items"
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     @property
@@ -492,10 +497,4 @@ class G729_1Provider(SetupProvider):
 
     @override
     def license_text(self) -> str:
-        return (
-            "ITU-T G.729.1 Embedded Variable-Rate Codec\n"
-            "Source: ITU-T reference ANSI-C code\n"
-            "\n"
-            "Commercial use may require licensing from patent holders.\n"
-        )
-
+        return "ITU-T G.729.1 Embedded Variable-Rate Codec\nSource: ITU-T reference ANSI-C code\n\nCommercial use may require licensing from patent holders.\n"

@@ -35,20 +35,3 @@ def wav_16k(data_dir: Path) -> Path:
     if not path.exists():
         generate_test_wav(path, frequency=440.0, duration=0.5, sample_rate=16000)
     return path
-
-
-@pytest.fixture(scope="session")
-def wav_48k(data_dir: Path) -> Path:
-    """Create a test WAV file at 48 kHz mono."""
-    path = data_dir / "test_48k.wav"
-    if not path.exists():
-        generate_test_wav(path, frequency=1000.0, duration=1.0, sample_rate=48000)
-    return path
-
-
-@pytest.fixture
-def tmp_output_dir(tmp_path: Path) -> Path:
-    """Return a temporary output directory."""
-    out = tmp_path / "output"
-    out.mkdir()
-    return out

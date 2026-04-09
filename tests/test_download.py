@@ -23,9 +23,7 @@ class TestDownloadFile:
 
     @patch("audio_codecs_suite.setup.providers._download._download_curl")
     @patch("audio_codecs_suite.setup.providers._download._download_niquests")
-    def test_curl_fallback_on_niquests_failure(
-        self, mock_niquests: MagicMock, mock_curl: MagicMock, tmp_path: Path
-    ) -> None:
+    def test_curl_fallback_on_niquests_failure(self, mock_niquests: MagicMock, mock_curl: MagicMock, tmp_path: Path) -> None:
         mock_niquests.side_effect = BuildError("download", "niquests failed")
         download_file("https://example.com/file.zip", tmp_path / "out.zip")
         mock_curl.assert_called_once()

@@ -84,6 +84,8 @@ class LC3PlusCodec(CodecProtocol):
         cmd = [
             str(self._encoder_path()),
             "-E",
+            "-frame_ms",
+            str(opts.frame_duration_ms),
             str(input_path),
             str(output_path),
             str(bps),

@@ -30,21 +30,96 @@ audio-codecs status
 
 ### Per-codec requirements
 
-| Codec | Standard | Download method | Build tool | Source | Notes |
-|-------|----------|----------------|------------|--------|-------|
-| AMR | 3GPP TS 26.104 Rel-15 | urllib (Python stdlib) | `make` | v15.2.0 (26104-j00.zip) | |
-| AMR-WB | 3GPP TS 26.204 Rel-15 | urllib (Python stdlib) | `make` | v15.2.0 (26204-j00.zip) | |
-| Codec 2 | — (open-source) | `git clone` GitHub | `cmake` | drowe67/codec2 v1.2.0 | |
-| EVS | 3GPP TS 26.443 Rel-17 | urllib (Python stdlib) | `make` | v17.1.0 (26443-j00.zip) | |
-| G.722 | ITU-T G.722 (2012) | `git clone` GitHub | `cmake` + `make` | sippy/libg722 (git HEAD) | CLI wrapper |
-| G.723.1 | ITU-T G.723.1 (05/2006) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
-| G.726 | ITU-T G.726 (12/1990) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
-| G.729 | ITU-T G.729 Annex A (11/2000) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
-| G.729.1 | ITU-T G.729.1 (05/2006) | `git clone` GitHub (STL) | `cmake` | ITU-T STL 2024 (G.191 05/2024) | openitu/STL |
-| LC3 | Bluetooth SIG LC3 (2020) | `git clone` GitHub | `make` | google/liblc3 v1.1.0 | |
-| LC3plus | ETSI TS 103 634 v1.5.1 | `git clone` GitHub | `make` | arkq/LC3plus (git HEAD) | |
-| Opus | IETF RFC 6716 (09/2012) | urllib or source | `autotools` | Xiph libopus 1.6.1 (01/2026) | Pre-built for Windows |
-| SBC/mSBC | Bluetooth SIG SBC (2004) | `git clone` GitHub | `cmake` | google/libsbc (git HEAD) | |
+| Codec | Standard | Source | Build tool | Linux | macOS | Windows | Runtime status |
+|-------|----------|--------|------------|:-----:|:-----:|:-------:|----------------|
+| AMR | 3GPP TS 26.104 Rel-15 | 3GPP HTTPS ZIP | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
+| AMR-WB | 3GPP TS 26.204 Rel-15 | 3GPP HTTPS ZIP | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
+| Codec 2 | — (open-source) | GitHub `git clone` | `cmake` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
+| EVS | 3GPP TS 26.443 Rel-17 | 3GPP HTTPS ZIP | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
+| G.722 | ITU-T G.722 | GitHub `git clone` | `make` | ⚠️ | ✅¹ | 🔧 | ⚠️ Builds, wrapper needs fixing |
+| G.723.1 | ITU-T G.723.1 | ITU-T HTTPS ZIP | `make` | ❌ | ❌ | ❌ | ❌ Source issues |
+| G.726 | ITU-T G.726 | GitHub `git clone` | `cmake` | ⚠️ | ✅¹ | 🔧 | ⚠️ Builds, wrapper needs fixing |
+| G.729 | ITU-T G.729 Annex A | ITU-T HTTPS ZIP | `make` | ❌ | ❌ | ❌ | ❌ Source issues |
+| G.729.1 | ITU-T G.729.1 | ITU-T HTTPS ZIP | `make` | ❌ | ❌ | ❌ | ❌ Source issues |
+| LC3 | Bluetooth SIG LC3 | GitHub `git clone` | `make` | ⚠️ | ✅¹ | 🔧 | ⚠️ Shared lib path issue |
+| LC3plus | ETSI TS 103 634 | GitHub `git clone` | `make` | ⚠️ | ✅¹ | 🔧 | ⚠️ Under investigation |
+| Opus | IETF RFC 6716 | HTTPS tarball / pre-built | `autotools` | 🔧 | 🔧 | 📦 | 🔧 Needs opus-tools source |
+| SBC/mSBC | Bluetooth SIG SBC | GitHub `git clone` | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs (16–48 kHz) |
+
+**Runtime status:** ✅ Fully working · ⚠️ Builds but wrapper/runtime issues · 🔧 Needs extra deps · 📦 Pre-built only · ❌ Not working
+
+¹ Not yet tested but no known blockers.
+
+### Platform-specific notes
+
+#### Linux
+
+All codecs build with `gcc` + `make`. For Codec 2 and G.726, also install `cmake`:
+
+```bash
+apt install build-essential cmake git   # Debian/Ubuntu
+```
+
+For Opus from source, also install autotools:
+```bash
+apt install autoconf automake libtool pkg-config
+```
+
+#### macOS
+
+```bash
+xcode-select --install   # provides gcc/clang + make
+brew install cmake        # for Codec 2 and G.726
+```
+
+#### Windows
+
+- **Opus**: Pre-built binaries downloaded automatically (opus-tools from Mozilla).
+- **Other codecs**: Require a GCC-compatible environment (MSYS2/MinGW or WSL). The 3GPP/ETSI Makefiles use GCC flags. Native MSVC support is not yet implemented.
+- The `makefile.gcc` files used by AMR, AMR-WB, EVS should work under MSYS2.
+
+### Pre-built binary availability
+
+Currently, **only Opus on Windows** ships pre-built binaries. All other codecs require source compilation.
+
+| Codec | Pre-built binaries available? |
+|-------|------------------------------|
+| AMR | No — compile from 3GPP source |
+| AMR-WB | No — compile from 3GPP source |
+| Codec 2 | No — compile from GitHub source |
+| EVS | No — compile from 3GPP source |
+| G.722 | No — compile from GitHub source |
+| G.723.1 | N/A — not working |
+| G.726 | No — compile from ITU-T STL source via cmake |
+| G.729 | N/A — not working |
+| G.729.1 | N/A — not working |
+| LC3 | No — compile from GitHub (google/liblc3) |
+| LC3plus | No — compile from GitHub (arkq/LC3plus) |
+| Opus | **Windows only** — pre-built opus-tools from Mozilla; Linux/macOS need source build |
+| SBC/mSBC | No — compile from GitHub (google/libsbc) |
+
+> **Note:** The `PREBUILT_URLS` field exists in all providers but is currently only populated for Opus on Windows. Contributing pre-built binaries for additional platforms is welcome.
+
+### Which codecs to set up?
+
+For a quick start with the most reliable codecs:
+
+```bash
+# Recommended (fully working, auto-build with gcc + make)
+audio-codecs setup amr amr-wb evs sbc
+
+# Add if cmake is available
+audio-codecs setup codec2
+
+# These build but may have CLI wrapper issues (G.722, G.726, LC3, LC3plus)
+audio-codecs setup g722 g726 lc3 lc3plus
+
+# Opus needs autotools (Linux/macOS)
+audio-codecs setup opus
+
+# Skip (known issues)
+# g723, g729, g7291
+```
 
 ## Binary cache location
 

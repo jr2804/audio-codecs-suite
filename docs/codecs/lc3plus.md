@@ -20,9 +20,9 @@ The reference implementation on GitHub (arkq/LC3plus) provides the floating-poin
 | Property | Value |
 |----------|-------|
 | **Type** | MDCT-based transform codec (with LC-like core for low complexity) |
-| **Sample rates** | 8, 16, 24, 32, 44.1, 48 kHz |
-| **Frame sizes** | 7.5 ms, 10 ms |
-| **Bitrates** | 16–160 kbps (codec native) |
+| **Sample rates** | 8, 16, 24, 32, 44.1, 48, 96 kHz |
+| **Frame sizes** | 1.25 ms, 2.5 ms, 5 ms, 7.5 ms, 10 ms |
+| **Bitrates** | 16–512 kbps (codec native) |
 | **Bandwidth modes** | Narrowband, Wideband, Super-Wideband, Fullband |
 | **Complexity** | ~20–40 MOPS (varies by configuration) |
 

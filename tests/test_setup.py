@@ -316,9 +316,7 @@ class TestSetupManager:
             G729Provider,
             G729_1Provider,
         ]
-        mocks = []
-        for prov in other_providers:
-            mocks.append(patch.object(prov, "is_available", return_value=False))
+        mocks = [patch.object(prov, "is_available", return_value=False) for prov in other_providers]
 
         with contextlib.ExitStack() as stack:
             for m in mocks:

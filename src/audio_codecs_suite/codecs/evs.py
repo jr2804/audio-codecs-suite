@@ -127,12 +127,14 @@ class EVSCodec(SubprocessCodec):
             cmd.append("-VOIP")
 
         # Positional args: R Fs input_file bitstream_file
-        cmd.extend([
-            str(bps),
-            str(khz),
-            str(raw_input),
-            str(output),
-        ])
+        cmd.extend(
+            [
+                str(bps),
+                str(khz),
+                str(raw_input),
+                str(output),
+            ]
+        )
 
         return cmd
 
@@ -158,10 +160,12 @@ class EVSCodec(SubprocessCodec):
             cmd.append("-no_delay_cmp")
 
         # Positional args: Fs bitstream_file output_file
-        cmd.extend([
-            str(khz),
-            str(encoded),
-            str(raw_output),
-        ])
+        cmd.extend(
+            [
+                str(khz),
+                str(encoded),
+                str(raw_output),
+            ]
+        )
 
         return cmd

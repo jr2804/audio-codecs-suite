@@ -41,23 +41,24 @@ class Codec2Codec(SubprocessCodec):
     EncodeOptions = Codec2EncodeOptions
     DecodeOptions = Codec2DecodeOptions
 
-    def _build_encode_cmd(
+    def encode_args(
         self,
-        input_pcm: Path,
-        output: Path,
         opts: Codec2EncodeOptions,
+        raw_input: Path,
+        output: Path,
     ) -> list[str]:
         return [
             str(self._encoder_path()),
             str(opts.bitrate),  # mode as bitrate float
-            str(input_pcm),
+            str(raw_input),
             str(output),
         ]
 
-    def _build_decode_cmd(
+    def decode_args(
         self,
-        input_stream: Path,
-        output: Path,
-        opts: Codec2DecodeOptions,
+        encoded: Path,
+        raw_output: Path,
+        *,
+        opts: Codec2DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), str(input_stream), str(output)]
+        return [str(self._decoder_path()), str(encoded), str(raw_output)]

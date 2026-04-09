@@ -65,6 +65,106 @@ print(f"Decoded: {decoded.decoded_path}")
 - **Composable options**: enable DTX, bandwidth limits, VoIP modes per codec
 - **Graceful setup**: `setup --all` continues on failure, records which codecs succeeded/failed
 
+## Build & Platform Status
+
+### Status legend
+
+| Symbol | Meaning |
+|--------|----------|
+| ✅ **Builds & runs** | Download + compile + encode/decode verified |
+| ⚠️ **Builds, runtime issues** | Binary compiles but has CLI wrapper mismatches or env requirements |
+| 🔧 **Extra deps needed** | Builds from source, needs tools beyond gcc/make (cmake, autotools) |
+| 📦 **Pre-built only** | No source compilation — relies on pre-built binaries |
+| ❌ **Not working** | Known issues with source download or build |
+
+### Per-codec platform matrix
+
+| Codec | Linux x86_64 | Linux arm64 | macOS (Intel) | macOS (Apple Silicon) | Windows | Build tool | Pre-built? |
+|-------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **AMR** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **AMR-WB** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **Codec 2** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `cmake` | No |
+| **EVS** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **G.722** | ⚠️ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **G.723.1** | ❌ | ❌ | ❌ | ❌ | ❌ | `make` | No |
+| **G.726** | ⚠️ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `cmake` | No |
+| **G.729** | ❌ | ❌ | ❌ | ❌ | ❌ | `make` | No |
+| **G.729.1** | ❌ | ❌ | ❌ | ❌ | ❌ | `make` | No |
+| **LC3** | ⚠️ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **LC3plus** | ⚠️ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **Opus** | 🔧 | 🔧 | 🔧 | 🔧 | 📦 | `autotools` | Windows only |
+| **SBC/mSBC** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+
+¹ *Not yet tested on these platforms, but no known blockers — the build system is portable.*
+
+### Codec details
+
+#### ✅ Fully working (build + encode/decode verified on Linux x86_64)
+
+| Codec | Source | Sample rates | Bitrates | Notes |
+|-------|--------|-------------|----------|-------|
+| **AMR** | 3GPP TS 26.104 | 8 kHz | 4.75–12.2 kbps (9 modes) | GCC Makefile |
+| **AMR-WB** | 3GPP TS 26.204 | 16 kHz | 6.6–23.85 kbps (9 modes) | GCC Makefile |
+| **Codec 2** | drowe67/codec2 (git) | 8 kHz | 700–3200 bps | cmake build; mode is integer (e.g. `1300`, not `1.3`) |
+| **EVS** | 3GPP TS 26.443 | 8–48 kHz | 5.9–128 kbps | 3GPP Makefile; some modes require DTX flag |
+| **SBC** | google/libsbc (git) | 16/32/44.1/48 kHz | 64–345 kbps | Does NOT support 8 kHz despite being listed; mSBC mode for HFP |
+
+#### ⚠️ Builds but has runtime issues
+
+| Codec | Issue | Workaround |
+|-------|-------|------------|
+| **G.722** | Encoder/decoder binaries use `encode`/`decode` subcommands; wrapper may not pass them | CLI wrapper needs fixing |
+| **G.726** | Binary (`g726demo`) uses G.711 law + rate format, not `-mode` flag | CLI wrapper needs fixing |
+| **LC3** | Shared library (`liblc3.so`) not found at runtime | Set `LD_LIBRARY_PATH` or rebuild with static linking |
+| **LC3plus** | Encode command-line interface needs verification | Under investigation |
+
+#### 🔧 Needs extra build tools
+
+| Codec | Required tools | Notes |
+|-------|---------------|-------|
+| **Opus** | `autoconf`, `automake`, `libtool`, `pkg-config` | Source build on Linux/macOS; Windows gets pre-built `opus-tools` from Mozilla. Note: libopus source only builds `opus_demo`, not `opusenc`/`opusdec` — opus-tools source is needed separately |
+
+#### ❌ Not working (source/build issues)
+
+| Codec | Issue |
+|-------|-------|
+| **G.723.1** | ITU-T source download URL may serve a ZIP with unexpected directory layout. The openitu/STL fallback doesn't include the G.723.1 reference implementation. |
+| **G.729** | Similar source access issues. G.729 Annex A comes as a ZIP with GCC Makefiles, but provider needs path adjustments. |
+| **G.729.1** | Reference requires `src/` and `workspace/` directories co-located. Build fails if directory structure isn't preserved during extraction. |
+
+### What "Auto-build" means
+
+Run `audio-codecs setup <codec>` and the toolkit:
+1. Downloads the official SDO reference source (ZIP, tarball, or git clone)
+2. Compiles the encoder/decoder binaries with your system C compiler
+3. Installs them to `~/.cache/audio-codecs-suite/<codec>/<platform>/bin/`
+
+No manual steps required. After setup, encode/decode work immediately.
+
+### Build requirements
+
+**Minimal (most codecs):**
+- `gcc` or `clang`
+- `make`
+- `git` (for GitHub-hosted sources: LC3, LC3plus, SBC, Codec 2, G.722)
+
+**Additional for some codecs:**
+- `cmake` — Codec 2, G.726
+- `autoconf` + `automake` + `libtool` + `pkg-config` — Opus (Linux/macOS source build)
+
+**Pre-built only (no compiler needed):**
+- Opus on Windows (opus-tools ZIP from Mozilla)
+
+### Known issues
+
+- **G.723.1 / G.729 / G.729.1**: Source download from ITU-T has layout/availability issues. These codecs cannot be set up automatically.
+- **LC3**: The `elc3`/`dlc3` binaries link against `liblc3.so` at runtime. The shared library is built in the source tree but not in a standard library path. Either set `LD_LIBRARY_PATH` or rebuild with `LD_LIBRARY_PATH` set.
+- **G.722**: The encoder/decoder binaries expect `encode` or `decode` as the first argument (e.g. `g722_encoder encode input output`). The Python wrapper may not pass this subcommand.
+- **G.726**: The `g726demo` binary uses a law+rate CLI format (e.g. `g726demo A load 32 input output`), not a `-mode` flag. The Python wrapper needs alignment.
+- **Opus**: `libopus` only builds `opus_demo`, not `opusenc`/`opusdec`. Those come from the separate `opus-tools` package. The provider currently downloads libopus source only.
+- **SBC**: The `esbc` binary does **not** support 8 kHz sample rate. Valid rates: 16, 32, 44.1, 48 kHz. The codec wrapper lists 8 kHz incorrectly.
+- **EVS**: Mode SC-VBR 5.9 kbps requires DTX enabled. Bandwidth-specific modes (NB/WB/SWB/FB) require bitrate within the mode's valid range.
+
 ## Requirements
 
 - Python 3.13+

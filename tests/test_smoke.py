@@ -48,6 +48,7 @@ def _generate_test_signal(
 ) -> Path:
     """Generate a sine-wave WAV file for testing."""
     path = tmp_path / f"input_{sample_rate}hz_{channels}ch.wav"
+    path.parent.mkdir(parents=True, exist_ok=True)
     n_samples = int(sample_rate * duration)
     t = np.linspace(0, duration, n_samples, endpoint=False)
     mono = (_SIGNAL_AMPLITUDE * np.sin(2 * np.pi * _SIGNAL_FREQ * t)).astype(np.float64)
@@ -126,7 +127,7 @@ def _get_codec(name: str) -> type:
 
 # ── Default bitrate roundtrip — all codecs ────────────────────────────────
 
-_CODEC_NAMES = [
+_CODEC_NAMES = (
     "amr",
     "amr_wb",
     "codec2",
@@ -140,7 +141,7 @@ _CODEC_NAMES = [
     "lc3plus",
     "opus",
     "sbc",
-]
+)
 
 
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
@@ -282,5 +283,198 @@ def test_sbc_msbc_roundtrip(tmp_path: Path) -> None:
     input_path = _generate_test_signal(tmp_path / "in", sr, channels=1)
     opts = SBCEncodeOptions(bitrate=128.0, msbc=True)
     encoded = codec.encode(input_path, opts, tmp_path / "encoded.sbc")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── LC3plus-specific: frame duration variants ─────────────────────────────
+
+
+@pytest.mark.parametrize("frame_ms", [2.5, 5.0, 7.5, 10.0])
+def test_lc3plus_frame_durations(tmp_path: Path, frame_ms: float) -> None:
+    """LC3plus: roundtrip at each supported frame duration."""
+    from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
+    from audio_codecs_suite.core.options import LC3PlusEncodeOptions
+
+    codec = LC3PlusCodec()
+    if not codec.is_installed:
+        pytest.skip("lc3plus not installed")
+
+    sr = 48000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = LC3PlusEncodeOptions(bitrate=64.0, frame_duration_ms=frame_ms)
+    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{frame_ms}ms.lc3")
+    decoded = codec.decode(encoded, tmp_path / f"decoded_{frame_ms}ms.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+@pytest.mark.parametrize("frame_ms", [1.25])
+def test_lc3plus_short_frame_durations(tmp_path: Path, frame_ms: float) -> None:
+    """LC3plus: roundtrip at 1.25ms frame (high bitrate only)."""
+    from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
+    from audio_codecs_suite.core.options import LC3PlusEncodeOptions
+
+    codec = LC3PlusCodec()
+    if not codec.is_installed:
+        pytest.skip("lc3plus not installed")
+
+    sr = 48000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    # 1.25ms frame requires higher bitrate
+    opts = LC3PlusEncodeOptions(bitrate=256.0, frame_duration_ms=frame_ms)
+    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{frame_ms}ms.lc3")
+    decoded = codec.decode(encoded, tmp_path / f"decoded_{frame_ms}ms.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+@pytest.mark.parametrize(
+    ("bitrate", "sr"),
+    [
+        (16.0, 8000),
+        (24.0, 8000),
+        (32.0, 16000),
+        (48.0, 16000),
+        (64.0, 48000),
+        (96.0, 48000),
+        (128.0, 48000),
+    ],
+)
+def test_lc3plus_bitrate_sample_rate_combos(
+    tmp_path: Path,
+    bitrate: float,
+    sr: int,
+) -> None:
+    """LC3plus: roundtrip at representative bitrate × sample-rate combos."""
+    from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
+    from audio_codecs_suite.core.options import LC3PlusEncodeOptions
+
+    codec = LC3PlusCodec()
+    if not codec.is_installed:
+        pytest.skip("lc3plus not installed")
+
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = LC3PlusEncodeOptions(bitrate=bitrate, sample_rate=sr)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.lc3")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded, tolerance=0.3)
+
+
+# ── LC3-specific: sample rate × bitrate combos ────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("bitrate", "sr"),
+    [
+        (16.0, 8000),
+        (32.0, 16000),
+        (64.0, 24000),
+        (96.0, 32000),
+        (128.0, 44100),
+        (160.0, 48000),
+    ],
+)
+def test_lc3_bitrate_sample_rate_combos(
+    tmp_path: Path,
+    bitrate: float,
+    sr: int,
+) -> None:
+    """LC3: roundtrip at representative bitrate × sample-rate combos."""
+    from audio_codecs_suite.codecs.lc3 import LC3Codec
+    from audio_codecs_suite.core.options import LC3EncodeOptions
+
+    codec = LC3Codec()
+    if not codec.is_installed:
+        pytest.skip("lc3 not installed")
+
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = LC3EncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.bin")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── EVS-specific: bandwidth modes ─────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bandwidth", ["NB", "WB", "SWB", "FB"])
+def test_evs_bandwidth_modes(tmp_path: Path, bandwidth: str) -> None:
+    """EVS: roundtrip with each audio bandwidth mode."""
+    from audio_codecs_suite.codecs.evs import EVSCodec
+    from audio_codecs_suite.core.options import EVSEncodeOptions
+
+    codec = EVSCodec()
+    if not codec.is_installed:
+        pytest.skip("evs not installed")
+
+    sr = 48000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = EVSEncodeOptions(bitrate=64.0, max_bandwidth=bandwidth)
+    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{bandwidth}.bin")
+    decoded = codec.decode(encoded, tmp_path / f"decoded_{bandwidth}.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── AMR/AMR-WB: all modes ────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "bitrate",
+    [4.75, 5.15, 5.90, 6.70, 7.40, 7.95, 10.2, 12.2],
+)
+def test_amr_all_modes(tmp_path: Path, bitrate: float) -> None:
+    """AMR: roundtrip at every AMR mode."""
+    from audio_codecs_suite.codecs.amr import AMRCodec
+    from audio_codecs_suite.core.options import AMREncodeOptions
+
+    codec = AMRCodec()
+    if not codec.is_installed:
+        pytest.skip("amr not installed")
+
+    sr = 8000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = AMREncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.amr")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+@pytest.mark.parametrize(
+    "bitrate",
+    [6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85],
+)
+def test_amr_wb_all_modes(tmp_path: Path, bitrate: float) -> None:
+    """AMR-WB: roundtrip at every AMR-WB mode."""
+    from audio_codecs_suite.codecs.amr_wb import AMRWBCodec
+    from audio_codecs_suite.core.options import AMRWBEncodeOptions
+
+    codec = AMRWBCodec()
+    if not codec.is_installed:
+        pytest.skip("amr-wb not installed")
+
+    sr = 16000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = AMRWBEncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.amr")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── G.726: all ADPCM rates ────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bitrate", [16.0, 24.0, 32.0, 40.0])
+def test_g726_all_rates(tmp_path: Path, bitrate: float) -> None:
+    """G.726: roundtrip at each ADPCM rate."""
+    from audio_codecs_suite.codecs.g726 import G726Codec
+    from audio_codecs_suite.core.options import G726EncodeOptions
+
+    codec = G726Codec()
+    if not codec.is_installed:
+        pytest.skip("g726 not installed")
+
+    sr = 8000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = G726EncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.bin")
     decoded = codec.decode(encoded, tmp_path / "decoded.wav")
     _assert_valid_roundtrip(input_path, decoded)
