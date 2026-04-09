@@ -7,7 +7,7 @@
 3. [Codec Reference](codecs/index.md)
 4. [Python API](api.md)
 
----
+______________________________________________________________________
 
 Quick links:
 

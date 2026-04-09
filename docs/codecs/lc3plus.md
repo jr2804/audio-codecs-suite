@@ -36,6 +36,7 @@ LC3plus was designed for:
 - **Broadcast** — used in ETSI standards for audio over IP
 
 The "plus" variant extends the original LC3 (used in Bluetooth Classic) with:
+
 - Higher sample rates (up to 48 kHz fullband)
 - Additional frame lengths
 - Higher bitrates

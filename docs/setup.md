@@ -61,6 +61,7 @@ apt install build-essential cmake git   # Debian/Ubuntu
 ```
 
 For Opus from source, also install autotools:
+
 ```bash
 apt install autoconf automake libtool pkg-config
 ```
@@ -130,6 +131,7 @@ Built binaries are stored in:
 ```
 
 For example, on Linux x86_64:
+
 ```
 ~/.cache/audio-codecs-suite/amr/linux-x86_64/bin/encoder
 ~/.cache/audio-codecs-suite/amr/linux-x86_64/bin/decoder
@@ -155,6 +157,7 @@ audio-codecs list
 ```
 
 Expected output:
+
 ```
 ┌─────────┬───────────┐
 │ Codec   │ Installed │
