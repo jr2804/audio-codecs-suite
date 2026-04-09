@@ -13,6 +13,7 @@ Run `rg --files | tree-cli --fromfile` to get a nice tree view of the project fi
 ## Developer Commands
 
 ```bash
+mise up           # Update all mise tools / dev dependencies to latest versions - run before starting work!
 mise test         # pytest with coverage (100% requirement)
 mise lint         # ruff check
 mise format       # ruff format
