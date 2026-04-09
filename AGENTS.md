@@ -70,6 +70,6 @@ Codecs auto-register via `import audio_codecs_suite.codecs` in `__init__.py`. Ea
 - When updating `AGENTS.md`, apply skill `agent-rules` to ensure the new content adheres to the defined structure and conventions for agent documentation.
 - Code quality checks should be performed on a regular basis, in particular when committing code or creating a pull request. The following commands should be used:
   - `mise lint` to check for linting issues
-  - `mise type-check` to check for type errors
-  - `mise test` to run the test suite and check for coverage
+  - `mise type-check` to check for relevant/critical type errors
+  - `mise cytoscnpy` to run the cytoscnpy analysis for code quality, anti-pattern detection, and refactoring suggestions
   - skills `stop-slop`, `code-deuplication`, and `deslopify` should be applied to detect commonly used anti-patterns and code duplication, and to refactor code to be more maintainable.

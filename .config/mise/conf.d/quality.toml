@@ -17,3 +17,11 @@ depends = [
 [tasks.clean]
 description = "Clean build artifacts"
 run = ["rm -rf build dist *.egg-info .pytest_cache .coverage htmlcov docs/_build"]
+
+[tasks.cytoscnpy]
+description = "Run cytoscnpy analysis"
+run = [
+  "cytoscnpy init",
+  "cytoscnpy . --json --include-tests --secrets --danger --quality --clones --clone-similarity 0.7 --fix --apply",
+  "cytoscnpy stats . --all --json"
+]
