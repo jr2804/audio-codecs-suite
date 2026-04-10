@@ -65,6 +65,12 @@ class OpusProvider(SetupProvider):
         if key and key in self.PREBUILT_URLS:
             return self._download_prebuilt(key)
 
+        # On Linux, try brew-installed opus-tools first
+        if system == "linux":
+            source_dir = self._try_brew_opus()
+            if source_dir is not None:
+                return source_dir
+
         # Fall back to building from source (requires autotools)
         return self._download_source()
 
@@ -115,6 +121,31 @@ class OpusProvider(SetupProvider):
             "\n"
             "See: https://opus-codec.org/license/\n"
         )
+
+    def _try_brew_opus(self) -> Path | None:
+        """Copy brew-installed opus-tools and shared libs to cache."""
+        brew_prefix = shutil.which("opusenc")
+        if brew_prefix is None:
+            return None
+
+        brew_bin = Path(brew_prefix).parent
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = brew_bin / exe_name
+            if src.is_file():
+                shutil.copy2(str(src), str(self._bin_dir / exe_name))
+
+        # Copy shared libraries
+        lib_dir = self.build_dir / "lib"
+        lib_dir.mkdir(parents=True, exist_ok=True)
+        brew_lib = brew_bin.parent / "lib"
+        for lib_pattern in ["libopusenc.so*", "libopus.so*", "libFLAC.so*", "libogg.so*"]:
+            for lib_file in brew_lib.glob(lib_pattern):
+                if lib_file.is_file() and ".so" in lib_file.name:
+                    shutil.copy2(str(lib_file), str(lib_dir / lib_file.name))
+
+        return self._bin_dir
 
     def _download_prebuilt(self, key: str) -> Path:
         """Extract pre-built opus-tools."""

@@ -7,6 +7,8 @@ opusenc reads WAV and outputs .opus files; opusdec reads .opus and outputs WAV.
 
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -14,7 +16,6 @@ from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import CodecProtocol
 from audio_codecs_suite.core.options import OpusDecodeOptions, OpusEncodeOptions
 from audio_codecs_suite.core.registry import registry
-from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
 from audio_codecs_suite.setup.platform import detect_platform
 
@@ -59,6 +60,35 @@ class OpusCodec(CodecProtocol):
         super().__init__(config)
         platform_info = detect_platform()
         self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
+        self._lib_dir = self._config.cache_dir / self.name / platform_info.dir_name / "lib"
+
+    def _subprocess_env(self) -> dict[str, str] | None:
+        """Return env with LD_LIBRARY_PATH set if shared libs exist."""
+        if self._lib_dir.is_dir():
+            existing = os.environ.get("LD_LIBRARY_PATH", "")
+            ld_path = f"{self._lib_dir}:{existing}" if existing else str(self._lib_dir)
+            return {**os.environ, "LD_LIBRARY_PATH": ld_path}
+        return None
+
+    def _run(self, cmd: list[str], operation: str) -> None:
+        """Run a subprocess with LD_LIBRARY_PATH if needed."""
+        env = self._subprocess_env()
+        try:
+            result = subprocess.run(  # noqa: S603
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=False,
+                env=env,
+            )
+        except subprocess.TimeoutExpired:
+            msg = f"{self.name} {operation} timed out"
+            raise CodecError(msg) from None
+
+        if result.returncode != 0:
+            msg = f"{self.name} {operation} failed (exit {result.returncode}): {result.stderr}"
+            raise CodecError(msg)
 
     @override
     def encode(
@@ -83,12 +113,12 @@ class OpusCodec(CodecProtocol):
         cmd = [
             str(self._encoder_path()),
             "--bitrate",
-            str(int(opts.bitrate * 1000)),
+            str(opts.bitrate),  # opusenc expects kbps
             str(input_path),
             str(output_path),
         ]
 
-        run_codec_command(cmd, operation="encoding", codec_name=self.name)
+        self._run(cmd, "encoding")
 
         if not output_path.is_file():
             msg = f"{self.name} encoding produced no output"
@@ -123,7 +153,7 @@ class OpusCodec(CodecProtocol):
             str(output_path),
         ]
 
-        run_codec_command(cmd, operation="decoding", codec_name=self.name)
+        self._run(cmd, "decoding")
 
         if not output_path.is_file():
             msg = f"{self.name} decoding produced no output"

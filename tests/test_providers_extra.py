@@ -74,7 +74,8 @@ class TestOpusProvider:
         assert "opusenc" in p.encoder_name
 
     @patch("audio_codecs_suite.setup.providers.opus.download_file")
-    def test_download(self, mock_dl: MagicMock, tmp_path: Path) -> None:
+    @patch("audio_codecs_suite.setup.providers.opus.shutil.which", return_value=None)
+    def test_download(self, mock_which: MagicMock, mock_dl: MagicMock, tmp_path: Path) -> None:
         p = _make_provider(OpusProvider, tmp_path)
         # download() uses tarfile internally — will fail without real archive
         with contextlib.suppress(Exception):

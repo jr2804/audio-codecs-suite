@@ -42,9 +42,13 @@ from audio_codecs_suite.core.options import (
     AMREncodeOptions,
     AMRWBEncodeOptions,
     EVSEncodeOptions,
+    G723EncodeOptions,
     G726EncodeOptions,
+    G729_1EncodeOptions,
+    G729EncodeOptions,
     LC3EncodeOptions,
     LC3PlusEncodeOptions,
+    OpusEncodeOptions,
     SBCEncodeOptions,
 )
 from audio_codecs_suite.io.audio import read_audio_info
@@ -492,5 +496,76 @@ def test_g726_all_rates(tmp_path: Path, bitrate: float) -> None:
     input_path = _generate_test_signal(tmp_path / "in", sr)
     opts = G726EncodeOptions(bitrate=bitrate)
     encoded = codec.encode(input_path, opts, tmp_path / "encoded.bin")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── G.723.1: both modes ──────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bitrate", [5.3, 6.3])
+def test_g723_all_modes(tmp_path: Path, bitrate: float) -> None:
+    """G.723.1: roundtrip at ACELP (5.3) and MP-MLQ (6.3) modes."""
+    codec = G723Codec()
+    if not codec.is_installed:
+        pytest.skip("g723 not installed")
+
+    sr = 8000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = G723EncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.g723")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── G.729: fixed 8kbps ───────────────────────────────────────────────────
+
+
+def test_g729_roundtrip(tmp_path: Path) -> None:
+    """G.729: roundtrip at fixed 8 kbps."""
+    codec = G729Codec()
+    if not codec.is_installed:
+        pytest.skip("g729 not installed")
+
+    sr = 8000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = G729EncodeOptions(bitrate=8.0)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.g729")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── G.729.1: variable rates ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bitrate", [8.0, 12.0, 14.0, 16.0, 20.0, 32.0])
+def test_g7291_all_rates(tmp_path: Path, bitrate: float) -> None:
+    """G.729.1: roundtrip at representative bitrates."""
+    codec = G729_1Codec()
+    if not codec.is_installed:
+        pytest.skip("g7291 not installed")
+
+    sr = 16000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = G729_1EncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.g7291")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── Opus: all bitrates ──────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bitrate", [6.0, 16.0, 32.0, 64.0, 128.0, 256.0])
+def test_opus_all_bitrates(tmp_path: Path, bitrate: float) -> None:
+    """Opus: roundtrip at representative bitrates."""
+    codec = OpusCodec()
+    if not codec.is_installed:
+        pytest.skip("opus not installed")
+
+    sr = 48000
+    input_path = _generate_test_signal(tmp_path / "in", sr, channels=1)
+    opts = OpusEncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.opus")
     decoded = codec.decode(encoded, tmp_path / "decoded.wav")
     _assert_valid_roundtrip(input_path, decoded)

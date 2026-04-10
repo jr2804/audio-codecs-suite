@@ -222,7 +222,7 @@ class G723Provider(SetupProvider):
     """
 
     codec_name = "g723"
-    required_tools = frozenset({"make", "unzip"})
+    required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.723.1 (05/2006)"
     source_version: ClassVar[str] = "ITU-T G.723.1 ANSI-C v5.2 (03/2006)"
 
@@ -420,7 +420,7 @@ class G729Provider(SetupProvider):
 class G729_1Provider(SetupProvider):
     """ITU-T G.729.1 embedded variable-rate codec.
 
-    G.729.1 operates at 8-32 kbps with 8/16 kHz sample rates.
+    G.729.1 operates at 8-32 kbps with 16 kHz sample rate (wideband).
     Source from official ITU-T reference code (ZIP download).
     """
 

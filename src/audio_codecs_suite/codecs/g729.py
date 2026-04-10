@@ -1,4 +1,4 @@
-"""ITU-T G.729 codec wrapper using openitu/STL reference implementation.
+"""ITU-T G.729 codec wrapper using ITU-T reference implementation.
 
 G.729 is a CS-ACELP codec at 8 kbps, 8 kHz sample rate (narrowband).
 The encoder reads raw 16-bit PCM and outputs G.729 bitstreams.
@@ -8,7 +8,7 @@ The decoder reads G.729 bitstreams and outputs raw 16-bit PCM.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, override
 
 from audio_codecs_suite.core.options import G729DecodeOptions, G729EncodeOptions
 from audio_codecs_suite.core.registry import registry
@@ -17,37 +17,43 @@ from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
 
 @registry.register
 class G729Codec(SubprocessCodec):
-    """G.729 codec wrapper using openitu/STL reference implementation.
+    """G.729 codec wrapper using ITU-T reference implementation.
 
     G.729 operates at 8 kbps fixed, 8 kHz sample rate (narrowband).
-    Annex A (reduced complexity) is used.
+
+    CLI: ``coder input.raw output.g729``
+    CLI: ``decoder input.g729 output.raw``
     """
 
     name: ClassVar[str] = "g729"
-    encoder_bin: ClassVar[str] = "g729test"
-    decoder_bin: ClassVar[str] = "g729test"
+    encoder_bin: ClassVar[str] = "coder"
+    decoder_bin: ClassVar[str] = "decoder"
     default_extension: ClassVar[str] = ".g729"
     supported_bitrates: ClassVar[tuple[float, ...]] = (8.0,)
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000,)
     EncodeOptions = G729EncodeOptions
     DecodeOptions = G729DecodeOptions
+    default_bitrate: ClassVar[float] = 8.0
 
-    def _build_encode_cmd(
+    @override
+    def encode_args(
         self,
-        input_pcm: Path,
-        output: Path,
         opts: G729EncodeOptions,
+        raw_input: Path,
+        output: Path,
     ) -> list[str]:
         return [
             str(self._encoder_path()),
-            str(input_pcm),
+            str(raw_input),
             str(output),
         ]
 
-    def _build_decode_cmd(
+    @override
+    def decode_args(
         self,
-        input_stream: Path,
-        output: Path,
-        opts: G729DecodeOptions,
+        encoded: Path,
+        raw_output: Path,
+        *,
+        opts: G729DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), str(input_stream), str(output)]
+        return [str(self._decoder_path()), str(encoded), str(raw_output)]
