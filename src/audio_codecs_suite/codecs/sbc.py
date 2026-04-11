@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.codec import ChannelRange, CodecProtocol, FormatMode
 from audio_codecs_suite.core.options import SBCDecodeOptions, SBCEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.runners import run_codec_command
@@ -56,6 +56,12 @@ class SBCCodec(CodecProtocol):
     supported_sample_rates: ClassVar[tuple[int, ...]] = (16000, 32000, 44100, 48000)
     EncodeOptions = SBCEncodeOptions
     DecodeOptions = SBCDecodeOptions
+
+    channels: ClassVar[ChannelRange] = ChannelRange(1, 2)
+    format_modes: ClassVar[tuple[FormatMode, ...]] = (
+        FormatMode("sbc", "SBC (Standard)", channels=ChannelRange(1, 2)),
+        FormatMode("msbc", "mSBC (HFP Speech)", channels=ChannelRange(1, 1)),
+    )
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)

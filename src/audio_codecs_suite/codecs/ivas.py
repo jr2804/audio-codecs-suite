@@ -12,7 +12,13 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.codec import (
+    ChannelRange,
+    CodecProtocol,
+    FormatMode,
+    MetadataRequirement,
+)
+from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.options import (
     IvasAmbiConvertOptions,
     IVASDecodeOptions,
@@ -219,6 +225,7 @@ def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:
     return flags
 
 
+@registry.register
 class IVASCodec(CodecProtocol):
     """IVAS codec wrapper — all immersive audio formats.
 
@@ -235,6 +242,62 @@ class IVASCodec(CodecProtocol):
     default_extension: ClassVar[str] = ".ivas"
     EncodeOptions = IVASEncodeOptions
     DecodeOptions = IVASDecodeOptions
+
+    channels: ClassVar[ChannelRange] = ChannelRange(1, 20)
+    format_modes: ClassVar[tuple[FormatMode, ...]] = (
+        FormatMode(
+            "mono",
+            "EVS Mono (EVS interop)",
+            channels=ChannelRange(1, 1),
+            bitrates=_EVS_BITRATES,
+        ),
+        FormatMode(
+            "stereo",
+            "Stereo",
+            channels=ChannelRange(2, 2),
+            bitrates=_STEREO_BITRATES,
+        ),
+        FormatMode(
+            "ism",
+            "Individual Source Metadata (1–4 objects)",
+            channels=ChannelRange(1, 4),
+            metadata=MetadataRequirement.REQUIRED,
+            bitrates=_ISM_BITRATES[1] + _ISM_BITRATES[2] + _ISM_BITRATES[3] + _ISM_BITRATES[4],
+        ),
+        FormatMode(
+            "sba",
+            "Scene-Based Audio (Ambisonics)",
+            channels=ChannelRange(4, 16),
+            bitrates=_IMMERSIVE_BITRATES,
+        ),
+        FormatMode(
+            "masa",
+            "Metadata-Assisted Spatial Audio",
+            channels=ChannelRange(1, 2),
+            metadata=MetadataRequirement.REQUIRED,
+            bitrates=_IMMERSIVE_BITRATES,
+        ),
+        FormatMode(
+            "mc",
+            "Multi-Channel (5.1 / 7.1 / etc.)",
+            channels=ChannelRange(6, 12),
+            bitrates=_IMMERSIVE_BITRATES,
+        ),
+        FormatMode(
+            "ism_sba",
+            "ISM + SBA Combined",
+            channels=ChannelRange(5, 20),
+            metadata=MetadataRequirement.REQUIRED,
+            bitrates=_IMMERSIVE_BITRATES,
+        ),
+        FormatMode(
+            "ism_masa",
+            "ISM + MASA Combined",
+            channels=ChannelRange(2, 6),
+            metadata=MetadataRequirement.REQUIRED,
+            bitrates=_IMMERSIVE_BITRATES,
+        ),
+    )
 
     supported_bitrates: ClassVar[tuple[float, ...]] = (
         5.9,

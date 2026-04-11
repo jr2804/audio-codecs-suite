@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar, override
 
+from audio_codecs_suite.core.codec import ChannelRange, FormatMode
 from audio_codecs_suite.core.options import EVSDecodeOptions, EVSEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
@@ -92,6 +93,15 @@ class EVSCodec(SubprocessCodec):
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
     EncodeOptions = EVSEncodeOptions
     DecodeOptions = EVSDecodeOptions
+
+    channels: ClassVar[ChannelRange] = ChannelRange(1, 1)
+    format_modes: ClassVar[tuple[FormatMode, ...]] = (
+        FormatMode("nb", "Narrowband (NB)"),
+        FormatMode("wb", "Wideband (WB)"),
+        FormatMode("swb", "Super Wideband (SWB)"),
+        FormatMode("fb", "Fullband (FB)"),
+        FormatMode("amr_wb_io", "AMR-WB IO"),
+    )
 
     encoder_bin: ClassVar[str] = "EVS_cod"
     decoder_bin: ClassVar[str] = "EVS_dec"

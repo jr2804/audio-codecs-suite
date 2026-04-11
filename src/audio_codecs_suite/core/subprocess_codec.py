@@ -17,7 +17,7 @@ import numpy as np
 import soundfile as sf
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol, DecodeOptions, EncodeOptions
+from audio_codecs_suite.core.codec import ChannelRange, CodecProtocol, DecodeOptions, EncodeOptions, FormatMode, MetadataRequirement
 from audio_codecs_suite.core.options import (
     AMRDecodeOptions,
     AMRWBDecodeOptions,

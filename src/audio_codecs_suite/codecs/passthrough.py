@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.codec import ChannelRange, CodecProtocol
 from audio_codecs_suite.core.options import BitrateOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import AudioFormatError
@@ -41,6 +41,8 @@ class PassthroughCodec(CodecProtocol):
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
     EncodeOptions = PassthroughEncodeOptions
     DecodeOptions = PassthroughDecodeOptions
+
+    channels: ClassVar[ChannelRange] = ChannelRange(1, 999)
     default_extension: ClassVar[str] = ".wav"
 
     def __init__(self, config: CodecConfig | None = None) -> None:

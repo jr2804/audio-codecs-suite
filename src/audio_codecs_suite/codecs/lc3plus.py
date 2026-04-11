@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.codec import ChannelRange, CodecProtocol
 from audio_codecs_suite.core.options import LC3PlusDecodeOptions, LC3PlusEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.runners import run_codec_command
@@ -54,6 +54,8 @@ class LC3PlusCodec(CodecProtocol):
     )
     EncodeOptions = LC3PlusEncodeOptions
     DecodeOptions = LC3PlusDecodeOptions
+
+    channels: ClassVar[ChannelRange] = ChannelRange(1, 2)
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)

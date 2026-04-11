@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.codec import ChannelRange, CodecProtocol
 from audio_codecs_suite.core.options import LC3DecodeOptions, LC3EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
@@ -47,6 +47,8 @@ class LC3Codec(CodecProtocol):
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
     EncodeOptions = LC3EncodeOptions
     DecodeOptions = LC3DecodeOptions
+
+    channels: ClassVar[ChannelRange] = ChannelRange(1, 2)  # LC3: 1-2ch per Bluetooth spec
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)

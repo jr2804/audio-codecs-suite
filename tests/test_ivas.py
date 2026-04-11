@@ -577,7 +577,8 @@ class TestRoomRendering:
 
     def test_render_config_flag(self, codec: IVASCodec, tmp_path: Path) -> None:
         opts = IVASDecodeOptions(
-            output_config="BINAURAL", render_config_file="renderer.cfg",
+            output_config="BINAURAL",
+            render_config_file="renderer.cfg",
         )
         cmd = codec._build_decode_cmd(
             tmp_path / "in.ivas",

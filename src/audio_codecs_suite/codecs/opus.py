@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.config import CodecConfig
-from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.codec import ChannelRange, CodecProtocol, FormatMode
 from audio_codecs_suite.core.options import OpusDecodeOptions, OpusEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
@@ -55,6 +55,13 @@ class OpusCodec(CodecProtocol):
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 12000, 16000, 24000, 48000)
     EncodeOptions = OpusEncodeOptions
     DecodeOptions = OpusDecodeOptions
+
+    channels: ClassVar[ChannelRange] = ChannelRange(1, 255)
+    format_modes: ClassVar[tuple[FormatMode, ...]] = (
+        FormatMode("mono", "Mono", channels=ChannelRange(1, 1)),
+        FormatMode("stereo", "Stereo", channels=ChannelRange(2, 2)),
+        FormatMode("multi", "Multi-channel", channels=ChannelRange(3, 255)),
+    )
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
