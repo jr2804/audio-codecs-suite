@@ -46,6 +46,7 @@ class CodecProtocol(ABC):
     default_bitrate: ClassVar[float | None] = None
     EncodeOptions: ClassVar[type]
     DecodeOptions: ClassVar[type]
+    default_extension: ClassVar[str] = ""
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         self._config = config or CodecConfig()

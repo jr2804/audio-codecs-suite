@@ -267,6 +267,8 @@ class TestSetupManager:
         for prov in all_providers:
             mocks.append(patch.object(prov, "is_installed", return_value=False))
             mocks.append(patch.object(prov, "is_available", return_value=False))
+        # OpusProvider has a brew fallback that bypasses is_available
+        mocks.append(patch.object(OpusProvider, "_try_brew_opus", return_value=None))
 
         with contextlib.ExitStack() as stack:
             for m in mocks:

@@ -41,7 +41,10 @@ def _download_niquests(url: str, dest: Path) -> None:
         session = niquests.Session()
         resp = session.get(url, headers={"User-Agent": _USER_AGENT}, timeout=120)
         resp.raise_for_status()
-        dest.write_bytes(resp.content)
+        content = resp.content
+        if content is None:
+            raise BuildError("download", f"Empty response from {url}")
+        dest.write_bytes(content)
     except Exception as exc:
         raise BuildError("download", f"Failed to download {url}: {exc}") from exc
 

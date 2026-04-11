@@ -57,21 +57,51 @@ class OpusProvider(SetupProvider):
         return self.DECODER_NAME
 
     @override
-    def download(self) -> Path:
-        """Download opus-tools pre-built or fall back to source."""
+    def setup(self) -> Path:
+        """Opus setup: try brew pre-built first, then normal download+build."""
+        # Already installed?
+        if self.is_installed():
+            return self.build_dir / "bin"
+
         system = platform.system().lower()
-        key = "windows" if system == "windows" else None
 
-        if key and key in self.PREBUILT_URLS:
-            return self._download_prebuilt(key)
+        # Windows: try pre-built archive
+        if system == "windows":
+            key = "windows"
+            if key in self.PREBUILT_URLS:
+                result = self._download_prebuilt(key)
+                if result is not None:
+                    return result
 
-        # On Linux, try brew-installed opus-tools first
+        # Linux: try brew-installed opus-tools
         if system == "linux":
-            source_dir = self._try_brew_opus()
-            if source_dir is not None:
-                return source_dir
+            brew_dir = self._try_brew_opus()
+            if brew_dir is not None:
+                return brew_dir
 
-        # Fall back to building from source (requires autotools)
+        # Fall back to building from source
+        if not self.is_available():
+            raise BuildError(self.codec_name, "Prerequisites not met")
+
+        self.build_dir.mkdir(parents=True, exist_ok=True)
+
+        try:
+            source_dir = self.download()
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Download failed: {exc}") from exc
+
+        try:
+            return self.build(source_dir)
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
+
+    @override
+    def download(self) -> Path:
+        """Download libopus source tarball."""
         return self._download_source()
 
     @override
@@ -90,7 +120,11 @@ class OpusProvider(SetupProvider):
 
         configure = source_dir / "configure"
         if not configure.is_file():
-            run_build_command(["sh", "autogen.sh"], codec_name=self.codec_name, cwd=source_dir)
+            run_build_command(
+                ["sh", "autogen.sh"],
+                codec_name=self.codec_name,
+                cwd=source_dir,
+            )
         else:
             run_build_command(
                 ["sh", str(configure), f"--prefix={self._bin_dir}"],
@@ -181,7 +215,10 @@ class OpusProvider(SetupProvider):
             with tarfile.open(tar_path) as tf:
                 members = [m for m in tf.getmembers() if m.isdir() and m.name.startswith("opus-")]
                 if not members:
-                    raise BuildError(self.codec_name, f"Unexpected tar structure in {self.SOURCE_URL}")
+                    raise BuildError(
+                        self.codec_name,
+                        f"Unexpected tar structure in {self.SOURCE_URL}",
+                    )
                 prefix = members[0].name
                 for m in tf.getmembers():
                     if m.name.startswith(f"{prefix}/"):
@@ -189,5 +226,8 @@ class OpusProvider(SetupProvider):
 
         extracted = self.build_dir / prefix
         if not extracted.is_dir():
-            raise BuildError(self.codec_name, f"Source extraction failed: {extracted} not found")
+            raise BuildError(
+                self.codec_name,
+                f"Source extraction failed: {extracted} not found",
+            )
         return extracted

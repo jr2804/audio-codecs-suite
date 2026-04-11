@@ -5,13 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.codec import EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.result import CodecResult
 from audio_codecs_suite.exceptions import CodecError, CodecNotInstalledError
 from audio_codecs_suite.io.audio import read_audio_info
 
 
-def _build_encode_opts(codec_name: str, bitrate: float) -> object:
+def _build_encode_opts(codec_name: str, bitrate: float) -> EncodeOptions:
     """Construct the correct encode options type for the given codec.
 
     Args:

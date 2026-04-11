@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.setup.manager import SetupProvider
 from audio_codecs_suite.setup.providers import (
     Codec2Provider,
     G722Provider,
@@ -18,7 +19,7 @@ from audio_codecs_suite.setup.providers import (
 )
 
 
-def _make_provider(cls: type, tmp_path: Path) -> object:
+def _make_provider(cls: type[SetupProvider], tmp_path: Path) -> SetupProvider:
     return cls(config=CodecConfig(cache_dir=tmp_path / "cache"))
 
 

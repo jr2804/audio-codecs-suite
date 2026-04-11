@@ -65,7 +65,12 @@ class TestOpusEncode:
 
     @patch("audio_codecs_suite.codecs.opus.subprocess.run")
     def test_encode_auto_output(self, mock_run: MagicMock, opus: OpusCodec, wav_file: Path) -> None:
-        mock_run.return_value = MagicMock(returncode=0)
+        def _create_output(cmd: list[str], **kw) -> MagicMock:
+            # Auto-output is cmd[-1] (last positional arg)
+            Path(cmd[-1]).write_bytes(b"\x00" * 100)
+            return MagicMock(returncode=0)
+
+        mock_run.side_effect = _create_output
         result = opus.encode(wav_file, OpusEncodeOptions(bitrate=32.0))
         assert result.suffix == ".opus"
 
@@ -105,8 +110,12 @@ class TestOpusDecode:
     def test_decode_auto_output(self, mock_run: MagicMock, opus: OpusCodec, tmp_path: Path) -> None:
         opus_file = tmp_path / "test.opus"
         opus_file.write_bytes(b"\x00" * 100)
-        mock_run.return_value = MagicMock(returncode=0)
 
+        def _create_output(cmd: list[str], **kw) -> MagicMock:
+            Path(cmd[-1]).write_bytes(b"\x00" * 100)
+            return MagicMock(returncode=0)
+
+        mock_run.side_effect = _create_output
         result = opus.decode(opus_file)
         assert result.suffix == ".wav"
 

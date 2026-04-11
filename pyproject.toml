@@ -23,9 +23,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "codespell>=2.4.2",
     "pytest>=8.0.0",
     "pytest-cov>=5.0.0",
     "ruff>=0.15.9",
+    "ty>=0.0.29",
 ]
 
 [project.scripts]
