@@ -279,7 +279,7 @@ class TestBuildDecodeCmd:
             opts,
         )
         assert cmd[0].endswith("IVAS_dec")
-        assert "MONO" in cmd
+        assert "-evs" in cmd  # mono uses EVS decode mode
         assert "48" in cmd
 
     def test_stereo_decode(self, codec: IVASCodec, tmp_path: Path) -> None:
@@ -506,7 +506,6 @@ class TestDecodeOutputConfigs:
     @pytest.mark.parametrize(
         "config",
         [
-            "MONO",
             "STEREO",
             "5_1",
             "7_1",
@@ -538,6 +537,21 @@ class TestDecodeOutputConfigs:
         )
         assert config in cmd
 
+    def test_mono_decode_uses_evs_mode(
+        self,
+        codec: IVASCodec,
+        tmp_path: Path,
+    ) -> None:
+        """MONO decode uses EVS mode (no OutputConf, -evs flag)."""
+        opts = IVASDecodeOptions(output_config="MONO")
+        cmd = codec._build_decode_cmd(
+            tmp_path / "in.ivas",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-evs" in cmd
+        assert "MONO" not in cmd
+
 
 # ── Room rendering tests ─────────────────────────────────────────────────
 
@@ -552,7 +566,7 @@ class TestRoomRendering:
         codec: IVASCodec,
         tmp_path: Path,
     ) -> None:
-        opts = IVASDecodeOptions(room_size=room_size)
+        opts = IVASDecodeOptions(output_config="BINAURAL", room_size=room_size)
         cmd = codec._build_decode_cmd(
             tmp_path / "in.ivas",
             tmp_path / "out.wav",
@@ -562,7 +576,9 @@ class TestRoomRendering:
         assert room_size in cmd
 
     def test_render_config_flag(self, codec: IVASCodec, tmp_path: Path) -> None:
-        opts = IVASDecodeOptions(render_config_file="renderer.cfg")
+        opts = IVASDecodeOptions(
+            output_config="BINAURAL", render_config_file="renderer.cfg",
+        )
         cmd = codec._build_decode_cmd(
             tmp_path / "in.ivas",
             tmp_path / "out.wav",

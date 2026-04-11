@@ -315,8 +315,23 @@ class IVASCodec(CodecProtocol):
         output_path: Path,
         opts: IVASDecodeOptions,
     ) -> list[str]:
-        """Build the IVAS_dec command line."""
+        """Build the IVAS_dec command line.
+
+        IVAS_dec has two modes:
+        - EVS mode:  ``IVAS_dec [Options] Fs bitstream_file output_file``
+        - IVAS mode: ``IVAS_dec [Options] OutputConf Fs bitstream_file output_file``
+
+        Mono output uses EVS mode (the reference code segfaults on
+        MONO OutputConf with EVS-mono bitstreams). All other output
+        configs use IVAS mode.
+        """
         cmd = [str(self._decoder_path())]
+
+        is_evs_mode = opts.output_config.upper() == "MONO"
+
+        # EVS mode flag
+        if is_evs_mode:
+            cmd.append("-evs")
 
         # Bitstream format
         if opts.bitstream_format == "mime":
@@ -326,20 +341,21 @@ class IVASCodec(CodecProtocol):
         if not opts.delay_compensation:
             cmd.append("-no_delay_cmp")
 
-        # Rendering options
-        if opts.hrtf_file:
-            cmd.extend(["-hrtf", opts.hrtf_file])
-        if opts.head_tracking_file:
-            cmd.extend(["-T", opts.head_tracking_file])
-        if opts.tracking_type:
-            cmd.extend(["-otr", opts.tracking_type])
-        if opts.render_config_file:
-            cmd.extend(["-render_config", opts.render_config_file])
-        if opts.room_size:
-            cmd.extend(["-room_size", opts.room_size])
+        # Rendering options (IVAS mode only)
+        if not is_evs_mode:
+            if opts.hrtf_file:
+                cmd.extend(["-hrtf", opts.hrtf_file])
+            if opts.head_tracking_file:
+                cmd.extend(["-T", opts.head_tracking_file])
+            if opts.tracking_type:
+                cmd.extend(["-otr", opts.tracking_type])
+            if opts.render_config_file:
+                cmd.extend(["-render_config", opts.render_config_file])
+            if opts.room_size:
+                cmd.extend(["-room_size", opts.room_size])
 
-        # Output config — IVAS decoder always requires OutputConf
-        cmd.append(opts.output_config.upper())
+            # Output config
+            cmd.append(opts.output_config.upper())
 
         # Sample rate (in kHz)
         sr = opts.sample_rate or 48000
