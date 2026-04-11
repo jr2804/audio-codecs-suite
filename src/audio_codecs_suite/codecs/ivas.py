@@ -18,7 +18,6 @@ from audio_codecs_suite.core.codec import (
     FormatMode,
     MetadataRequirement,
 )
-from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.options import (
     IvasAmbiConvertOptions,
     IVASDecodeOptions,
@@ -26,6 +25,7 @@ from audio_codecs_suite.core.options import (
     IvasIsarRenderOptions,
     IvasRenderOptions,
 )
+from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
     CodecError,
