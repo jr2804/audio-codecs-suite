@@ -34,6 +34,7 @@ from audio_codecs_suite.codecs.g723 import G723Codec
 from audio_codecs_suite.codecs.g726 import G726Codec
 from audio_codecs_suite.codecs.g729 import G729Codec
 from audio_codecs_suite.codecs.g729_1 import G729_1Codec
+from audio_codecs_suite.codecs.ivas import IVASCodec
 from audio_codecs_suite.codecs.lc3 import LC3Codec
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
 from audio_codecs_suite.codecs.opus import OpusCodec
@@ -47,6 +48,8 @@ from audio_codecs_suite.core.options import (
     G726EncodeOptions,
     G729_1EncodeOptions,
     G729EncodeOptions,
+    IVASDecodeOptions,
+    IVASEncodeOptions,
     LC3EncodeOptions,
     LC3PlusEncodeOptions,
     OpusEncodeOptions,
@@ -712,29 +715,137 @@ def test_sbc_channel_sweep_same_format(tmp_path: Path, channels: int) -> None:
         _assert_channel_count(decoded, channels)
 
 
-# ── IVAS: same-format roundtrips with bitrate sweep ─────────────────────
+# ── IVAS: same-format roundtrips (no metadata required) ───────────────
+# Note: ISM, MASA, ISM-SBA, ISM-MASA require metadata files - tested separately.
+# Mono, Stereo, SBA, MC do not require metadata and are tested here.
 
 
 @pytest.mark.parametrize(
-    ("format_mode", "channels", "bitrates"),
+    ("format_mode", "channels", "bitrate"),
     [
-        # Mono: 1ch, EVS bitrates
-        ("mono", 1, [13.2, 24.4, 64.0]),
-        # Stereo: 2ch, stereo bitrates
-        ("stereo", 2, [32.0, 64.0, 128.0]),
+        # Mono: valid EVS bitrates in kbps
+        ("mono", 1, 13.2),
+        ("mono", 1, 24.4),
+        # Stereo: valid stereo bitrates in kbps
+        ("stereo", 2, 24.4),
+        ("stereo", 2, 64.0),
+        # SBA: valid immersive bitrates in kbps
+        ("sba", 4, 64.0),
+        ("sba", 9, 128.0),
+        ("sba", 16, 256.0),
+        # MC: valid immersive bitrates in kbps
+        ("mc", 6, 64.0),
+        ("mc", 8, 128.0),
+        ("mc", 10, 256.0),
+        ("mc", 12, 256.0),
     ],
 )
-def test_ivas_same_format_roundtrip(tmp_path: Path, format_mode: str, channels: int, bitrates: list[float]) -> None:
-    """IVAS: mono/stereo same-format roundtrip with bitrate sweep."""
-    pytest.skip("IVAS smoke tests require metadata files - run manually")
+def test_ivas_same_format_roundtrip(tmp_path: Path, format_mode: str, channels: int, bitrate: float) -> None:
+    """IVAS: mono/stereo/sba/mc same-format roundtrip."""
+    codec = IVASCodec()
+    if not codec.is_installed:
+        pytest.skip("ivas not installed")
+
+    sr = 48000
+    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+
+    # Build encode options with format-specific channel configuration
+    if format_mode == "sba":
+        # Map channels to HOA order: 4->1, 9->2, 16->3
+        order_map = {4: 1, 9: 2, 16: 3}
+        opts = IVASEncodeOptions(bitrate=bitrate, audio_format=format_mode, sba_order=order_map[channels])
+    elif format_mode == "mc":
+        # Map channels to MC config
+        config_map = {6: "5_1", 8: "7_1", 10: "5_1_4", 12: "7_1_4"}
+        opts = IVASEncodeOptions(bitrate=bitrate, audio_format=format_mode, mc_config=config_map[channels])
+    else:
+        opts = IVASEncodeOptions(bitrate=bitrate, audio_format=format_mode)
+
+    encoded = codec.encode(input_path, opts, tmp_path / f"enc_{format_mode}_{bitrate}.ivas")
+    # Same-format decode: output config matches input format
+    output_conf = _get_output_config_for_format(format_mode, channels)
+    decode_opts = IVASDecodeOptions(output_config=output_conf)
+    decoded = codec.decode(encoded, tmp_path / f"dec_{format_mode}_{bitrate}.wav", opts=decode_opts)
+    _assert_valid_roundtrip(input_path, decoded)
+    _assert_channel_count(decoded, channels)
+
+
+def _get_output_config_for_format(fmt: str, channels: int) -> str:
+    """Map format mode to appropriate output config for same-format decode."""
+    # Map SBA channel count to HOA order
+    if fmt == "sba":
+        mapping = {4: "FOA", 9: "HOA2", 16: "HOA3"}
+        return mapping.get(channels, "HOA3")
+
+    # Map MC channel count to layout
+    if fmt == "mc":
+        mapping = {
+            6: "5_1",
+            8: "7_1",
+            10: "5_1_4",
+            12: "7_1_4",
+        }
+        return mapping.get(channels, "STEREO")
+
+    # Direct mappings
+    direct_map = {
+        "mono": "MONO",
+        "stereo": "STEREO",
+    }
+    return direct_map.get(fmt, "STEREO")
 
 
 # ── IVAS: cross-format decoding (default bitrate only) ────────────────────
+# These test decoding to different output configs than the source format.
+# Full cross-format matrix tested in separate IVAS test suite.
 
 
-def test_ivas_cross_format_decode_default_bitrate(tmp_path: Path) -> None:
-    """IVAS: cross-format decoding at default bitrate (separate suite covers full matrix)."""
-    pytest.skip("IVAS cross-format tests in separate test suite")
+@pytest.mark.parametrize(
+    ("enc_format", "enc_channels", "output_config"),
+    [
+        # Stereo source -> various outputs
+        ("stereo", 2, "STEREO"),
+        ("stereo", 2, "BINAURAL"),
+        # SBA source -> various outputs
+        ("sba", 4, "FOA"),
+        ("sba", 4, "BINAURAL"),
+        # MC source -> various outputs
+        ("mc", 6, "5_1"),
+        ("mc", 6, "BINAURAL"),
+    ],
+)
+def test_ivas_cross_format_decode(tmp_path: Path, enc_format: str, enc_channels: int, output_config: str) -> None:
+    """IVAS: cross-format decoding at default bitrate."""
+    codec = IVASCodec()
+    if not codec.is_installed:
+        pytest.skip("ivas not installed")
+
+    sr = 48000
+    input_path = _generate_test_signal(tmp_path / "in", sr, channels=enc_channels)
+
+    # Build encode options with format-specific channel configuration
+    if enc_format == "sba":
+        # Map channels to HOA order: 4->1
+        opts = IVASEncodeOptions(bitrate=64.0, audio_format=enc_format, sba_order=1)
+    elif enc_format == "mc":
+        # Map channels to MC config
+        opts = IVASEncodeOptions(bitrate=64.0, audio_format=enc_format, mc_config="5_1")
+    else:
+        # Use default bitrate for cross-format tests (in kbps)
+        opts = IVASEncodeOptions(bitrate=64.0, audio_format=enc_format)
+
+    encoded = codec.encode(input_path, opts, tmp_path / f"enc_{enc_format}.ivas")
+    # Decode to different output format
+    decode_opts = IVASDecodeOptions(output_config=output_config)
+    decoded = codec.decode(
+        encoded,
+        tmp_path / f"dec_{enc_format}_to_{output_config}.wav",
+        opts=decode_opts,
+    )
+    # Just verify output exists and is valid WAV
+    assert decoded.is_file()
+    info = sf.info(str(decoded))
+    assert info.duration > 0
 
 
 # ── Channel validation: invalid counts should fail gracefully ─────────────
