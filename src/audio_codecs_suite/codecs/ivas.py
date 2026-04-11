@@ -14,8 +14,11 @@ from typing import ClassVar, override
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import CodecProtocol
 from audio_codecs_suite.core.options import (
+    IvasAmbiConvertOptions,
     IVASDecodeOptions,
     IVASEncodeOptions,
+    IvasIsarRenderOptions,
+    IvasRenderOptions,
 )
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
@@ -444,3 +447,243 @@ class IVASCodec(CodecProtocol):
         if br not in valid:
             msg = f"Bitrate {br} kbps not valid for {fmt} format. Valid: {valid}"
             raise CodecError(msg)
+
+    # ── Utility methods ───────────────────────────────────────────────────
+
+    def _renderer_path(self) -> Path:
+        """Path to IVAS_rend executable."""
+        return self._bin_dir / "IVAS_rend"
+
+    def _post_rend_path(self) -> Path:
+        """Path to ISAR_post_rend executable."""
+        return self._bin_dir / "ISAR_post_rend"
+
+    def _ambi_converter_path(self) -> Path:
+        """Path to ambi_converter executable."""
+        return self._bin_dir / "ambi_converter"
+
+    def render(
+        self,
+        input_path: Path,
+        opts: IvasRenderOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """Render audio between IVAS formats using IVAS_rend.
+
+        Converts spatial audio formats without encoding/decoding.
+        For example: 5.1 → binaural, Ambisonics → stereo, etc.
+
+        Args:
+            input_path: Path to input audio file.
+            opts: Renderer options (input/output format, HRTF, etc.).
+            output_path: Optional output path. Defaults to temp dir.
+
+        Returns:
+            Path to the rendered output file.
+
+        Raises:
+            CodecNotInstalledError: If IVAS_rend is not built.
+            AudioFormatError: If input file not found.
+            CodecError: If rendering fails.
+        """
+        renderer = self._renderer_path()
+        if not renderer.is_file():
+            raise CodecNotInstalledError("ivas (IVAS_rend)")
+
+        if not input_path.is_file():
+            raise AudioFormatError(str(input_path), "Input file not found")
+
+        if output_path is None:
+            output_path = self._config.temp_dir / f"{input_path.stem}_rendered.wav"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = self._build_render_cmd(renderer, input_path, output_path, opts)
+        self._run(cmd, "rendering")
+
+        if not output_path.is_file():
+            msg = f"{self.name} rendering produced no output"
+            raise CodecError(msg)
+
+        return output_path
+
+    def render_isar(
+        self,
+        input_path: Path,
+        opts: IvasIsarRenderOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """Convert split binaural to full binaural using ISAR_post_rend.
+
+        Handles both BINAURAL_SPLIT_CODED (bitstream input) and
+        BINAURAL_SPLIT_PCM (WAV input) formats.
+
+        Args:
+            input_path: Path to input file (bitstream or WAV).
+            opts: ISAR render options (input format, metadata, etc.).
+            output_path: Optional output path. Defaults to temp dir.
+
+        Returns:
+            Path to the binaural output WAV file.
+
+        Raises:
+            CodecNotInstalledError: If ISAR_post_rend is not built.
+            AudioFormatError: If input file not found.
+            CodecError: If rendering fails.
+        """
+        post_rend = self._post_rend_path()
+        if not post_rend.is_file():
+            raise CodecNotInstalledError("ivas (ISAR_post_rend)")
+
+        if not input_path.is_file():
+            raise AudioFormatError(str(input_path), "Input file not found")
+
+        if output_path is None:
+            output_path = self._config.temp_dir / f"{input_path.stem}_isar.wav"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = self._build_isar_cmd(post_rend, input_path, output_path, opts)
+        self._run(cmd, "ISAR rendering")
+
+        if not output_path.is_file():
+            msg = f"{self.name} ISAR rendering produced no output"
+            raise CodecError(msg)
+
+        return output_path
+
+    def convert_ambisonics(
+        self,
+        input_path: Path,
+        opts: IvasAmbiConvertOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """Convert between Ambisonics conventions using ambi_converter.
+
+        Supported conventions:
+            0: ACN-SN3D, 1: ACN-N3D, 2: FuMa-MaxN,
+            3: FuMa-FuMa, 4: SID-SN3D, 5: SID-N3D.
+
+        Either input or output convention must be ACN-SN3D (0).
+
+        Args:
+            input_path: Path to input Ambisonics WAV file.
+            opts: Conversion options (input/output convention).
+            output_path: Optional output path. Defaults to temp dir.
+
+        Returns:
+            Path to the converted Ambisonics WAV file.
+
+        Raises:
+            CodecNotInstalledError: If ambi_converter is not built.
+            AudioFormatError: If input file not found.
+            CodecError: If conversion fails.
+        """
+        converter = self._ambi_converter_path()
+        if not converter.is_file():
+            raise CodecNotInstalledError("ivas (ambi_converter)")
+
+        if not input_path.is_file():
+            raise AudioFormatError(str(input_path), "Input file not found")
+
+        if output_path is None:
+            output_path = self._config.temp_dir / f"{input_path.stem}_converted.wav"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = [
+            str(converter),
+            str(input_path),
+            str(output_path),
+            str(opts.input_convention),
+            str(opts.output_convention),
+        ]
+        self._run(cmd, "Ambisonics conversion")
+
+        if not output_path.is_file():
+            msg = f"{self.name} Ambisonics conversion produced no output"
+            raise CodecError(msg)
+
+        return output_path
+
+    # ── CLI builders for utility methods ──────────────────────────────────
+
+    @staticmethod
+    def _build_render_cmd(
+        renderer: Path,
+        input_path: Path,
+        output_path: Path,
+        opts: IvasRenderOptions,
+    ) -> list[str]:
+        """Build IVAS_rend command line."""
+        cmd = [str(renderer)]
+
+        cmd.extend(["-i", str(input_path)])
+        cmd.extend(["-if", opts.input_format])
+
+        if opts.metadata_files:
+            cmd.extend(["-im", *opts.metadata_files])
+
+        cmd.extend(["-o", str(output_path)])
+        cmd.extend(["-of", opts.output_format])
+
+        if opts.sample_rate_khz is not None:
+            cmd.extend(["-fs", str(opts.sample_rate_khz)])
+
+        if opts.frame_size_ms != 20:
+            cmd.extend(["-fr", str(opts.frame_size_ms)])
+
+        if opts.hrtf_file:
+            cmd.extend(["-hrtf", opts.hrtf_file])
+        if opts.head_tracking_file:
+            cmd.extend(["-T", opts.head_tracking_file])
+        if opts.tracking_type:
+            cmd.extend(["-otr", opts.tracking_type])
+        if opts.render_config_file:
+            cmd.extend(["-render_config", opts.render_config_file])
+        if opts.room_size:
+            cmd.extend(["-room_size", opts.room_size])
+        if opts.non_diegetic_pan is not None:
+            cmd.extend(["-non_diegetic_pan", str(opts.non_diegetic_pan)])
+        if opts.external_orientation_file:
+            cmd.extend(["-exof", opts.external_orientation_file])
+        if opts.directivity_pattern_ids:
+            for pid in opts.directivity_pattern_ids:
+                cmd.extend(["-dpid", str(pid)])
+        if opts.acoustic_env_id is not None:
+            cmd.extend(["-aeid", str(opts.acoustic_env_id)])
+        if opts.lfe_position:
+            cmd.extend(["-lp", opts.lfe_position])
+        if opts.lfe_panning_matrix_file:
+            cmd.extend(["-lm", opts.lfe_panning_matrix_file])
+        if opts.metadata_sync_delay_ms != 0.0:
+            cmd.extend(["-smd", str(opts.metadata_sync_delay_ms)])
+        if opts.input_gain is not None:
+            cmd.extend(["-g", str(opts.input_gain)])
+        if opts.no_delay_compensation:
+            cmd.append("-no_delay_cmp")
+        if opts.complexity_level != 3:
+            cmd.extend(["-level", str(opts.complexity_level)])
+
+        return cmd
+
+    @staticmethod
+    def _build_isar_cmd(
+        post_rend: Path,
+        input_path: Path,
+        output_path: Path,
+        opts: IvasIsarRenderOptions,
+    ) -> list[str]:
+        """Build ISAR_post_rend command line."""
+        cmd = [str(post_rend)]
+
+        cmd.extend(["-i", str(input_path)])
+        cmd.extend(["-if", opts.input_format])
+
+        if opts.metadata_file:
+            cmd.extend(["-im", opts.metadata_file])
+
+        cmd.extend(["-o", str(output_path)])
+        cmd.extend(["-fs", str(opts.sample_rate_khz)])
+
+        if opts.bfi_file:
+            cmd.extend(["-prbfi", opts.bfi_file])
+
+        return cmd

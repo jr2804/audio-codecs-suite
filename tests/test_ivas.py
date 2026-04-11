@@ -18,8 +18,11 @@ from audio_codecs_suite.codecs.ivas import (
 )
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.options import (
+    IvasAmbiConvertOptions,
     IVASDecodeOptions,
     IVASEncodeOptions,
+    IvasIsarRenderOptions,
+    IvasRenderOptions,
 )
 from audio_codecs_suite.exceptions import CodecError, CodecNotInstalledError
 from audio_codecs_suite.setup.manager import get_provider
@@ -567,3 +570,276 @@ class TestRoomRendering:
         )
         assert "-render_config" in cmd
         assert "renderer.cfg" in cmd
+
+
+# ── IVAS_rend (renderer) tests ─────────────────────────────────────────────
+
+
+class TestRendererCmd:
+    """Test IVAS_rend command line construction."""
+
+    def test_basic_render(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasRenderOptions(input_format="5_1", output_format="BINAURAL")
+        renderer = tmp_path / "IVAS_rend"
+        cmd = IVASCodec._build_render_cmd(
+            renderer,
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert str(renderer) == cmd[0]
+        assert "-i" in cmd
+        assert "-if" in cmd
+        assert "5_1" in cmd
+        assert "-o" in cmd
+        assert "-of" in cmd
+        assert "BINAURAL" in cmd
+
+    def test_render_with_hrtf(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasRenderOptions(
+            input_format="HOA3",
+            output_format="BINAURAL",
+            hrtf_file="hrtf.bin",
+            head_tracking_file="track.csv",
+            tracking_type="avg",
+        )
+        cmd = IVASCodec._build_render_cmd(
+            tmp_path / "IVAS_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-hrtf" in cmd
+        assert "hrtf.bin" in cmd
+        assert "-T" in cmd
+        assert "track.csv" in cmd
+        assert "-otr" in cmd
+        assert "avg" in cmd
+
+    def test_render_with_metadata(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasRenderOptions(
+            input_format="ISM",
+            output_format="STEREO",
+            metadata_files=["obj1.csv", "obj2.csv"],
+        )
+        cmd = IVASCodec._build_render_cmd(
+            tmp_path / "IVAS_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-im" in cmd
+        assert "obj1.csv" in cmd
+        assert "obj2.csv" in cmd
+
+    def test_render_with_room(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasRenderOptions(
+            input_format="5_1",
+            output_format="BINAURAL",
+            room_size="L",
+        )
+        cmd = IVASCodec._build_render_cmd(
+            tmp_path / "IVAS_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-room_size" in cmd
+        assert "L" in cmd
+
+    def test_render_frame_size(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasRenderOptions(frame_size_ms=10)
+        cmd = IVASCodec._build_render_cmd(
+            tmp_path / "IVAS_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-fr" in cmd
+        assert "10" in cmd
+
+    def test_render_default_frame_size_omitted(
+        self,
+        codec: IVASCodec,
+        tmp_path: Path,
+    ) -> None:
+        opts = IvasRenderOptions()  # default frame_size_ms=20
+        cmd = IVASCodec._build_render_cmd(
+            tmp_path / "IVAS_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-fr" not in cmd
+
+    def test_render_not_installed(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasRenderOptions()
+        with pytest.raises(CodecNotInstalledError, match="IVAS_rend"):
+            codec.render(tmp_path / "in.wav", opts)
+
+    def test_render_mocked(self, codec: IVASCodec, tmp_path: Path) -> None:
+        codec._bin_dir.mkdir(parents=True, exist_ok=True)
+        (codec._bin_dir / "IVAS_rend").write_text("fake")
+
+        input_file = tmp_path / "input.wav"
+        input_file.write_bytes(b"fake wav")
+
+        opts = IvasRenderOptions(input_format="5_1", output_format="BINAURAL")
+
+        def fake_run(*args: object, **kwargs: object) -> MagicMock:
+            cmd = args[0]
+            # -o is followed by output path
+            out_idx = cmd.index("-o") + 1
+            Path(cmd[out_idx]).write_bytes(b"rendered wav")
+            return MagicMock(returncode=0)
+
+        with patch("subprocess.run", side_effect=fake_run):
+            result = codec.render(input_file, opts)
+
+        assert result.is_file()
+        assert "_rendered" in result.name
+
+
+# ── ISAR_post_rend tests ─────────────────────────────────────────────────
+
+
+class TestIsarCmd:
+    """Test ISAR_post_rend command line construction."""
+
+    def test_basic_isar(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasIsarRenderOptions()
+        cmd = IVASCodec._build_isar_cmd(
+            tmp_path / "ISAR_post_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-i" in cmd
+        assert "-if" in cmd
+        assert "BINAURAL_SPLIT_PCM" in cmd
+        assert "-o" in cmd
+        assert "-fs" in cmd
+        assert "48" in cmd
+
+    def test_isar_with_metadata(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasIsarRenderOptions(
+            input_format="BINAURAL_SPLIT_PCM",
+            metadata_file="meta.bin",
+        )
+        cmd = IVASCodec._build_isar_cmd(
+            tmp_path / "ISAR_post_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-im" in cmd
+        assert "meta.bin" in cmd
+
+    def test_isar_coded_input(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasIsarRenderOptions(input_format="BINAURAL_SPLIT_CODED")
+        cmd = IVASCodec._build_isar_cmd(
+            tmp_path / "ISAR_post_rend",
+            tmp_path / "in.ivas",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "BINAURAL_SPLIT_CODED" in cmd
+
+    def test_isar_bfi_file(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasIsarRenderOptions(bfi_file="bfi.bin")
+        cmd = IVASCodec._build_isar_cmd(
+            tmp_path / "ISAR_post_rend",
+            tmp_path / "in.wav",
+            tmp_path / "out.wav",
+            opts,
+        )
+        assert "-prbfi" in cmd
+        assert "bfi.bin" in cmd
+
+    def test_isar_not_installed(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasIsarRenderOptions()
+        with pytest.raises(CodecNotInstalledError, match="ISAR_post_rend"):
+            codec.render_isar(tmp_path / "in.wav", opts)
+
+    def test_isar_mocked(self, codec: IVASCodec, tmp_path: Path) -> None:
+        codec._bin_dir.mkdir(parents=True, exist_ok=True)
+        (codec._bin_dir / "ISAR_post_rend").write_text("fake")
+
+        input_file = tmp_path / "split_binaural.wav"
+        input_file.write_bytes(b"fake split pcm")
+
+        opts = IvasIsarRenderOptions()
+
+        def fake_run(*args: object, **kwargs: object) -> MagicMock:
+            cmd = args[0]
+            out_idx = cmd.index("-o") + 1
+            Path(cmd[out_idx]).write_bytes(b"full binaural")
+            return MagicMock(returncode=0)
+
+        with patch("subprocess.run", side_effect=fake_run):
+            result = codec.render_isar(input_file, opts)
+
+        assert result.is_file()
+        assert "_isar" in result.name
+
+
+# ── ambi_converter tests ──────────────────────────────────────────────────
+
+
+class TestAmbiConverterCmd:
+    """Test ambi_converter invocation."""
+
+    def test_basic_conversion(self, codec: IVASCodec, tmp_path: Path) -> None:
+        codec._bin_dir.mkdir(parents=True, exist_ok=True)
+        (codec._bin_dir / "ambi_converter").write_text("fake")
+
+        input_file = tmp_path / "ambisonics.wav"
+        input_file.write_bytes(b"fake ambisonics")
+
+        opts = IvasAmbiConvertOptions(input_convention=0, output_convention=1)
+
+        def fake_run(*args: object, **kwargs: object) -> MagicMock:
+            cmd = args[0]
+            # Last arg is output for ambi_converter
+            Path(cmd[2]).write_bytes(b"converted ambisonics")
+            return MagicMock(returncode=0)
+
+        with patch("subprocess.run", side_effect=fake_run):
+            result = codec.convert_ambisonics(input_file, opts)
+
+        assert result.is_file()
+        assert "_converted" in result.name
+
+    def test_ambi_convention_in_cmd(
+        self,
+        codec: IVASCodec,
+        tmp_path: Path,
+    ) -> None:
+        codec._bin_dir.mkdir(parents=True, exist_ok=True)
+        (codec._bin_dir / "ambi_converter").write_text("fake")
+
+        input_file = tmp_path / "ambisonics.wav"
+        input_file.write_bytes(b"fake")
+
+        opts = IvasAmbiConvertOptions(input_convention=2, output_convention=0)
+
+        cmd = None
+
+        def capture_cmd(*args: object, **kwargs: object) -> MagicMock:
+            nonlocal cmd
+            cmd = args[0]
+            Path(cmd[2]).write_bytes(b"out")
+            return MagicMock(returncode=0)
+
+        with patch("subprocess.run", side_effect=capture_cmd):
+            codec.convert_ambisonics(input_file, opts)
+
+        assert cmd is not None
+        # ambi_converter: input_file output_file in_conv out_conv
+        assert cmd[-2] == "2"  # input convention
+        assert cmd[-1] == "0"  # output convention
+
+    def test_ambi_not_installed(self, codec: IVASCodec, tmp_path: Path) -> None:
+        opts = IvasAmbiConvertOptions()
+        with pytest.raises(CodecNotInstalledError, match="ambi_converter"):
+            codec.convert_ambisonics(tmp_path / "in.wav", opts)

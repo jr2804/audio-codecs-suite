@@ -405,3 +405,102 @@ class IVASDecodeOptions(
     DelayCompensationOptions,
 ):
     """IVAS decode options — output format, rendering, and bitstream config."""
+
+
+# ── IVAS utility options ─────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class IvasRenderOptions:
+    """Options for IVAS_rend (standalone renderer).
+
+    The renderer converts between IVAS audio formats without
+    encoding/decoding. For example, rendering 5.1 to binaural,
+    or Ambisonics to stereo.
+
+    Attributes:
+        input_format: Input audio format (e.g. "5_1", "HOA3", "STEREO").
+            Use "META" for scene description files.
+        output_format: Output audio format. Can also be a path to a
+            custom loudspeaker layout file.
+        metadata_files: Metadata files for ISM/MASA/OMASA/OSBA/
+            BINAURAL_SPLIT_PCM inputs (one per object).
+        sample_rate_khz: Input sample rate in kHz. Required only for
+            raw PCM inputs. One of 16, 32, 48.
+        frame_size_ms: Render frame size in ms (5, 10, or 20). Default 20.
+        hrtf_file: Custom HRTF file for binaural rendering.
+        head_tracking_file: Head rotation trajectory file.
+        tracking_type: Head orientation tracking type.
+        render_config_file: Binaural renderer configuration file.
+        room_size: Room size for reverb: "S", "M", or "L".
+        non_diegetic_pan: Panning mono non-diegetic sound to stereo
+            (-90 to 90, or "left"/"right"/"center").
+        external_orientation_file: External orientation trajectory file.
+        directivity_pattern_ids: Directivity pattern IDs (up to 4).
+        acoustic_env_id: Acoustic environment ID or file.
+        lfe_position: Output LFE position as [gain, azimuth, elevation].
+        lfe_panning_matrix_file: LFE panning matrix CSV file.
+        metadata_sync_delay_ms: Metadata sync delay in ms.
+        input_gain: Linear input gain (not dB).
+        no_delay_compensation: Turn off delay compensation.
+        complexity_level: Complexity level (1, 2, or 3).
+    """
+
+    input_format: str = field(default="5_1", kw_only=True)
+    output_format: str = field(default="BINAURAL", kw_only=True)
+    metadata_files: list[str] | None = field(default=None, kw_only=True)
+    sample_rate_khz: int | None = field(default=None, kw_only=True)
+    frame_size_ms: int = field(default=20, kw_only=True)
+    hrtf_file: str | None = field(default=None, kw_only=True)
+    head_tracking_file: str | None = field(default=None, kw_only=True)
+    tracking_type: str | None = field(default=None, kw_only=True)
+    render_config_file: str | None = field(default=None, kw_only=True)
+    room_size: str | None = field(default=None, kw_only=True)
+    non_diegetic_pan: str | float | None = field(default=None, kw_only=True)
+    external_orientation_file: str | None = field(default=None, kw_only=True)
+    directivity_pattern_ids: list[int] | None = field(default=None, kw_only=True)
+    acoustic_env_id: str | int | None = field(default=None, kw_only=True)
+    lfe_position: str | None = field(default=None, kw_only=True)
+    lfe_panning_matrix_file: str | None = field(default=None, kw_only=True)
+    metadata_sync_delay_ms: float = field(default=0.0, kw_only=True)
+    input_gain: float | None = field(default=None, kw_only=True)
+    no_delay_compensation: bool = field(default=False, kw_only=True)
+    complexity_level: int = field(default=3, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasIsarRenderOptions:
+    """Options for ISAR_post_rend (ISAR post renderer).
+
+    Converts split binaural (coded or PCM) to full binaural output.
+
+    Attributes:
+        input_format: Input format — BINAURAL_SPLIT_CODED or BINAURAL_SPLIT_PCM.
+        metadata_file: Coded metadata file (required for BINAURAL_SPLIT_PCM).
+        sample_rate_khz: Input sample rate in kHz (48).
+        bfi_file: BFI (Bad Frame Indicator) file.
+    """
+
+    input_format: str = field(default="BINAURAL_SPLIT_PCM", kw_only=True)
+    metadata_file: str | None = field(default=None, kw_only=True)
+    sample_rate_khz: int = field(default=48, kw_only=True)
+    bfi_file: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasAmbiConvertOptions:
+    """Options for ambi_converter (Ambisonics format conversion).
+
+    Converts between Ambisonics conventions:
+    0=ACN-SN3D, 1=ACN-N3D, 2=FuMa-MaxN, 3=FuMa-FuMa,
+    4=SID-SN3D, 5=SID-N3D.
+
+    Either input or output must be ACN-SN3D (convention 0).
+
+    Attributes:
+        input_convention: Input Ambisonics convention (0–5).
+        output_convention: Output Ambisonics convention (0–5).
+    """
+
+    input_convention: int = field(default=0, kw_only=True)
+    output_convention: int = field(default=1, kw_only=True)
