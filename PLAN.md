@@ -14,14 +14,28 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 
 ### Supported Codecs
 
-| # | Codec | SDO | Standard | Bitrates | Sample Rates |
-|---|-------|-----|----------|----------|-------------|
-| 1 | AMR-NB | 3GPP | TS 26.073 (fixed-point), TS 26.104 (float-point) | 4.75, 5.15, 5.9, 6.7, 7.4, 7.95, 10.2, 12.2 kbps | 8 kHz |
-| 2 | AMR-WB | 3GPP | TS 26.173 (fixed-point), TS 26.204 (float-point) | 6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85 kbps | 16 kHz |
-| 3 | EVS | 3GPP | TS 26.441–26.451 | 5.9–128 kbps | 8, 16, 32, 48 kHz |
-| 4 | G.722 | ITU-T | G.722 (2009) | 64, 56, 48 kbps | 16 kHz |
-| 5 | LC3 | ETSI / ISO | TS 103 634 | 16–320 kbps | 8, 16, 32, 48 kHz |
-| 6 | LC3+ | ETSI / Fraunhofer | (ETSI, not Bluetooth SIG) | 16–320+ kbps | 8, 16, 32, 48 kHz |
+| # | Codec | SDO | Standard | Bitrates | Sample Rates | Status |
+|---|-------|-----|----------|----------|-------------|--------|
+| 1 | AMR-NB | 3GPP | TS 26.073 (fixed-point), TS 26.104 (float-point) | 4.75, 5.15, 5.9, 6.7, 7.4, 7.95, 10.2, 12.2 kbps | 8 kHz | ✅ |
+| 2 | AMR-WB | 3GPP | TS 26.173 (fixed-point), TS 26.204 (float-point) | 6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85 kbps | 16 kHz | ✅ |
+| 3 | EVS | 3GPP | TS 26.441–26.451 | 5.9–128 kbps | 8, 16, 32, 48 kHz | ✅ |
+| 4 | G.722 | ITU-T | G.722 (2009) | 64, 56, 48 kbps | 16 kHz | ✅ |
+| 5 | LC3 | ETSI / ISO | TS 103 634 | 16–320 kbps | 8, 16, 32, 48 kHz | ✅ |
+| 6 | LC3+ | ETSI / Fraunhofer | (ETSI, not Bluetooth SIG) | 16–320+ kbps | 8, 16, 32, 48 kHz | ✅ |
+| 7 | Opus | IETF | RFC 6716 | 6–510 kbps | 8, 12, 16, 24, 48 kHz | ✅ |
+| 8 | SBC/mSBC | Bluetooth SIG | A2DP / HFP 1.7 | 128–512 kbps | 16, 32, 44.1, 48 kHz | ✅ |
+| 9 | G.723.1 | ITU-T | G.723.1 (2006) | 5.3, 6.3 kbps | 8 kHz | ✅ |
+| 10 | G.726 | ITU-T | G.726 (1990) | 16, 24, 32, 40 kbps | 8 kHz | ✅ |
+| 11 | G.729 | ITU-T | G.729 Annex B | 8 kbps | 8 kHz | ✅ |
+| 12 | G.729.1 | ITU-T | G.729.1 (2008) | 8–32 kbps | 8, 16 kHz | ✅ |
+| 13 | Codec2 | freedesktop.org | Codec 2 | 700–3200 bps | 8 kHz | ✅ |
+| 14 | IVAS | 3GPP | TS 26.258 v18.2.0 | 5.9–512 kbps | 8, 16, 32, 48 kHz | ✅ |
+| 15 | G.722.1 | ITU-T | G.722.1 (2005) + Annex C | 24, 32, 48 kbps | 16, 32 kHz | ✅ |
+| 16 | MP3 | ISO/IETF | MPEG-1/2 Layer III | 32–320 kbps | 8–48 kHz | ✅ |
+| 17 | Lyra | Google | Lyra v2 | 3.2–9.2 kbps | 16 kHz | 🔧 Bazel |
+| 18 | AMBE/IMBE | DVSI | AMBE+2 / IMBE | 2.0–7.2 kbps | 8 kHz | 🔧 No encoder |
+| 19 | G.719 | ITU-T | G.719 (2008) | 32–96 kbps | 16, 32, 48 kHz | ❌ Blocked |
+| 20 | G.718 | ITU-T | G.718 (2008) + Annex B/C | 8–32 kbps | 8, 16 kHz | ❌ Blocked |
 
 ### Reference Implementation Sources
 
