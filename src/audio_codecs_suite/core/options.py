@@ -196,6 +196,34 @@ class G7221DecodeOptions:
 
 
 @dataclass(frozen=True)
+class MP3QualityOptions:
+    """MP3 quality/encoding mode options.
+
+    Attributes:
+        quality: Encoding quality (0=best/slowest, 9=worst/fastest).
+            Default is 2 (high quality).
+        mode: Channel mode: 's' (stereo), 'j' (joint stereo),
+            'f' (forced stereo), 'm' (mono), 'a' (auto). Default 'j'.
+    """
+
+    quality: int = field(default=2, kw_only=True)
+    mode: str = field(default="j", kw_only=True)
+
+
+@dataclass(frozen=True)
+class MP3EncodeOptions(BitrateOptions, SampleRateOptions, MP3QualityOptions):
+    """MP3 encode options — bitrate, sample rate, and quality.
+
+    Common bitrates: 64, 96, 128, 192, 256, 320 kbps.
+    """
+
+
+@dataclass(frozen=True)
+class MP3DecodeOptions:
+    """MP3 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
 class LC3EncodeOptions(BitrateOptions, SampleRateOptions):
     """LC3 encode options — bitrate and optional sample rate."""
 

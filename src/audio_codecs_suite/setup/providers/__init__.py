@@ -16,6 +16,7 @@ from audio_codecs_suite.setup.providers.itu_codecs import G723Provider, G726Prov
 from audio_codecs_suite.setup.providers.ivas import IVASProvider
 from audio_codecs_suite.setup.providers.lc3 import LC3Provider
 from audio_codecs_suite.setup.providers.lc3plus import LC3PlusProvider
+from audio_codecs_suite.setup.providers.mp3 import MP3Provider
 from audio_codecs_suite.setup.providers.opus import OpusProvider
 from audio_codecs_suite.setup.providers.sbc import SBCProvider
 
@@ -33,6 +34,7 @@ __all__ = [
     "IVASProvider",
     "LC3PlusProvider",
     "LC3Provider",
+    "MP3Provider",
     "OpusProvider",
     "SBCProvider",
     "detect_build_tools",

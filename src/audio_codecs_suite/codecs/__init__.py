@@ -20,6 +20,7 @@ from audio_codecs_suite.codecs.g729_1 import G729_1Codec  # noqa: F401
 from audio_codecs_suite.codecs.ivas import IVASCodec  # noqa: F401
 from audio_codecs_suite.codecs.lc3 import LC3Codec  # noqa: F401
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec  # noqa: F401
+from audio_codecs_suite.codecs.mp3 import MP3Codec  # noqa: F401
 from audio_codecs_suite.codecs.opus import OpusCodec  # noqa: F401
 from audio_codecs_suite.codecs.passthrough import PassthroughCodec  # noqa: F401
 from audio_codecs_suite.codecs.sbc import SBCCodec  # noqa: F401
@@ -38,6 +39,7 @@ __all__ = [
     "IVASCodec",
     "LC3Codec",
     "LC3PlusCodec",
+    "MP3Codec",
     "OpusCodec",
     "PassthroughCodec",
     "SBCCodec",
