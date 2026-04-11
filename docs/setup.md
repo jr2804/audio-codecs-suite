@@ -43,6 +43,7 @@ audio-codecs status
 | G.729.1 | ITU-T G.729.1 | ITU-T HTTPS ZIP | `make` | ❌ | ❌ | ❌ | ❌ Source issues |
 | LC3 | Bluetooth SIG LC3 | GitHub `git clone` | `make` | ⚠️ | ✅¹ | 🔧 | ⚠️ Shared lib path issue |
 | LC3plus | ETSI TS 103 634 | GitHub `git clone` | `make` | ⚠️ | ✅¹ | 🔧 | ⚠️ Under investigation |
+| IVAS | 3GPP TS 26.258 Rel-17 | 3GPP HTTPS ZIP | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs (6 executables) |
 | Opus | IETF RFC 6716 | HTTPS tarball / pre-built | `autotools` | 🔧 | 🔧 | 📦 | 🔧 Needs opus-tools source |
 | SBC/mSBC | Bluetooth SIG SBC | GitHub `git clone` | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs (16–48 kHz) |
 
@@ -96,6 +97,7 @@ Currently, **only Opus on Windows** ships pre-built binaries. All other codecs r
 | G.729.1 | N/A — not working |
 | LC3 | No — compile from GitHub (google/liblc3) |
 | LC3plus | No — compile from GitHub (arkq/LC3plus) |
+| IVAS | No — compile from 3GPP source |
 | Opus | **Windows only** — pre-built opus-tools from Mozilla; Linux/macOS need source build |
 | SBC/mSBC | No — compile from GitHub (google/libsbc) |
 
@@ -107,7 +109,7 @@ For a quick start with the most reliable codecs:
 
 ```bash
 # Recommended (fully working, auto-build with gcc + make)
-audio-codecs setup amr amr-wb evs sbc
+audio-codecs setup amr amr-wb evs ivas sbc
 
 # Add if cmake is available
 audio-codecs setup codec2

@@ -8,6 +8,7 @@ This section covers each codec: its history, standardization, technical characte
 - [AMR-WB (Adaptive Multi-Rate Wideband)](amr_wb.md)
 - [EVS (Enhanced Voice Services)](evs.md)
 - [G.722](g722.md)
+- [IVAS (Immersive Voice and Audio Services)](ivas.md)
 - [LC3plus](lc3plus.md)
 
 ## Quick comparison
@@ -26,6 +27,7 @@ This section covers each codec: its history, standardization, technical characte
 | LC3 | 2020 | Bluetooth SIG | NB/WB/SWB/FB | 10+ (16–320 kbps) | 8–48 kHz |
 | LC3plus | 2020 | ETSI | NB/WB/SWB/FB | 7+ (16–160 kbps) | 8–96 kHz |
 | Opus | 2012 | IETF | NB–FB | 6–510 kbps | 8–48 kHz |
+| IVAS | 2022 | 3GPP | NB–FB, immersive | 5.9–512 kbps (format-dependent) | 8–48 kHz |
 | SBC/mSBC | 2004 | Bluetooth SIG | NB/WB | 64–345 kbps | 8–48 kHz |
 
 **NB** = Narrowband (300–3400 Hz), **WB** = Wideband (100–7000 Hz),
@@ -48,6 +50,7 @@ This section covers each codec: its history, standardization, technical characte
 | G.729.1 | ❌ | ❌ | ❌ | — | No | ❌ Source issues |
 | LC3 | ⚠️ | ✅¹ | 🔧 | `make` | No | ⚠️ Shared lib path |
 | LC3plus | ⚠️ | ✅¹ | 🔧 | `make` | No | ⚠️ Under investigation |
+| IVAS | ✅ | ✅¹ | 🔧 | `make` (GCC) | No | ✅ |
 | Opus | 🔧 | 🔧 | 📦 | `autotools` / pre-built | Windows only | 🔧 Needs opus-tools |
 | SBC/mSBC | ✅ | ✅¹ | 🔧 | `make` | No | ✅ (16–48 kHz) |
 

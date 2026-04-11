@@ -20,6 +20,7 @@ Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate 
 | **LC3** | Bluetooth SIG | ETSI | NB/WB/SWB/FB | 16–320 kbps | 8–48 kHz |
 | **LC3plus** | TS 103 634 | ETSI | NB/WB/SWB/FB | 16–160 kbps | 8–96 kHz |
 | **Opus** | RFC 6716 | IETF | NB–FB | 6–320 kbps | 8–48 kHz |
+| **IVAS** | TS 26.258 | 3GPP | NB–FB, immersive | 5.9–512 kbps | 8–48 kHz |
 | **SBC/mSBC** | Bluetooth SIG | BT SIG | NB/WB | 64–345 kbps | 8–48 kHz |
 
 ## Quickstart
@@ -92,6 +93,7 @@ print(f"Decoded: {decoded.decoded_path}")
 | **G.729.1** | ❌ | ❌ | ❌ | ❌ | ❌ | `make` | No |
 | **LC3** | ⚠️ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
 | **LC3plus** | ⚠️ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **IVAS** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
 | **Opus** | 🔧 | 🔧 | 🔧 | 🔧 | 📦 | `autotools` | Windows only |
 | **SBC/mSBC** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
 
@@ -107,6 +109,7 @@ print(f"Decoded: {decoded.decoded_path}")
 | **AMR-WB** | 3GPP TS 26.204 | 16 kHz | 6.6–23.85 kbps (9 modes) | GCC Makefile |
 | **Codec 2** | drowe67/codec2 (git) | 8 kHz | 700–3200 bps | cmake build; mode is integer (e.g. `1300`, not `1.3`) |
 | **EVS** | 3GPP TS 26.443 | 8–48 kHz | 5.9–128 kbps | 3GPP Makefile; some modes require DTX flag |
+| **IVAS** | 3GPP TS 26.258 | 8–48 kHz | 5.9–512 kbps | Immersive audio (mono, stereo, ISM 1–4, SBA/Ambisonics, MASA, MC 5.1–7.1.4, ISM-SBA, ISM-MASA). Builds 6 executables |
 | **SBC** | google/libsbc (git) | 16/32/44.1/48 kHz | 64–345 kbps | Does NOT support 8 kHz despite being listed; mSBC mode for HFP |
 
 #### ⚠️ Builds but has runtime issues
@@ -164,6 +167,7 @@ No manual steps required. After setup, encode/decode work immediately.
 - **Opus**: `libopus` only builds `opus_demo`, not `opusenc`/`opusdec`. Those come from the separate `opus-tools` package. The provider currently downloads libopus source only.
 - **SBC**: The `esbc` binary does **not** support 8 kHz sample rate. Valid rates: 16, 32, 44.1, 48 kHz. The codec wrapper lists 8 kHz incorrectly.
 - **EVS**: Mode SC-VBR 5.9 kbps requires DTX enabled. Bandwidth-specific modes (NB/WB/SWB/FB) require bitrate within the mode's valid range.
+- **IVAS**: Mono decode uses EVS mode (`-evs` flag) internally — the reference code segfaults when using `MONO` OutputConf with EVS-mono bitstreams. ISM, MASA, ISM-SBA, ISM-MASA formats require metadata files for encoding.
 
 ## Requirements
 

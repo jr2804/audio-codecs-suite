@@ -90,6 +90,74 @@ codec.encode(path, G722EncodeOptions(bitrate=64.0))
 |-----------|------|---------|-------------|
 | `bitrate` | `float` | `64.0` | Bitrate in kbps. Options: 48, 56, 64 |
 
+### IVAS
+
+```python
+from audio_codecs_suite import IVASCodec, IVASEncodeOptions, IVASDecodeOptions
+
+codec = IVASCodec()
+
+# Encode
+result = codec.encode(path, IVASEncodeOptions(
+    bitrate=64.0,
+    audio_format="stereo",
+))
+
+# Decode
+decoded = codec.decode(result.encoded_path, opts=IVASDecodeOptions(output_config="STEREO"))
+```
+
+#### IVASEncodeOptions
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `bitrate` | `float` | `13.2` | Bitrate in kbps. Range: 5.9–512 (format-dependent) |
+| `audio_format` | `str` | `"mono"` | Format: `mono`, `stereo`, `ism`, `sba`, `masa`, `mc`, `ism_sba`, `ism_masa` |
+| `sample_rate` | `int \| None` | `None` | Override sample rate |
+| `dtx` | `bool` | `False` | Discontinuous Transmission |
+| `ism_count` | `int` | `1` | ISM objects (1–4) |
+| `ism_extended` | `bool` | `False` | Extended ISM metadata |
+| `ism_metadata_files` | `list \| None` | `None` | ISM metadata CSV paths |
+| `sba_order` | `int` | `1` | Ambisonics order (1–3) |
+| `sba_3d` | `bool` | `True` | Full 3D (True) or planar (False) |
+| `masa_channels` | `int` | `1` | MASA transport channels (1–2) |
+| `masa_metadata_file` | `str \| None` | `None` | MASA metadata file |
+| `mc_config` | `str` | `"5_1"` | MC layout: `5_1`, `7_1`, `5_1_2`, `5_1_4`, `7_1_4` |
+
+#### IVASDecodeOptions
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `output_config` | `str` | `"MONO"` | Output format: MONO, STEREO, 5_1, 7_1, FOA, HOA2, HOA3, BINAURAL, etc. |
+| `sample_rate` | `int \| None` | `None` | Override sample rate |
+| `hrtf_file` | `str \| None` | `None` | HRTF filter file |
+| `head_tracking_file` | `str \| None` | `None` | Head rotation trajectory |
+| `delay_compensation` | `bool` | `True` | Delay compensation |
+
+#### IVAS Utility methods
+
+```python
+# Render (format conversion without encode/decode)
+from audio_codecs_suite.core.options import IvasRenderOptions
+rendered = codec.render("input.wav", IvasRenderOptions(
+    input_format="5_1",
+    output_format="BINAURAL",
+))
+
+# Ambisonics convention conversion
+from audio_codecs_suite.core.options import IvasAmbiConvertOptions
+converted = codec.convert_ambisonics("foa.wav", IvasAmbiConvertOptions(
+    input_convention=0,  # ACN-SN3D
+    output_convention=1, # ACN-N3D
+))
+
+# ISAR split binaural → full binaural
+from audio_codecs_suite.core.options import IvasIsarRenderOptions
+binaural = codec.render_isar("split.wav", IvasIsarRenderOptions(
+    input_format="BINAURAL_SPLIT_PCM",
+))
+```
+
 ### LC3plus
 
 ```python
@@ -166,7 +234,7 @@ from audio_codecs_suite.core.registry import registry
 
 # List all registered codecs
 codecs = registry.list_all()
-print(codecs)  # ['amr', 'amr-wb', 'evs', 'g722', 'lc3plus', 'passthrough']
+print(codecs)  # ['amr', 'amr-wb', 'codec2', 'evs', 'g722', 'g723', 'g726', 'g729', 'g729_1', 'ivas', 'lc3', 'lc3plus', 'opus', 'passthrough', 'sbc']
 
 # Check installation status
 codecs_with_status = registry.list_all_with_status(config=CodecConfig())
