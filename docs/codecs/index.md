@@ -4,6 +4,7 @@ This section covers each codec: its history, standardization, technical characte
 
 ## Contents
 
+- [AMBE/IMBE (Multi-Band Excitation)](ambe.md)
 - [AMR (Adaptive Multi-Rate)](amr.md)
 - [AMR-WB (Adaptive Multi-Rate Wideband)](amr_wb.md)
 - [EVS (Enhanced Voice Services)](evs.md)
@@ -15,6 +16,7 @@ This section covers each codec: its history, standardization, technical characte
 
 | Codec | Year | SDO | Audio Bandwidth | Bitrate Options | Native SR |
 |-------|------|-----|-----------------|-----------------|-----------|
+| AMBE/IMBE | 1997 | DVSI | NB | 4 (2400–4400 bps speech) | 8 kHz |
 | AMR | 1999 | 3GPP | NB | 9 (4.75–12.2 kbps) | 8 kHz |
 | AMR-WB | 2001 | 3GPP | WB | 9 (6.6–23.85 kbps) | 16 kHz |
 | Codec 2 | 2012 | Open-source | NB | 7 (700–3200 bps) | 8 kHz |
@@ -39,6 +41,7 @@ This section covers each codec: its history, standardization, technical characte
 
 | Codec | Linux | macOS | Windows | Build System | Pre-built | Runtime |
 |-------|:-----:|:-----:|:-------:|:------------:|:---------:|:-------:|
+| AMBE/IMBE | ✅ | ✅¹ | 🔧 | `cmake` | No | ✅ |
 | AMR | ✅ | ✅¹ | 🔧 | `make` (GCC) | No | ✅ |
 | AMR-WB | ✅ | ✅¹ | 🔧 | `make` (GCC) | No | ✅ |
 | Codec 2 | ✅ | ✅¹ | 🔧 | `cmake` | No | ✅ |

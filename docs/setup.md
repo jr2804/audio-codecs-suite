@@ -34,6 +34,7 @@ audio-codecs status
 |-------|----------|--------|------------|:-----:|:-----:|:-------:|----------------|
 | AMR | 3GPP TS 26.104 Rel-15 | 3GPP HTTPS ZIP | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
 | AMR-WB | 3GPP TS 26.204 Rel-15 | 3GPP HTTPS ZIP | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
+| AMBE/IMBE | DVSI (open-source mbelib-neo) | GitHub `git clone` | `cmake` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs (AMBE+IMBE modes) |
 | Codec 2 | — (open-source) | GitHub `git clone` | `cmake` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
 | EVS | 3GPP TS 26.443 Rel-17 | 3GPP HTTPS ZIP | `make` | ✅ | ✅¹ | 🔧 | ✅ Builds & runs |
 | G.722 | ITU-T G.722 | GitHub `git clone` | `make` | ⚠️ | ✅¹ | 🔧 | ⚠️ Builds, wrapper needs fixing |
@@ -89,6 +90,7 @@ Currently, **only Opus on Windows** ships pre-built binaries. All other codecs r
 | AMR | No — compile from 3GPP source |
 | AMR-WB | No — compile from 3GPP source |
 | Codec 2 | No — compile from GitHub source |
+| AMBE/IMBE | No — compile from GitHub (arancormonk/mbelib-neo) |
 | EVS | No — compile from 3GPP source |
 | G.722 | No — compile from GitHub source |
 | G.723.1 | N/A — not working |

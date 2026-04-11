@@ -10,6 +10,7 @@ Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate 
 |-------|----------|-----|-----------|---------|-------------|
 | **AMR** | TS 26.104 | 3GPP | NB | 4.75–12.2 kbps | 8 kHz |
 | **AMR-WB** | TS 26.204 | 3GPP | WB | 6.6–23.85 kbps | 16 kHz |
+| **AMBE/IMBE** | DVSI proprietary | DVSI | NB | 2.4–4.4 kbps (speech) | 8 kHz |
 | **Codec 2** | — | Open-source | NB | 0.7–3.2 kbps | 8 kHz |
 | **EVS** | TS 26.443 | 3GPP | NB/WB/SWB/FB | 5.9–128 kbps | 8–48 kHz |
 | **G.722** | G.722 | ITU-T | WB | 48/56/64 kbps | 16 kHz |
@@ -84,6 +85,7 @@ print(f"Decoded: {decoded.decoded_path}")
 |-------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **AMR** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
 | **AMR-WB** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
+| **AMBE/IMBE** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `cmake` | No |
 | **Codec 2** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `cmake` | No |
 | **EVS** | ✅ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
 | **G.722** | ⚠️ | ✅¹ | ✅¹ | ✅¹ | 🔧 | `make` | No |
@@ -107,6 +109,7 @@ print(f"Decoded: {decoded.decoded_path}")
 |-------|--------|-------------|----------|-------|
 | **AMR** | 3GPP TS 26.104 | 8 kHz | 4.75–12.2 kbps (9 modes) | GCC Makefile |
 | **AMR-WB** | 3GPP TS 26.204 | 16 kHz | 6.6–23.85 kbps (9 modes) | GCC Makefile |
+| **AMBE/IMBE** | arancormonk/mbelib-neo (git) | 8 kHz | 2.4–4.4 kbps speech (3.6–7.2 kbps channel) | cmake build; library API, not CLI tools. AMBE 3600x2400/2450 + IMBE 7200x4400/7100x4400 |
 | **Codec 2** | drowe67/codec2 (git) | 8 kHz | 700–3200 bps | cmake build; mode is integer (e.g. `1300`, not `1.3`) |
 | **EVS** | 3GPP TS 26.443 | 8–48 kHz | 5.9–128 kbps | 3GPP Makefile; some modes require DTX flag |
 | **IVAS** | 3GPP TS 26.258 | 8–48 kHz | 5.9–512 kbps | Immersive audio (mono, stereo, ISM 1–4, SBA/Ambisonics, MASA, MC 5.1–7.1.4, ISM-SBA, ISM-MASA). Builds 6 executables |
