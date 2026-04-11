@@ -170,6 +170,32 @@ class LC3PlusDecodeOptions(FrameDurationOptions):
 
 
 @dataclass(frozen=True)
+class G7221BandwidthOptions:
+    """G.722.1 audio bandwidth selection.
+
+    Attributes:
+        bandwidth: Audio bandwidth in Hz. 7000 (7 kHz, main body)
+            or 14000 (14 kHz, Annex C). Default is 7000.
+    """
+
+    bandwidth: int = field(default=7000, kw_only=True)
+
+
+@dataclass(frozen=True)
+class G7221EncodeOptions(BitrateOptions, G7221BandwidthOptions):
+    """G.722.1 encode options — bitrate and bandwidth.
+
+    7 kHz mode: 24 or 32 kbps at 16 kHz sample rate.
+    14 kHz mode (Annex C): 24, 32, or 48 kbps at 32 kHz sample rate.
+    """
+
+
+@dataclass(frozen=True)
+class G7221DecodeOptions:
+    """G.722.1 decode options — no configurable parameters."""
+
+
+@dataclass(frozen=True)
 class LC3EncodeOptions(BitrateOptions, SampleRateOptions):
     """LC3 encode options — bitrate and optional sample rate."""
 

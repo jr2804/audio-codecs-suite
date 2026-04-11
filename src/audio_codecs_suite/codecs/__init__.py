@@ -12,6 +12,7 @@ from audio_codecs_suite.codecs.amr_wb import AMRWBCodec  # noqa: F401
 from audio_codecs_suite.codecs.codec2 import Codec2Codec  # noqa: F401
 from audio_codecs_suite.codecs.evs import EVSCodec  # noqa: F401
 from audio_codecs_suite.codecs.g722 import G722Codec  # noqa: F401
+from audio_codecs_suite.codecs.g7221 import G7221Codec  # noqa: F401
 from audio_codecs_suite.codecs.g723 import G723Codec  # noqa: F401
 from audio_codecs_suite.codecs.g726 import G726Codec  # noqa: F401
 from audio_codecs_suite.codecs.g729 import G729Codec  # noqa: F401
@@ -28,6 +29,7 @@ __all__ = [
     "AMRWBCodec",
     "Codec2Codec",
     "EVSCodec",
+    "G7221Codec",
     "G722Codec",
     "G723Codec",
     "G726Codec",
