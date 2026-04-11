@@ -88,13 +88,6 @@ class G7221Codec(SubprocessCodec):
     )
 
     @override
-    def sample_rate_for_opts(self, opts: G7221EncodeOptions) -> int:
-        """Return sample rate based on bandwidth mode."""
-        if opts.bandwidth == 14000:
-            return 32000
-        return 16000
-
-    @override
     def encode(
         self,
         input_path: Path,
@@ -102,7 +95,7 @@ class G7221Codec(SubprocessCodec):
         output_path: Path | None = None,
     ) -> Path:
         """Encode and write sidecar metadata."""
-        result = super().encode(input_path, opts, output_path)
+        result = super().encode(input_path, opts, output_path)  # type: ignore[arg-type]
         _write_sidecar(result, opts.bitrate, opts.bandwidth)
         return result
 
@@ -154,15 +147,9 @@ class G7221Codec(SubprocessCodec):
             "0",  # packed format
             str(encoded),
             str(raw_output),
-            str(int(bitrate_kbps * 1000)),
+            str(int(float(bitrate_kbps) * 1000)),
             str(bandwidth),
         ]
-
-    @override
-    def _decode_sample_rate(self, opts: G7221DecodeOptions) -> int:
-        """Return decode sample rate based on sidecar bandwidth."""
-        # Will be called with default opts — need to determine from encoded
-        return 16000  # overridden per-call in decode via sidecar
 
     @override
     def decode(
@@ -176,7 +163,7 @@ class G7221Codec(SubprocessCodec):
         meta = _read_sidecar(encoded_path)
         bandwidth = meta.get("bandwidth", 7000)
 
-        result = super().decode(encoded_path, output_path, opts=opts)
+        result = super().decode(encoded_path, output_path, opts=opts)  # type: ignore[arg-type]
 
         # Rewrite the WAV with correct sample rate if Annex C
         if bandwidth == 14000 and result.is_file():
@@ -184,3 +171,16 @@ class G7221Codec(SubprocessCodec):
             sf.write(str(result), samples, 32000, subtype="PCM_16")
 
         return result
+
+    @staticmethod
+    def sample_rate_for_opts(opts: G7221EncodeOptions) -> int:
+        """Return sample rate based on bandwidth mode."""
+        if opts.bandwidth == 14000:
+            return 32000
+        return 16000
+
+    @override
+    def _decode_sample_rate(self, opts: G7221DecodeOptions) -> int:  # type: ignore[override]
+        """Return decode sample rate based on sidecar bandwidth."""
+        # Will be called with default opts — need to determine from encoded
+        return 16000  # overridden per-call in decode via sidecar

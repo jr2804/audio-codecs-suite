@@ -154,7 +154,8 @@ class TestG7221Provider:
         assert G7221Provider.DECODER_NAME == "g7221_decoder"
 
     def test_license_text(self) -> None:
-        text = G7221Provider.license_text(G7221Provider)
+        provider = G7221Provider()
+        text = provider.license_text()
         assert "Polycom" in text
         assert "G.722.1" in text
 

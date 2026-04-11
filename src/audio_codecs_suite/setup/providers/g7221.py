@@ -118,22 +118,6 @@ class G7221Provider(SetupProvider):
 
         return fixed_dir
 
-    @staticmethod
-    def _patch_stl_round(source_dir: Path) -> None:
-        """Patch ITU-T STL round() conflict with libc round()."""
-        # Rename in STL headers/sources
-        for f in source_dir.glob("**/*"):
-            if f.is_file() and f.suffix in {".c", ".h"}:
-                try:
-                    text = f.read_text(errors="replace")
-                except OSError:
-                    continue
-                # Only patch files that contain the STL round function
-                if "round" not in text:
-                    continue
-                text = re.sub(r"\bround\b", "itu_round", text)
-                f.write_text(text)
-
     @override
     def build(self, source_dir: Path) -> Path:
         """Build G.722.1 encoder and decoder from ITU-T fixed-point source."""
@@ -181,3 +165,19 @@ class G7221Provider(SetupProvider):
             "\n"
             "Reference: https://www.itu.int/rec/T-REC-G.722.1\n"
         )
+
+    @staticmethod
+    def _patch_stl_round(source_dir: Path) -> None:
+        """Patch ITU-T STL round() conflict with libc round()."""
+        # Rename in STL headers/sources
+        for f in source_dir.glob("**/*"):
+            if f.is_file() and f.suffix in {".c", ".h"}:
+                try:
+                    text = f.read_text(errors="replace")
+                except OSError:
+                    continue
+                # Only patch files that contain the STL round function
+                if "round" not in text:
+                    continue
+                text = re.sub(r"\bround\b", "itu_round", text)
+                f.write_text(text)

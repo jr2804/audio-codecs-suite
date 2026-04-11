@@ -112,7 +112,7 @@ class MP3Codec(SubprocessCodec):
             "--quiet",
             "-r",  # raw PCM input
             "-s",
-            str(self._get_target_sr(opts)),
+            str(self._get_target_sr(opts)),  # type: ignore[arg-type]
             "--bitwidth",
             "16",
             "--signed",
@@ -150,11 +150,6 @@ class MP3Codec(SubprocessCodec):
         return cmd
 
     @override
-    def _decode_sample_rate(self, opts: MP3DecodeOptions) -> int:
-        """MP3 decode sample rate is determined by the stream."""
-        return self.sample_rate
-
-    @override
     def decode(
         self,
         encoded_path: Path,
@@ -170,7 +165,7 @@ class MP3Codec(SubprocessCodec):
             raise AudioFormatError(str(encoded_path), "Encoded file not found")
 
         if opts is None:
-            opts = self._default_decode_opts()
+            opts = self._default_decode_opts()  # type: ignore[assignment]
 
         if output_path is None:
             output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
@@ -187,3 +182,7 @@ class MP3Codec(SubprocessCodec):
             raise CodecError(msg)
 
         return wav_output
+
+    def _decode_sample_rate(self, opts: MP3DecodeOptions) -> int:  # type: ignore[override]
+        """MP3 decode sample rate is determined by the stream."""
+        return self.sample_rate

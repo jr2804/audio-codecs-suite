@@ -113,7 +113,8 @@ class TestMP3Provider:
         assert MP3Provider.DECODER_NAME == "mpg123"
 
     def test_license_text(self) -> None:
-        text = MP3Provider.license_text(MP3Provider)
+        provider = MP3Provider()
+        text = provider.license_text()
         assert "LAME" in text
         assert "mpg123" in text
         assert "LGPL" in text
