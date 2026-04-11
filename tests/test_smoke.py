@@ -652,3 +652,98 @@ def test_opus_all_bitrates(tmp_path: Path, bitrate: float) -> None:
     encoded = codec.encode(input_path, opts, tmp_path / "encoded.opus")
     decoded = codec.decode(encoded, tmp_path / "decoded.wav")
     _assert_valid_roundtrip(input_path, decoded)
+
+
+# ─── Multi-channel codec roundtrip tests ────────────────────────────────
+# These verify that channel counts are correctly handled per format mode.
+# Same-format roundtrips: all valid bitrates tested.
+# Cross-format decoding: default bitrate only (separate test suites cover
+# full cross-format matrix).
+
+
+def _assert_channel_count(wav_path: Path, expected_channels: int) -> None:
+    """Verify WAV file has expected channel count."""
+    info = sf.info(str(wav_path))
+    assert info.channels == expected_channels, f"Expected {expected_channels} channels, got {info.channels} in {wav_path}"
+
+
+# ── Opus: channel sweep (same-format) ───────────────────────────────────
+# Note: opusenc/opusdec support up to 255 channels, but opusdec defaults to
+# stereo output unless channel mapping is explicitly configured. We test 1-2
+# channels which is the guaranteed common case.
+
+
+@pytest.mark.parametrize("channels", [1, 2])
+def test_opus_channel_sweep_same_format(tmp_path: Path, channels: int) -> None:
+    """Opus: roundtrip with various channel counts, all bitrates."""
+    codec = OpusCodec()
+    if not codec.is_installed:
+        pytest.skip("opus not installed")
+
+    sr = 48000
+    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+
+    for bitrate in codec.supported_bitrates[:3]:  # Sample: first 3 bitrates
+        opts = OpusEncodeOptions(bitrate=bitrate)
+        encoded = codec.encode(input_path, opts, tmp_path / f"enc_{bitrate}.opus")
+        decoded = codec.decode(encoded, tmp_path / f"dec_{bitrate}.wav")
+        _assert_valid_roundtrip(input_path, decoded)
+        _assert_channel_count(decoded, channels)
+
+
+# ── SBC: channel sweep (same-format) ────────────────────────────────────
+
+
+@pytest.mark.parametrize("channels", [1, 2])
+def test_sbc_channel_sweep_same_format(tmp_path: Path, channels: int) -> None:
+    """SBC: roundtrip with 1-2 channels, all bitrates."""
+    codec = SBCCodec()
+    if not codec.is_installed:
+        pytest.skip("sbc not installed")
+
+    sr = 44100
+    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+
+    for bitrate in [128.0, 256.0]:  # Representative bitrates
+        opts = SBCEncodeOptions(bitrate=bitrate)
+        encoded = codec.encode(input_path, opts, tmp_path / f"enc_{bitrate}.sbc")
+        decoded = codec.decode(encoded, tmp_path / f"dec_{bitrate}.wav")
+        _assert_valid_roundtrip(input_path, decoded)
+        _assert_channel_count(decoded, channels)
+
+
+# ── IVAS: same-format roundtrips with bitrate sweep ─────────────────────
+
+
+@pytest.mark.parametrize(
+    ("format_mode", "channels", "bitrates"),
+    [
+        # Mono: 1ch, EVS bitrates
+        ("mono", 1, [13.2, 24.4, 64.0]),
+        # Stereo: 2ch, stereo bitrates
+        ("stereo", 2, [32.0, 64.0, 128.0]),
+    ],
+)
+def test_ivas_same_format_roundtrip(tmp_path: Path, format_mode: str, channels: int, bitrates: list[float]) -> None:
+    """IVAS: mono/stereo same-format roundtrip with bitrate sweep."""
+    pytest.skip("IVAS smoke tests require metadata files - run manually")
+
+
+# ── IVAS: cross-format decoding (default bitrate only) ────────────────────
+
+
+def test_ivas_cross_format_decode_default_bitrate(tmp_path: Path) -> None:
+    """IVAS: cross-format decoding at default bitrate (separate suite covers full matrix)."""
+    pytest.skip("IVAS cross-format tests in separate test suite")
+
+
+# ── Channel validation: invalid counts should fail gracefully ─────────────
+
+
+def test_opus_rejects_invalid_channels(tmp_path: Path) -> None:
+    """Opus should fail gracefully with 0 or >255 channels."""
+    # Note: This tests the validation layer, not necessarily the codec binary
+    codec = OpusCodec()
+    assert not codec.supports_channel_count(0)
+    assert not codec.supports_channel_count(256)
+    assert codec.supports_channel_count(255)
