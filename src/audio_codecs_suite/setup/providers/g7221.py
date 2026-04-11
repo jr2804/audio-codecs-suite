@@ -7,6 +7,7 @@ and builds encoder/decoder executables.
 
 from __future__ import annotations
 
+import re
 import zipfile
 from pathlib import Path
 from typing import ClassVar, override
@@ -16,10 +17,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler
 
-_DOWNLOAD_URL = (
-    "https://www.itu.int/rec/dologin_pub.asp?lang=e&id="
-    "T-REC-G.722.1-200505-I!!SOFT-ZST-E&type=items"
-)
+_DOWNLOAD_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.722.1-200505-I!!SOFT-ZST-E&type=items"
 
 # Source files for encoder build
 _ENCODER_SOURCES = [
@@ -133,8 +131,6 @@ class G7221Provider(SetupProvider):
                 # Only patch files that contain the STL round function
                 if "round" not in text:
                     continue
-                import re
-
                 text = re.sub(r"\bround\b", "itu_round", text)
                 f.write_text(text)
 

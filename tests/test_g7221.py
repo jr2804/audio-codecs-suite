@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from unittest.mock import MagicMock, patch
-
-import pytest
+from unittest.mock import patch
 
 from audio_codecs_suite.codecs.g7221 import G7221Codec, _read_sidecar, _write_sidecar
 from audio_codecs_suite.core.options import G7221DecodeOptions, G7221EncodeOptions
+from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.setup.providers import G7221Provider
 
 
 class TestG7221Options:
@@ -148,19 +147,13 @@ class TestG7221Provider:
     """Tests for the G.722.1 setup provider."""
 
     def test_provider_registered(self) -> None:
-        from audio_codecs_suite.setup.providers import G7221Provider
-
         assert G7221Provider.codec_name == "g7221"
 
     def test_encoder_decoder_names(self) -> None:
-        from audio_codecs_suite.setup.providers import G7221Provider
-
         assert G7221Provider.ENCODER_NAME == "g7221_encoder"
         assert G7221Provider.DECODER_NAME == "g7221_decoder"
 
     def test_license_text(self) -> None:
-        from audio_codecs_suite.setup.providers import G7221Provider
-
         text = G7221Provider.license_text(G7221Provider)
         assert "Polycom" in text
         assert "G.722.1" in text
@@ -170,15 +163,11 @@ class TestG7221Registry:
     """Tests for codec registry integration."""
 
     def test_codec_registered(self) -> None:
-        from audio_codecs_suite.core.registry import registry
-
         codec = registry.get("g7221")
         assert codec is not None
         assert codec.name == "g7221"
 
     def test_format_mode_bitrates(self) -> None:
-        from audio_codecs_suite.core.registry import registry
-
         codec = registry.get("g7221")
         fm_7khz = codec.format_modes[0]
         fm_14khz = codec.format_modes[1]

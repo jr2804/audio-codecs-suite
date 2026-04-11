@@ -24,6 +24,8 @@ import json
 from pathlib import Path
 from typing import ClassVar, override
 
+import soundfile as sf
+
 from audio_codecs_suite.core.codec import ChannelRange, FormatMode
 from audio_codecs_suite.core.options import G7221DecodeOptions, G7221EncodeOptions
 from audio_codecs_suite.core.registry import registry
@@ -178,9 +180,6 @@ class G7221Codec(SubprocessCodec):
 
         # Rewrite the WAV with correct sample rate if Annex C
         if bandwidth == 14000 and result.is_file():
-            import numpy as np
-            import soundfile as sf
-
             samples, _ = sf.read(str(result), dtype="int16")
             sf.write(str(result), samples, 32000, subtype="PCM_16")
 

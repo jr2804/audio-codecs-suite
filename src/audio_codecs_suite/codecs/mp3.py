@@ -23,6 +23,11 @@ from audio_codecs_suite.core.codec import ChannelRange, FormatMode
 from audio_codecs_suite.core.options import MP3DecodeOptions, MP3EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
+from audio_codecs_suite.exceptions import (
+    AudioFormatError,
+    CodecError,
+    CodecNotInstalledError,
+)
 
 
 @registry.register
@@ -35,11 +40,31 @@ class MP3Codec(SubprocessCodec):
 
     name: ClassVar[str] = "mp3"
     supported_bitrates: ClassVar[tuple[float, ...]] = (
-        32.0, 40.0, 48.0, 56.0, 64.0, 80.0, 96.0, 112.0,
-        128.0, 160.0, 192.0, 224.0, 256.0, 320.0,
+        32.0,
+        40.0,
+        48.0,
+        56.0,
+        64.0,
+        80.0,
+        96.0,
+        112.0,
+        128.0,
+        160.0,
+        192.0,
+        224.0,
+        256.0,
+        320.0,
     )
     supported_sample_rates: ClassVar[tuple[int, ...]] = (
-        8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000,
+        8000,
+        11025,
+        12000,
+        16000,
+        22050,
+        24000,
+        32000,
+        44100,
+        48000,
     )
     default_bitrate: ClassVar[float | None] = 128.0
     EncodeOptions = MP3EncodeOptions
@@ -86,12 +111,18 @@ class MP3Codec(SubprocessCodec):
             str(self._encoder_path()),
             "--quiet",
             "-r",  # raw PCM input
-            "-s", str(self._get_target_sr(opts)),
-            "--bitwidth", "16",
-            "--signed", "--little-endian",
-            "-b", str(int(opts.bitrate)),
-            "-q", str(opts.quality),
-            "-m", opts.mode,
+            "-s",
+            str(self._get_target_sr(opts)),
+            "--bitwidth",
+            "16",
+            "--signed",
+            "--little-endian",
+            "-b",
+            str(int(opts.bitrate)),
+            "-q",
+            str(opts.quality),
+            "-m",
+            opts.mode,
             str(raw_input),
             str(output),
         ]
@@ -112,7 +143,8 @@ class MP3Codec(SubprocessCodec):
         cmd = [
             str(self._decoder_path()),
             "--quiet",
-            "-w", str(raw_output),
+            "-w",
+            str(raw_output),
             str(encoded),
         ]
         return cmd
@@ -131,15 +163,10 @@ class MP3Codec(SubprocessCodec):
         opts: MP3DecodeOptions | None = None,
     ) -> Path:
         """Decode MP3 — mpg123 writes WAV directly, no raw PCM step."""
-        import numpy as np
-        import soundfile as sf
-
         if not self._decoder_path().is_file():
-            from audio_codecs_suite.exceptions import CodecNotInstalledError
             raise CodecNotInstalledError(self.name)
 
         if not encoded_path.is_file():
-            from audio_codecs_suite.exceptions import AudioFormatError
             raise AudioFormatError(str(encoded_path), "Encoded file not found")
 
         if opts is None:
@@ -156,7 +183,6 @@ class MP3Codec(SubprocessCodec):
         self._run_codec(cmd, "decoding")
 
         if not wav_output.is_file():
-            from audio_codecs_suite.exceptions import CodecError
             msg = f"{self.name} decoding produced no output"
             raise CodecError(msg)
 

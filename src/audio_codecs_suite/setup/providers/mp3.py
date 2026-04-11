@@ -6,27 +6,19 @@ from source. Both use standard autotools build chains.
 
 from __future__ import annotations
 
+import shutil
 import tarfile
-import zipfile
 from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.core.runners import run_build_command
-from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler
 
 _LAME_VERSION = "3.100"
 _MPG123_VERSION = "1.32.10"
 
-_LAME_URL = (
-    f"https://sourceforge.net/projects/lame/files/lame/"
-    f"{_LAME_VERSION}/lame-{_LAME_VERSION}.tar.gz/download"
-)
-_MPG123_URL = (
-    f"https://sourceforge.net/projects/mpg123/files/mpg123/"
-    f"{_MPG123_VERSION}/mpg123-{_MPG123_VERSION}.tar.bz2/download"
-)
+_LAME_URL = f"https://sourceforge.net/projects/lame/files/lame/{_LAME_VERSION}/lame-{_LAME_VERSION}.tar.gz/download"
+_MPG123_URL = f"https://sourceforge.net/projects/mpg123/files/mpg123/{_MPG123_VERSION}/mpg123-{_MPG123_VERSION}.tar.bz2/download"
 
 
 @register_provider
@@ -73,7 +65,7 @@ class MP3Provider(SetupProvider):
                     codec_name=self.codec_name,
                 )
             with tarfile.open(lame_tar) as tf:
-                tf.extractall(source_dir)
+                tf.extractall(source_dir, filter="data")
 
         # Download + extract mpg123
         if not mpg123_dir.is_dir():
@@ -84,7 +76,7 @@ class MP3Provider(SetupProvider):
                     codec_name=self.codec_name,
                 )
             with tarfile.open(mpg123_tar) as tf:
-                tf.extractall(source_dir)
+                tf.extractall(source_dir, filter="data")
 
         return source_dir
 
@@ -99,8 +91,7 @@ class MP3Provider(SetupProvider):
         lame_install = self.build_dir / "lame-install"
         if not (lame_install / "bin" / "lame").is_file():
             run_build_command(
-                ["./configure", "--disable-shared", "--enable-static",
-                 f"--prefix={lame_install}"],
+                ["./configure", "--disable-shared", "--enable-static", f"--prefix={lame_install}"],
                 codec_name=self.codec_name,
                 cwd=lame_dir,
             )
@@ -120,8 +111,7 @@ class MP3Provider(SetupProvider):
         mpg123_install = self.build_dir / "mpg123-install"
         if not (mpg123_install / "bin" / "mpg123").is_file():
             run_build_command(
-                ["./configure", "--disable-shared", "--enable-static",
-                 f"--prefix={mpg123_install}"],
+                ["./configure", "--disable-shared", "--enable-static", f"--prefix={mpg123_install}"],
                 codec_name=self.codec_name,
                 cwd=mpg123_dir,
             )
@@ -137,8 +127,6 @@ class MP3Provider(SetupProvider):
             )
 
         # Copy binaries to bin dir
-        import shutil
-
         shutil.copy2(lame_install / "bin" / "lame", self._bin_dir / "lame")
         shutil.copy2(mpg123_install / "bin" / "mpg123", self._bin_dir / "mpg123")
 

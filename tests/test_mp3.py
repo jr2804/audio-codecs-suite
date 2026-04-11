@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
-
 from audio_codecs_suite.codecs.mp3 import MP3Codec
 from audio_codecs_suite.core.options import MP3DecodeOptions, MP3EncodeOptions
+from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.setup.providers import MP3Provider
 
 
 class TestMP3Options:
@@ -106,19 +106,13 @@ class TestMP3Provider:
     """Tests for the MP3 setup provider."""
 
     def test_provider_registered(self) -> None:
-        from audio_codecs_suite.setup.providers import MP3Provider
-
         assert MP3Provider.codec_name == "mp3"
 
     def test_encoder_decoder_names(self) -> None:
-        from audio_codecs_suite.setup.providers import MP3Provider
-
         assert MP3Provider.ENCODER_NAME == "lame"
         assert MP3Provider.DECODER_NAME == "mpg123"
 
     def test_license_text(self) -> None:
-        from audio_codecs_suite.setup.providers import MP3Provider
-
         text = MP3Provider.license_text(MP3Provider)
         assert "LAME" in text
         assert "mpg123" in text
@@ -129,8 +123,6 @@ class TestMP3Registry:
     """Tests for codec registry integration."""
 
     def test_codec_registered(self) -> None:
-        from audio_codecs_suite.core.registry import registry
-
         codec = registry.get("mp3")
         assert codec is not None
         assert codec.name == "mp3"
