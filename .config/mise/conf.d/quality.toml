@@ -25,3 +25,17 @@ run = [
   "cytoscnpy . --json --include-tests --secrets --danger --quality --clones --clone-similarity 0.7 --fix --apply",
   "cytoscnpy stats . --all --json"
 ]
+
+[tasks.sloppylint]
+description = "Run sloppylint analysis"
+run = [
+  "sloppylint ./src ./tests --strict -f json"
+]
+
+[tasks.slop-detect]
+description = "Run AI slop detector analysis"
+run = [
+  "slop-detector --init",
+  "slop-detector --project . --cross-file --json",
+  "slop-detector --project . --self-calibrate --apply-calibration --json"
+]

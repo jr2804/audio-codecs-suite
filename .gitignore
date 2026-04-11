@@ -38,3 +38,6 @@ skills-lock.json
 # GrepAI config directory
 .grepai/
 .cytoscnpy
+
+# slop-detector: governance config (contains codebase complexity surface — keep private)
+.slopconfig.yaml

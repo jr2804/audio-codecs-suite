@@ -16,6 +16,9 @@ bun = "latest"
 ripgrep = "latest"
 "github:peteretelej/tree" = { version = "latest", rename_exe = "tree-cli" }
 
+"pipx:sloppylint" = "latest"
+"pipx:ai-slop-detector[all]" = "latest"
+
 [settings.npm]
 package_manager = "bun"
 
