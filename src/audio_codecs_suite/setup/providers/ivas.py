@@ -1,0 +1,157 @@
+"""Per-codec download and build recipes — IVAS (Immersive Voice and Audio Services).
+
+Downloads and builds the 3GPP TS 26.258 floating-point C reference implementation.
+"""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import ClassVar, override
+
+from audio_codecs_suite.core.runners import run_build_command
+from audio_codecs_suite.exceptions import BuildError
+from audio_codecs_suite.setup.manager import SetupProvider, register_provider
+from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.providers._download import download_file
+
+
+@register_provider
+class IVASProvider(SetupProvider):
+    """Download and build the 3GPP IVAS floating-point reference codec.
+
+    Source: 3GPP TS 26.258 (floating-point C code).
+    URL: https://www.3gpp.org/ftp/Specs/archive/26_series/26.258/
+
+    The IVAS codec is an extension of EVS supporting immersive audio formats:
+    mono, stereo, multi-channel (5.1, 7.1, 5.1.2, 5.1.4, 7.1.4),
+    Ambisonics/SBA (FOA, HOA2, HOA3), MASA, ISM, and combined formats.
+
+    Encoders: IVAS_cod, IVAS_cod_fmtsw
+    Decoders: IVAS_dec
+    Renderers: IVAS_rend, ISAR_post_rend
+    Utilities: ambi_converter
+    """
+
+    codec_name = "ivas"
+    standard_version: ClassVar[str] = "3GPP TS 26.258 Rel-18 v18.2.0"
+    source_version: ClassVar[str] = "IVAS-FL-3.0 (26258-j20.zip)"
+    required_tools = frozenset({"make"})
+
+    SOURCE_URL = "https://www.3gpp.org/ftp/Specs/archive/26_series/26.258/26258-j20.zip"
+
+    ENCODER_NAME = "IVAS_cod"
+    DECODER_NAME = "IVAS_dec"
+    RENDERER_NAME = "IVAS_rend"
+    POST_REND_NAME = "ISAR_post_rend"
+    ENCODER_FMTSW_NAME = "IVAS_cod_fmtsw"
+    AMBI_CONVERTER_NAME = "ambi_converter"
+
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Download the IVAS source from 3GPP FTP.
+
+        The outer ZIP contains a DOCX spec + inner ZIP with the C source.
+        We extract only the inner ZIP.
+
+        Returns:
+            Path to the extracted c-code directory.
+        """
+        source_dir = self.build_dir / "src"
+        source_dir.mkdir(parents=True, exist_ok=True)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            outer_zip = tmp_path / "26258-j20.zip"
+
+            download_file(self.SOURCE_URL, outer_zip)
+
+            with zipfile.ZipFile(outer_zip) as zf:
+                # Find inner ZIP (e.g. 26258_IVAS-FL-3_0.zip)
+                inner_candidates = [n for n in zf.namelist() if n.endswith(".zip") and "IVAS" in n.upper()]
+                if not inner_candidates:
+                    raise BuildError(
+                        self.codec_name,
+                        "IVAS source zip not found in archive",
+                    )
+                inner_name = inner_candidates[0]
+                zf.extract(inner_name, tmp_path)
+                inner_zip = tmp_path / inner_name
+
+            with zipfile.ZipFile(inner_zip) as zf:
+                zf.extractall(source_dir)
+
+        c_code_dir = source_dir / "c-code"
+        if not c_code_dir.is_dir():
+            raise BuildError(
+                self.codec_name,
+                f"Expected c-code/ dir not found in {source_dir}",
+            )
+
+        return c_code_dir
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build the IVAS encoder, decoder, and renderer."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        makefile = source_dir / "Makefile"
+        if not makefile.is_file():
+            raise BuildError(self.codec_name, f"Makefile not found in {source_dir}")
+
+        compiler = detect_compiler() or "gcc"
+        run_build_command(
+            ["make", f"CC={compiler}", "OPTIM=2"],
+            codec_name=self.codec_name,
+            cwd=source_dir,
+        )
+
+        # Copy all built executables
+        exe_names = [
+            self.ENCODER_NAME,
+            self.DECODER_NAME,
+            self.RENDERER_NAME,
+            self.POST_REND_NAME,
+            self.ENCODER_FMTSW_NAME,
+            self.AMBI_CONVERTER_NAME,
+        ]
+        for exe_name in exe_names:
+            src = source_dir / exe_name
+            if src.is_file():
+                shutil.move(str(src), str(self._bin_dir / exe_name))
+
+        # Verify at least encoder and decoder exist
+        for required in (self.ENCODER_NAME, self.DECODER_NAME):
+            if not (self._bin_dir / required).is_file():
+                raise BuildError(
+                    self.codec_name,
+                    f"Built executable '{required}' not found",
+                )
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "3GPP IVAS Floating-point Reference Implementation\n"
+            "Source: TS 26.258\n"
+            "\n"
+            "This reference code is provided by 3GPP for evaluation purposes.\n"
+            "The IVAS codec is protected by patents. Use of this code for\n"
+            "evaluation and testing is generally permitted. Commercial use\n"
+            "may require licensing from the patent holders.\n"
+            "\n"
+            "See 3GPP website for full terms: https://www.3gpp.org/\n"
+        )

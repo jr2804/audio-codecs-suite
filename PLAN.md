@@ -196,3 +196,93 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - All C reference code needs a C compiler (gcc/clang) and cmake (for LC3/LC3+). The setup manager should check for these prerequisites.
 - Some 3GPP reference code may use fixed-point arithmetic — float-point versions exist for most speech codecs.
 - EVS has the most complex build (two separate packages: encoder + decoder).
+
+## IVAS Implementation Plan (3GPP TS 26.258)
+
+**Source:** 3GPP TS 26.258 v18.2.0 (`26258-j20.zip` → `26258_IVAS-FL-3_0.zip`, 178 MB, 977 files)
+**Build:** GNU Makefile in `c-code/`, produces `IVAS_cod`, `IVAS_dec`, `IVAS_rend`, `ISAR_post_rend`, `IVAS_cod_fmtsw`, `ambi_converter`
+
+### IVAS Audio Formats & Channels
+
+| Format | Encoder Flag | Channels | Notes |
+|--------|-------------|----------|-------|
+| EVS Mono | *(default)* | 1 | Full EVS interop, 5.9–128 kbps |
+| Stereo | `-stereo` | 2 | Stereo/binaural |
+| ISM 1–4 | `-ism [+Ch Files]` | 1–4 | Object-based, + metadata CSVs |
+| SBA (Ambisonics) | `-sba +/-Order` | 4/9/16 | Order 1→4ch, 2→9ch, 3→16ch |
+| MASA | `-masa Ch File` | 1–2 | + metadata `.met` file |
+| MC | `-mc InputConf` | 6/8/10/12 | 5.1(6), 7.1(8), 5.1.2(8), 5.1.4(10), 7.1.4(12) |
+| ISM-SBA | `-ism_sba` | up to 20 | Object + Scene combined |
+| ISM-MASA | `-ism_masa` | up to 6 | Object + MASA combined |
+
+**Max encoder input:** 16 channels (HOA3 / combined)
+**Max decoder output:** 16 speakers (custom layouts)
+**Decoder output configs:** MONO, STEREO, 5_1, 7_1, 5_1_2, 5_1_4, 7_1_4, FOA, HOA2, HOA3, BINAURAL, BINAURAL_ROOM_IR, BINAURAL_ROOM_REVERB, BINAURAL_SPLIT_CODED, BINAURAL_SPLIT_PCM, EXT
+
+### Bitrates (bps)
+
+- EVS Mono: 5900(VBR), 7200–128000
+- AMR-WB IO: 6600–23850
+- Stereo: 13200–256000
+- ISM (1–4): 13200–512000
+- SBA/MASA/MC/ISM-SBA/ISM-MASA: 13200–512000
+
+### Sample Rates: 8, 16, 32, 48 kHz
+
+---
+
+### Phase 1: Provider + EVS-Mono Interop
+**Goal:** Download, build, and run IVAS codec in EVS-mono mode (simplest path, validates build).
+
+- [ ] IVAS provider (`setup/providers/ivas.py`): download `26258-j20.zip`, extract inner ZIP, `make` in `c-code/`
+- [ ] IVAS codec wrapper (`codecs/ivas.py`): standalone (not SubprocessCodec), EVS-mono encode/decode
+- [ ] IVAS options: `IVASEncodeOptions`, `IVASDecodeOptions` (mono subset)
+- [ ] Basic tests: provider download+build, mono encode/decode roundtrip
+- [ ] Register `ivas` in codec registry
+
+### Phase 2: Multi-Channel Formats (Stereo, MC, SBA)
+**Goal:** Support multi-channel interleaved WAV I/O and format-specific encoder flags.
+
+- [ ] Extend I/O layer for multi-channel WAV (interleaved channels)
+- [ ] Add `IvasAudioFormat` enum: MONO, STEREO, MC_5_1, MC_7_1, MC_5_1_2, MC_5_1_4, MC_7_1_4, SBA_FOA, SBA_HOA2, SBA_HOA3
+- [ ] Extend `IVASEncodeOptions` with `audio_format`, `mc_config`, `sba_order`, `sba_3d`
+- [ ] Extend `IVASDecodeOptions` with `output_config`
+- [ ] CLI args updated for IVAS format selection
+- [ ] Tests for stereo, 5.1, FOA roundtrips
+
+### Phase 3: Object-Based Audio (ISM) with Metadata
+**Goal:** Support ISM 1–4 with CSV metadata sidecar files.
+
+- [ ] ISM metadata model: parse/generate ISM CSV files (azimuth, elevation, radius, spread, gain, yaw, pitch, non-diegetic)
+- [ ] Extend `IVASEncodeOptions` with `ism_count`, `ism_extended`, `ism_metadata_files`
+- [ ] Encoder CLI construction for ISM format
+- [ ] Tests with synthetic ISM metadata + multi-object audio
+
+### Phase 4: MASA + Combined Formats (ISM-SBA, ISM-MASA)
+**Goal:** Full IVAS format coverage including MASA metadata.
+
+- [ ] MASA metadata model: parse `.met` files
+- [ ] MASA encode with metadata sidecar
+- [ ] ISM-SBA combined format
+- [ ] ISM-MASA combined format
+- [ ] Tests for all combined formats
+
+### Phase 5: Decoder Rendering + Binaural Output
+**Goal:** Full decoder output rendering capabilities.
+
+- [ ] Binaural rendering with head tracking (quaternion/Euler trajectory files)
+- [ ] HRTF filter file support
+- [ ] Renderer config file support
+- [ ] Room reverb rendering
+- [ ] Standalone `IVAS_rend` wrapper for offline rendering
+- [ ] Custom loudspeaker layout files
+
+### Phase 6: Format Switching + Utilities
+**Goal:** Advanced IVAS features.
+
+- [ ] `IVAS_cod_fmtsw` wrapper (format switching across frames)
+- [ ] `ambi_converter` wrapper (Ambisonics convention conversion)
+- [ ] `ISAR_post_rend` wrapper (split binaural rendering)
+- [ ] RTP/VOIP mode support in decoder
+- [ ] DTX/CNG support
+- [ ] Full characterization test suite

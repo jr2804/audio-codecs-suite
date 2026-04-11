@@ -262,3 +262,146 @@ class SBCEncodeOptions(BitrateOptions, SampleRateOptions, SbcOptions):
 @dataclass(frozen=True)
 class SBCDecodeOptions:
     """SBC decode options — no configurable parameters."""
+
+
+# ── IVAS options ──────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class IvasAudioFormatOptions:
+    """IVAS audio format selection.
+
+    Attributes:
+        audio_format: Input audio format.
+            MONO: EVS-compatible mono (default).
+            STEREO: Stereo / binaural.
+            ISM: Individual Source Metadata (object-based, 1–4 objects).
+            SBA: Scene-Based Audio (Ambisonics ACN/SN3D).
+            MASA: Metadata-Assisted Spatial Audio.
+            MC: Multi-channel loudspeaker layout.
+            ISM_SBA: Combined object + scene.
+            ISM_MASA: Combined object + MASA.
+    """
+
+    audio_format: str = field(default="mono", kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasIsmOptions:
+    """IVAS ISM (Individual Source Metadata) options.
+
+    Attributes:
+        ism_count: Number of ISM objects (1–4).
+        ism_extended: Use extended metadata (radius, yaw, pitch).
+            Only available at 64 kbps and above.
+        ism_metadata_files: List of metadata CSV file paths, one per object.
+            Use ``None`` entries for objects without metadata.
+    """
+
+    ism_count: int = field(default=1, kw_only=True)
+    ism_extended: bool = field(default=False, kw_only=True)
+    ism_metadata_files: list[str | None] | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasSbaOptions:
+    """IVAS SBA (Scene-Based Audio / Ambisonics) options.
+
+    Attributes:
+        sba_order: Ambisonics order (1=FOA, 2=HOA2, 3=HOA3).
+        sba_3d: Use full 3D components (True) or 2D/planar only (False).
+    """
+
+    sba_order: int = field(default=1, kw_only=True)
+    sba_3d: bool = field(default=True, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasMasaOptions:
+    """IVAS MASA (Metadata-Assisted Spatial Audio) options.
+
+    Attributes:
+        masa_channels: Number of MASA transport channels (1 or 2).
+        masa_metadata_file: Path to MASA metadata file (.met).
+    """
+
+    masa_channels: int = field(default=1, kw_only=True)
+    masa_metadata_file: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasMcOptions:
+    """IVAS MC (Multi-Channel) options.
+
+    Attributes:
+        mc_config: Loudspeaker configuration name.
+            Supported: "5_1", "7_1", "5_1_2", "5_1_4", "7_1_4".
+    """
+
+    mc_config: str = field(default="5_1", kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasDecodeOutputOptions:
+    """IVAS decoder output configuration.
+
+    Attributes:
+        output_config: Output audio format from decoder.
+            Supported: MONO, STEREO, 5_1, 7_1, 5_1_2, 5_1_4, 7_1_4,
+            FOA, HOA2, HOA3, BINAURAL, BINAURAL_ROOM_IR, BINAURAL_ROOM_REVERB,
+            BINAURAL_SPLIT_CODED, BINAURAL_SPLIT_PCM, EXT.
+            Can also be a path to a custom loudspeaker layout file.
+    """
+
+    output_config: str = field(default="MONO", kw_only=True)
+
+
+@dataclass(frozen=True)
+class IvasRenderingOptions:
+    """IVAS binaural rendering options.
+
+    Attributes:
+        hrtf_file: Path to HRTF filter file (.bin).
+        head_tracking_file: Path to head rotation trajectory file (.csv).
+        tracking_type: Head orientation tracking type.
+            One of: "none", "ref", "avg", "ref_vec", "ref_vec_lev".
+        render_config_file: Path to renderer configuration file.
+        room_size: Room size for reverb rendering: "S", "M", or "L".
+    """
+
+    hrtf_file: str | None = field(default=None, kw_only=True)
+    head_tracking_file: str | None = field(default=None, kw_only=True)
+    tracking_type: str | None = field(default=None, kw_only=True)
+    render_config_file: str | None = field(default=None, kw_only=True)
+    room_size: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IVASEncodeOptions(
+    BitrateOptions,
+    SampleRateOptions,
+    IvasAudioFormatOptions,
+    IvasIsmOptions,
+    IvasSbaOptions,
+    IvasMasaOptions,
+    IvasMcOptions,
+    DtxOptions,
+    BitstreamFormatOptions,
+):
+    """IVAS encode options — all audio formats supported.
+
+    The ``audio_format`` field selects the encoding mode.
+    Only the options relevant to the selected format are used;
+    others are ignored.
+    """
+
+
+@dataclass(frozen=True)
+class IVASDecodeOptions(
+    SampleRateOptions,
+    IvasDecodeOutputOptions,
+    IvasRenderingOptions,
+    BitstreamFormatOptions,
+    DelayCompensationOptions,
+):
+    """IVAS decode options — output format, rendering, and bitstream config."""

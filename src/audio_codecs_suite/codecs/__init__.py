@@ -16,6 +16,7 @@ from audio_codecs_suite.codecs.g723 import G723Codec  # noqa: F401
 from audio_codecs_suite.codecs.g726 import G726Codec  # noqa: F401
 from audio_codecs_suite.codecs.g729 import G729Codec  # noqa: F401
 from audio_codecs_suite.codecs.g729_1 import G729_1Codec  # noqa: F401
+from audio_codecs_suite.codecs.ivas import IVASCodec  # noqa: F401
 from audio_codecs_suite.codecs.lc3 import LC3Codec  # noqa: F401
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec  # noqa: F401
 from audio_codecs_suite.codecs.opus import OpusCodec  # noqa: F401
@@ -32,6 +33,7 @@ __all__ = [
     "G726Codec",
     "G729Codec",
     "G729_1Codec",
+    "IVASCodec",
     "LC3Codec",
     "LC3PlusCodec",
     "OpusCodec",

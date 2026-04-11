@@ -1,0 +1,446 @@
+"""IVAS (Immersive Voice and Audio Services) codec wrapper.
+
+Wraps the 3GPP TS 26.258 reference implementation CLI executables.
+Supports all IVAS audio formats: mono, stereo, ISM, SBA, MASA, MC,
+ISM-SBA, and ISM-MASA.
+"""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+from typing import ClassVar, override
+
+from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.codec import CodecProtocol
+from audio_codecs_suite.core.options import (
+    IVASDecodeOptions,
+    IVASEncodeOptions,
+)
+from audio_codecs_suite.exceptions import (
+    AudioFormatError,
+    CodecError,
+    CodecNotInstalledError,
+)
+from audio_codecs_suite.setup.platform import detect_platform
+
+# ── IVAS format → channel count mapping ──────────────────────────────────
+
+_FORMAT_CHANNELS: dict[str, int] = {
+    "mono": 1,
+    "stereo": 2,
+    "mc_5_1": 6,
+    "mc_7_1": 8,
+    "mc_5_1_2": 8,
+    "mc_5_1_4": 10,
+    "mc_7_1_4": 12,
+}
+
+_SBA_ORDER_CHANNELS: dict[int, int] = {
+    1: 4,  # FOA
+    2: 9,  # HOA2
+    3: 16,  # HOA3
+}
+
+# EVS-mono bitrates (kbps)
+_EVS_BITRATES: tuple[float, ...] = (
+    5.9,
+    7.2,
+    8.0,
+    9.6,
+    13.2,
+    16.4,
+    24.4,
+    32.0,
+    48.0,
+    64.0,
+    96.0,
+    128.0,
+)
+
+# IVAS stereo bitrates (kbps)
+_STEREO_BITRATES: tuple[float, ...] = (
+    13.2,
+    16.4,
+    24.4,
+    32.0,
+    48.0,
+    64.0,
+    80.0,
+    96.0,
+    128.0,
+    160.0,
+    192.0,
+    256.0,
+)
+
+# IVAS immersive bitrates (SBA, MASA, MC, ISM-SBA, ISM-MASA) (kbps)
+_IMMERSIVE_BITRATES: tuple[float, ...] = (
+    13.2,
+    16.4,
+    24.4,
+    32.0,
+    48.0,
+    64.0,
+    80.0,
+    96.0,
+    128.0,
+    160.0,
+    192.0,
+    256.0,
+    384.0,
+    512.0,
+)
+
+# ISM bitrates depend on object count (kbps)
+_ISM_BITRATES: dict[int, tuple[float, ...]] = {
+    1: (13.2, 16.4),
+    2: (13.2, 16.4, 24.4, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0),
+    3: (24.4, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0, 160.0, 192.0, 256.0, 384.0),
+    4: (24.4, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0, 160.0, 192.0, 256.0, 384.0, 512.0),
+}
+
+_MC_CONFIGS: frozenset[str] = frozenset({"5_1", "7_1", "5_1_2", "5_1_4", "7_1_4"})
+
+_DECODE_OUTPUT_CONFIGS: frozenset[str] = frozenset(
+    {
+        "MONO",
+        "STEREO",
+        "5_1",
+        "7_1",
+        "5_1_2",
+        "5_1_4",
+        "7_1_4",
+        "FOA",
+        "HOA2",
+        "HOA3",
+        "BINAURAL",
+        "BINAURAL_ROOM_IR",
+        "BINAURAL_ROOM_REVERB",
+        "BINAURAL_SPLIT_CODED",
+        "BINAURAL_SPLIT_PCM",
+        "EXT",
+    }
+)
+
+
+# Format → (prefix for matching, handler key)
+_FORMAT_HANDLERS: dict[str, str] = {
+    "ism": "ism",
+    "sba": "sba",
+    "masa": "masa",
+    "mc": "mc",
+    "ism_sba": "ism_sba",
+    "ism_masa": "ism_masa",
+}
+
+
+def _channels_for_format(fmt: str, opts: IVASEncodeOptions) -> int:
+    """Calculate channel count for non-trivial IVAS formats."""
+    # Combined formats
+    if fmt == "ism_sba":
+        sba_ch = _SBA_ORDER_CHANNELS.get(opts.sba_order, 4)
+        return opts.ism_count + sba_ch
+    if fmt == "ism_masa":
+        return opts.ism_count + opts.masa_channels
+
+    # ISM standalone
+    if fmt.startswith("ism"):
+        return opts.ism_count
+
+    # SBA, MASA, MC — compute via helper
+    return _channels_simple(fmt, opts)
+
+
+def _channels_simple(fmt: str, opts: IVASEncodeOptions) -> int:
+    """Channel count for SBA, MASA, and MC formats."""
+    if fmt.startswith("sba"):
+        if not opts.sba_3d:
+            return sum(2 * n + 1 for n in range(opts.sba_order + 1))
+        return _SBA_ORDER_CHANNELS.get(opts.sba_order, 4)
+    if fmt.startswith("masa"):
+        return opts.masa_channels
+    if fmt.startswith("mc"):
+        return _FORMAT_CHANNELS.get(f"mc_{opts.mc_config}", 6)
+    return 1
+
+
+def _get_input_channels(opts: IVASEncodeOptions) -> int:
+    """Determine the number of input channels for the given format."""
+    fmt = opts.audio_format.lower()
+    if fmt in ("mono", "stereo"):
+        return _FORMAT_CHANNELS[fmt]
+    return _channels_for_format(fmt, opts)
+
+
+def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:
+    """Build encoder flags for the selected audio format."""
+    fmt = opts.audio_format.lower()
+    flags: list[str] = []
+
+    if fmt == "stereo":
+        flags.append("-stereo")
+    elif fmt.startswith("ism") and not fmt.startswith("ism_"):
+        flags.append("-ism")
+        if opts.ism_extended:
+            flags.append(f"+{opts.ism_count}")
+        else:
+            flags.append(str(opts.ism_count))
+        flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    elif fmt.startswith("sba"):
+        sign = "+" if opts.sba_3d else "-"
+        flags.extend(["-sba", f"{sign}{opts.sba_order}"])
+    elif fmt.startswith("masa"):
+        flags.extend(["-masa", str(opts.masa_channels)])
+        if opts.masa_metadata_file:
+            flags.append(opts.masa_metadata_file)
+    elif fmt.startswith("mc"):
+        flags.extend(["-mc", opts.mc_config])
+    elif fmt == "ism_sba":
+        sign = "+" if opts.sba_3d else "-"
+        flags.extend(["-ism_sba", str(opts.ism_count), f"{sign}{opts.sba_order}"])
+        flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    elif fmt == "ism_masa":
+        flags.extend(
+            [
+                "-ism_masa",
+                str(opts.ism_count),
+                str(opts.masa_channels),
+            ]
+        )
+        flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+        if opts.masa_metadata_file:
+            flags.append(opts.masa_metadata_file)
+    # mono is default, no flag needed
+
+    return flags
+
+
+class IVASCodec(CodecProtocol):
+    """IVAS codec wrapper — all immersive audio formats.
+
+    Supports: mono (EVS interop), stereo, ISM 1–4, SBA (Ambisonics),
+    MASA, MC (5.1, 7.1, etc.), ISM-SBA, ISM-MASA.
+
+    The encoder (IVAS_cod) reads multi-channel WAV and outputs IVAS bitstreams.
+    The decoder (IVAS_dec) reads IVAS bitstreams and outputs multi-channel WAV.
+    """
+
+    name: ClassVar[str] = "ivas"
+    supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
+    default_bitrate: ClassVar[float | None] = 13200.0
+    default_extension: ClassVar[str] = ".ivas"
+    EncodeOptions = IVASEncodeOptions
+    DecodeOptions = IVASDecodeOptions
+
+    supported_bitrates: ClassVar[tuple[float, ...]] = (
+        5.9,
+        7.2,
+        8.0,
+        9.6,
+        13.2,
+        16.4,
+        24.4,
+        32.0,
+        48.0,
+        64.0,
+        80.0,
+        96.0,
+        128.0,
+        160.0,
+        192.0,
+        256.0,
+        384.0,
+        512.0,
+    )
+
+    def __init__(self, config: CodecConfig | None = None) -> None:
+        super().__init__(config)
+        platform_info = detect_platform()
+        self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
+
+    @property
+    def sample_rate(self) -> int:
+        return self.supported_sample_rates[-1]  # 48000
+
+    def _encoder_path(self) -> Path:
+        return self._bin_dir / "IVAS_cod"
+
+    def _decoder_path(self) -> Path:
+        return self._bin_dir / "IVAS_dec"
+
+    def _build_encode_cmd(
+        self,
+        input_path: Path,
+        output_path: Path,
+        opts: IVASEncodeOptions,
+    ) -> list[str]:
+        """Build the IVAS_cod command line for the given format."""
+        cmd = [str(self._encoder_path())]
+
+        # Format-specific flags
+        cmd.extend(_build_format_flags(opts))
+
+        # DTX
+        if opts.dtx:
+            if opts.dtx_sid_interval is not None:
+                cmd.extend(["-dtx", str(opts.dtx_sid_interval)])
+            else:
+                cmd.append("-dtx")
+
+        # Bitstream format
+        if opts.bitstream_format == "mime":
+            cmd.append("-mime")
+
+        # Bitrate (in bps for IVAS)
+        bitrate_bps = int(opts.bitrate * 1000)
+        cmd.append(str(bitrate_bps))
+
+        # Sample rate (in kHz)
+        sr = opts.sample_rate or 48000
+        cmd.append(str(sr // 1000))
+
+        # Input and output files
+        cmd.append(str(input_path))
+        cmd.append(str(output_path))
+
+        return cmd
+
+    def _build_decode_cmd(
+        self,
+        encoded_path: Path,
+        output_path: Path,
+        opts: IVASDecodeOptions,
+    ) -> list[str]:
+        """Build the IVAS_dec command line."""
+        cmd = [str(self._decoder_path())]
+
+        # Bitstream format
+        if opts.bitstream_format == "mime":
+            cmd.append("-mime")
+
+        # Delay compensation
+        if not opts.delay_compensation:
+            cmd.append("-no_delay_cmp")
+
+        # Rendering options
+        if opts.hrtf_file:
+            cmd.extend(["-hrtf", opts.hrtf_file])
+        if opts.head_tracking_file:
+            cmd.extend(["-T", opts.head_tracking_file])
+        if opts.tracking_type:
+            cmd.extend(["-otr", opts.tracking_type])
+        if opts.render_config_file:
+            cmd.extend(["-render_config", opts.render_config_file])
+        if opts.room_size:
+            cmd.extend(["-room_size", opts.room_size])
+
+        # Output config — IVAS decoder always requires OutputConf
+        cmd.append(opts.output_config.upper())
+
+        # Sample rate (in kHz)
+        sr = opts.sample_rate or 48000
+        cmd.append(str(sr // 1000))
+
+        # Input and output files
+        cmd.append(str(encoded_path))
+        cmd.append(str(output_path))
+
+        return cmd
+
+    def _run(self, cmd: list[str], operation: str) -> None:
+        """Run a subprocess with error handling."""
+        try:
+            result = subprocess.run(  # noqa: S603
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=600,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            msg = f"{self.name} {operation} timed out"
+            raise CodecError(msg) from None
+
+        if result.returncode != 0:
+            msg = f"{self.name} {operation} failed (exit {result.returncode}): {result.stderr}"
+            raise CodecError(msg)
+
+    @override
+    def encode(
+        self,
+        input_path: Path,
+        opts: IVASEncodeOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """Encode a WAV file to IVAS bitstream."""
+        if not self._encoder_path().is_file():
+            raise CodecNotInstalledError(self.name)
+
+        if not input_path.is_file():
+            raise AudioFormatError(str(input_path), "Input file not found")
+
+        if output_path is None:
+            output_path = self._config.temp_dir / f"{input_path.stem}.ivas"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = self._build_encode_cmd(input_path, output_path, opts)
+        self._run(cmd, "encoding")
+
+        if not output_path.is_file():
+            msg = f"{self.name} encoding produced no output"
+            raise CodecError(msg)
+
+        return output_path
+
+    @override
+    def decode(
+        self,
+        encoded_path: Path,
+        output_path: Path | None = None,
+        *,
+        opts: IVASDecodeOptions | None = None,
+    ) -> Path:
+        """Decode an IVAS bitstream back to WAV."""
+        if not self._decoder_path().is_file():
+            raise CodecNotInstalledError(self.name)
+
+        if not encoded_path.is_file():
+            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+
+        opts = opts or IVASDecodeOptions()
+
+        if output_path is None:
+            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = self._build_decode_cmd(encoded_path, output_path, opts)
+        self._run(cmd, "decoding")
+
+        if not output_path.is_file():
+            msg = f"{self.name} decoding produced no output"
+            raise CodecError(msg)
+
+        return output_path
+
+    @staticmethod
+    def validate_bitrate_for_format(opts: IVASEncodeOptions) -> None:
+        """Validate that the bitrate is valid for the selected format."""
+        fmt = opts.audio_format.lower()
+        br = opts.bitrate
+
+        if fmt == "mono":
+            valid = _EVS_BITRATES
+        elif fmt == "stereo":
+            valid = _STEREO_BITRATES
+        elif fmt.startswith("ism") and not fmt.startswith("ism_"):
+            valid = _ISM_BITRATES.get(opts.ism_count, _IMMERSIVE_BITRATES)
+        elif fmt in ("ism_sba", "ism_masa"):
+            valid = _IMMERSIVE_BITRATES
+        else:
+            # SBA, MASA, MC
+            valid = _IMMERSIVE_BITRATES
+
+        if br not in valid:
+            msg = f"Bitrate {br} kbps not valid for {fmt} format. Valid: {valid}"
+            raise CodecError(msg)

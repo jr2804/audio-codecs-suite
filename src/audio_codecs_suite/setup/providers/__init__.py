@@ -11,6 +11,7 @@ from audio_codecs_suite.setup.providers.amr_wb import AMRWBProvider
 from audio_codecs_suite.setup.providers.codec2 import Codec2Provider
 from audio_codecs_suite.setup.providers.evs import EVSProvider
 from audio_codecs_suite.setup.providers.g722 import G722Provider
+from audio_codecs_suite.setup.providers.ivas import IVASProvider
 from audio_codecs_suite.setup.providers.itu_codecs import G723Provider, G726Provider, G729_1Provider, G729Provider
 from audio_codecs_suite.setup.providers.lc3 import LC3Provider
 from audio_codecs_suite.setup.providers.lc3plus import LC3PlusProvider
