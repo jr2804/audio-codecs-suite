@@ -38,6 +38,7 @@ from audio_codecs_suite.codecs.lc3 import LC3Codec
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
 from audio_codecs_suite.codecs.opus import OpusCodec
 from audio_codecs_suite.codecs.sbc import SBCCodec
+from audio_codecs_suite.core.codec import ChannelRange, MetadataRequirement
 from audio_codecs_suite.core.options import (
     AMREncodeOptions,
     AMRWBEncodeOptions,
@@ -51,6 +52,7 @@ from audio_codecs_suite.core.options import (
     OpusEncodeOptions,
     SBCEncodeOptions,
 )
+from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.io.audio import read_audio_info
 
 # ── Constants ─────────────────────────────────────────────────────────────
@@ -516,6 +518,87 @@ def test_g723_all_modes(tmp_path: Path, bitrate: float) -> None:
     encoded = codec.encode(input_path, opts, tmp_path / "encoded.g723")
     decoded = codec.decode(encoded, tmp_path / "decoded.wav")
     _assert_valid_roundtrip(input_path, decoded)
+
+
+# ─── Smoke tests for codec capability metadata ────────────────────────────
+# These tests verify that the new ChannelRange, FormatMode, and MetadataRequirement
+# metadata is correctly annotated and functional.
+
+
+def test_all_codecs_have_channel_metadata() -> None:
+    """Verify all codecs declare channel constraints."""
+    for name in registry.list_names():
+        codec = registry.get(name)
+        assert hasattr(codec, "channels"), f"{name} missing channels attribute"
+        assert isinstance(codec.channels, ChannelRange), f"{name}.channels is not ChannelRange"
+
+
+def test_all_codecs_have_format_modes() -> None:
+    """Verify all codecs declare format_modes (may be empty)."""
+    for name in registry.list_names():
+        codec = registry.get(name)
+        assert hasattr(codec, "format_modes"), f"{name} missing format_modes attribute"
+        assert isinstance(codec.format_modes, tuple), f"{name}.format_modes is not tuple"
+
+
+@pytest.mark.parametrize(
+    ("codec_name", "expected_modes"),
+    [
+        ("evs", ["nb", "wb", "swb", "fb", "amr_wb_io"]),
+        ("opus", ["mono", "stereo", "multi"]),
+        ("sbc", ["sbc", "msbc"]),
+        ("ivas", ["mono", "stereo", "ism", "sba", "masa", "mc", "ism_sba", "ism_masa"]),
+    ],
+)
+def test_codec_format_mode_names(codec_name: str, expected_modes: list[str]) -> None:
+    """Verify codecs have expected format mode names."""
+    codec = registry.get(codec_name)
+    actual_modes = [fm.name for fm in codec.format_modes]
+    for mode in expected_modes:
+        assert mode in actual_modes, f"{codec_name} missing mode '{mode}'"
+
+
+@pytest.mark.parametrize(
+    ("codec_name", "mode_name", "expected_channels"),
+    [
+        ("opus", "mono", ChannelRange(1, 1)),
+        ("opus", "stereo", ChannelRange(2, 2)),
+        ("opus", "multi", ChannelRange(3, 255)),
+        ("sbc", "msbc", ChannelRange(1, 1)),
+        ("ivas", "mono", ChannelRange(1, 1)),
+        ("ivas", "stereo", ChannelRange(2, 2)),
+        ("ivas", "ism", ChannelRange(1, 4)),
+        ("ivas", "sba", ChannelRange(4, 16)),
+        ("ivas", "mc", ChannelRange(6, 12)),
+    ],
+)
+def test_format_mode_channel_constraints(codec_name: str, mode_name: str, expected_channels: ChannelRange) -> None:
+    """Verify format modes declare correct channel constraints."""
+    codec = registry.get(codec_name)
+    mode = codec.get_format_mode(mode_name)
+    assert mode is not None, f"{codec_name} missing mode '{mode_name}'"
+    assert mode.channels == expected_channels, f"{codec_name}.{mode_name} channels {mode.channels} != {expected_channels}"
+
+
+@pytest.mark.parametrize(
+    ("codec_name", "mode_name", "expected_metadata"),
+    [
+        ("ivas", "ism", MetadataRequirement.REQUIRED),
+        ("ivas", "masa", MetadataRequirement.REQUIRED),
+        ("ivas", "ism_sba", MetadataRequirement.REQUIRED),
+        ("ivas", "ism_masa", MetadataRequirement.REQUIRED),
+        ("ivas", "mono", MetadataRequirement.NONE),
+        ("ivas", "stereo", MetadataRequirement.NONE),
+        ("ivas", "sba", MetadataRequirement.NONE),
+        ("ivas", "mc", MetadataRequirement.NONE),
+    ],
+)
+def test_format_mode_metadata_requirements(codec_name: str, mode_name: str, expected_metadata: MetadataRequirement) -> None:
+    """Verify format modes declare correct metadata requirements."""
+    codec = registry.get(codec_name)
+    mode = codec.get_format_mode(mode_name)
+    assert mode is not None, f"{codec_name} missing mode '{mode_name}'"
+    assert mode.metadata == expected_metadata, f"{codec_name}.{mode_name} metadata {mode.metadata} != {expected_metadata}"
 
 
 # ── G.729: fixed 8kbps ───────────────────────────────────────────────────
