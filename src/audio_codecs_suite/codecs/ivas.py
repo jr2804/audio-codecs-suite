@@ -329,125 +329,6 @@ class IVASCodec(CodecProtocol):
     def sample_rate(self) -> int:
         return self.supported_sample_rates[-1]  # 48000
 
-    def _encoder_path(self) -> Path:
-        return self._bin_dir / "IVAS_cod"
-
-    def _decoder_path(self) -> Path:
-        return self._bin_dir / "IVAS_dec"
-
-    def _build_encode_cmd(
-        self,
-        input_path: Path,
-        output_path: Path,
-        opts: IVASEncodeOptions,
-    ) -> list[str]:
-        """Build the IVAS_cod command line for the given format."""
-        cmd = [str(self._encoder_path())]
-
-        # Format-specific flags
-        cmd.extend(_build_format_flags(opts))
-
-        # DTX
-        if opts.dtx:
-            if opts.dtx_sid_interval is not None:
-                cmd.extend(["-dtx", str(opts.dtx_sid_interval)])
-            else:
-                cmd.append("-dtx")
-
-        # Bitstream format
-        if opts.bitstream_format == "mime":
-            cmd.append("-mime")
-
-        # Bitrate (in bps for IVAS)
-        bitrate_bps = int(opts.bitrate * 1000)
-        cmd.append(str(bitrate_bps))
-
-        # Sample rate (in kHz)
-        sr = opts.sample_rate or 48000
-        cmd.append(str(sr // 1000))
-
-        # Input and output files
-        cmd.append(str(input_path))
-        cmd.append(str(output_path))
-
-        return cmd
-
-    def _build_decode_cmd(
-        self,
-        encoded_path: Path,
-        output_path: Path,
-        opts: IVASDecodeOptions,
-    ) -> list[str]:
-        """Build the IVAS_dec command line.
-
-        IVAS_dec has two modes:
-        - EVS mode:  ``IVAS_dec [Options] Fs bitstream_file output_file``
-        - IVAS mode: ``IVAS_dec [Options] OutputConf Fs bitstream_file output_file``
-
-        Mono output uses EVS mode (the reference code segfaults on
-        MONO OutputConf with EVS-mono bitstreams). All other output
-        configs use IVAS mode.
-        """
-        cmd = [str(self._decoder_path())]
-
-        is_evs_mode = opts.output_config.upper() == "MONO"
-
-        # EVS mode flag
-        if is_evs_mode:
-            cmd.append("-evs")
-
-        # Bitstream format
-        if opts.bitstream_format == "mime":
-            cmd.append("-mime")
-
-        # Delay compensation
-        if not opts.delay_compensation:
-            cmd.append("-no_delay_cmp")
-
-        # Rendering options (IVAS mode only)
-        if not is_evs_mode:
-            if opts.hrtf_file:
-                cmd.extend(["-hrtf", opts.hrtf_file])
-            if opts.head_tracking_file:
-                cmd.extend(["-T", opts.head_tracking_file])
-            if opts.tracking_type:
-                cmd.extend(["-otr", opts.tracking_type])
-            if opts.render_config_file:
-                cmd.extend(["-render_config", opts.render_config_file])
-            if opts.room_size:
-                cmd.extend(["-room_size", opts.room_size])
-
-            # Output config
-            cmd.append(opts.output_config.upper())
-
-        # Sample rate (in kHz)
-        sr = opts.sample_rate or 48000
-        cmd.append(str(sr // 1000))
-
-        # Input and output files
-        cmd.append(str(encoded_path))
-        cmd.append(str(output_path))
-
-        return cmd
-
-    def _run(self, cmd: list[str], operation: str) -> None:
-        """Run a subprocess with error handling."""
-        try:
-            result = subprocess.run(  # noqa: S603
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=600,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            msg = f"{self.name} {operation} timed out"
-            raise CodecError(msg) from None
-
-        if result.returncode != 0:
-            msg = f"{self.name} {operation} failed (exit {result.returncode}): {result.stderr}"
-            raise CodecError(msg)
-
     @override
     def encode(
         self,
@@ -504,42 +385,6 @@ class IVASCodec(CodecProtocol):
             raise CodecError(msg)
 
         return output_path
-
-    @staticmethod
-    def validate_bitrate_for_format(opts: IVASEncodeOptions) -> None:
-        """Validate that the bitrate is valid for the selected format."""
-        fmt = opts.audio_format.lower()
-        br = opts.bitrate
-
-        if fmt == "mono":
-            valid = _EVS_BITRATES
-        elif fmt == "stereo":
-            valid = _STEREO_BITRATES
-        elif fmt.startswith("ism") and not fmt.startswith("ism_"):
-            valid = _ISM_BITRATES.get(opts.ism_count, _IMMERSIVE_BITRATES)
-        elif fmt in ("ism_sba", "ism_masa"):
-            valid = _IMMERSIVE_BITRATES
-        else:
-            # SBA, MASA, MC
-            valid = _IMMERSIVE_BITRATES
-
-        if br not in valid:
-            msg = f"Bitrate {br} kbps not valid for {fmt} format. Valid: {valid}"
-            raise CodecError(msg)
-
-    # ── Utility methods ───────────────────────────────────────────────────
-
-    def _renderer_path(self) -> Path:
-        """Path to IVAS_rend executable."""
-        return self._bin_dir / "IVAS_rend"
-
-    def _post_rend_path(self) -> Path:
-        """Path to ISAR_post_rend executable."""
-        return self._bin_dir / "ISAR_post_rend"
-
-    def _ambi_converter_path(self) -> Path:
-        """Path to ambi_converter executable."""
-        return self._bin_dir / "ambi_converter"
 
     def render(
         self,
@@ -681,6 +526,161 @@ class IVASCodec(CodecProtocol):
             raise CodecError(msg)
 
         return output_path
+
+    @staticmethod
+    def validate_bitrate_for_format(opts: IVASEncodeOptions) -> None:
+        """Validate that the bitrate is valid for the selected format."""
+        fmt = opts.audio_format.lower()
+        br = opts.bitrate
+
+        if fmt == "mono":
+            valid = _EVS_BITRATES
+        elif fmt == "stereo":
+            valid = _STEREO_BITRATES
+        elif fmt.startswith("ism") and not fmt.startswith("ism_"):
+            valid = _ISM_BITRATES.get(opts.ism_count, _IMMERSIVE_BITRATES)
+        elif fmt in ("ism_sba", "ism_masa"):
+            valid = _IMMERSIVE_BITRATES
+        else:
+            # SBA, MASA, MC
+            valid = _IMMERSIVE_BITRATES
+
+        if br not in valid:
+            msg = f"Bitrate {br} kbps not valid for {fmt} format. Valid: {valid}"
+            raise CodecError(msg)
+
+    def _encoder_path(self) -> Path:
+        return self._bin_dir / "IVAS_cod"
+
+    def _decoder_path(self) -> Path:
+        return self._bin_dir / "IVAS_dec"
+
+    def _build_encode_cmd(
+        self,
+        input_path: Path,
+        output_path: Path,
+        opts: IVASEncodeOptions,
+    ) -> list[str]:
+        """Build the IVAS_cod command line for the given format."""
+        cmd = [str(self._encoder_path())]
+
+        # Format-specific flags
+        cmd.extend(_build_format_flags(opts))
+
+        # DTX
+        if opts.dtx:
+            if opts.dtx_sid_interval is not None:
+                cmd.extend(["-dtx", str(opts.dtx_sid_interval)])
+            else:
+                cmd.append("-dtx")
+
+        # Bitstream format
+        if opts.bitstream_format == "mime":
+            cmd.append("-mime")
+
+        # Bitrate (in bps for IVAS)
+        bitrate_bps = int(opts.bitrate * 1000)
+        cmd.append(str(bitrate_bps))
+
+        # Sample rate (in kHz)
+        sr = opts.sample_rate or 48000
+        cmd.append(str(sr // 1000))
+
+        # Input and output files
+        cmd.append(str(input_path))
+        cmd.append(str(output_path))
+
+        return cmd
+
+    def _build_decode_cmd(
+        self,
+        encoded_path: Path,
+        output_path: Path,
+        opts: IVASDecodeOptions,
+    ) -> list[str]:
+        """Build the IVAS_dec command line.
+
+        IVAS_dec has two modes:
+        - EVS mode:  ``IVAS_dec [Options] Fs bitstream_file output_file``
+        - IVAS mode: ``IVAS_dec [Options] OutputConf Fs bitstream_file output_file``
+
+        Mono output uses EVS mode (the reference code segfaults on
+        MONO OutputConf with EVS-mono bitstreams). All other output
+        configs use IVAS mode.
+        """
+        cmd = [str(self._decoder_path())]
+
+        is_evs_mode = opts.output_config.upper() == "MONO"
+
+        # EVS mode flag
+        if is_evs_mode:
+            cmd.append("-evs")
+
+        # Bitstream format
+        if opts.bitstream_format == "mime":
+            cmd.append("-mime")
+
+        # Delay compensation
+        if not opts.delay_compensation:
+            cmd.append("-no_delay_cmp")
+
+        # Rendering options (IVAS mode only)
+        if not is_evs_mode:
+            if opts.hrtf_file:
+                cmd.extend(["-hrtf", opts.hrtf_file])
+            if opts.head_tracking_file:
+                cmd.extend(["-T", opts.head_tracking_file])
+            if opts.tracking_type:
+                cmd.extend(["-otr", opts.tracking_type])
+            if opts.render_config_file:
+                cmd.extend(["-render_config", opts.render_config_file])
+            if opts.room_size:
+                cmd.extend(["-room_size", opts.room_size])
+
+            # Output config
+            cmd.append(opts.output_config.upper())
+
+        # Sample rate (in kHz)
+        sr = opts.sample_rate or 48000
+        cmd.append(str(sr // 1000))
+
+        # Input and output files
+        cmd.append(str(encoded_path))
+        cmd.append(str(output_path))
+
+        return cmd
+
+    def _run(self, cmd: list[str], operation: str) -> None:
+        """Run a subprocess with error handling."""
+        try:
+            result = subprocess.run(  # noqa: S603
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=600,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            msg = f"{self.name} {operation} timed out"
+            raise CodecError(msg) from None
+
+        if result.returncode != 0:
+            msg = f"{self.name} {operation} failed (exit {result.returncode}): {result.stderr}"
+            raise CodecError(msg)
+
+    # ── Utility methods ───────────────────────────────────────────────────
+
+    def _renderer_path(self) -> Path:
+        """Path to IVAS_rend executable."""
+        return self._bin_dir / "IVAS_rend"
+
+    def _post_rend_path(self) -> Path:
+        """Path to ISAR_post_rend executable."""
+        return self._bin_dir / "ISAR_post_rend"
+
+    def _ambi_converter_path(self) -> Path:
+        """Path to ambi_converter executable."""
+        return self._bin_dir / "ambi_converter"
 
     # ── CLI builders for utility methods ──────────────────────────────────
 

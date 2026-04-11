@@ -69,34 +69,6 @@ class OpusCodec(CodecProtocol):
         self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
         self._lib_dir = self._config.cache_dir / self.name / platform_info.dir_name / "lib"
 
-    def _subprocess_env(self) -> dict[str, str] | None:
-        """Return env with LD_LIBRARY_PATH set if shared libs exist."""
-        if self._lib_dir.is_dir():
-            existing = os.environ.get("LD_LIBRARY_PATH", "")
-            ld_path = f"{self._lib_dir}:{existing}" if existing else str(self._lib_dir)
-            return {**os.environ, "LD_LIBRARY_PATH": ld_path}
-        return None
-
-    def _run(self, cmd: list[str], operation: str) -> None:
-        """Run a subprocess with LD_LIBRARY_PATH if needed."""
-        env = self._subprocess_env()
-        try:
-            result = subprocess.run(  # noqa: S603
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=300,
-                check=False,
-                env=env,
-            )
-        except subprocess.TimeoutExpired:
-            msg = f"{self.name} {operation} timed out"
-            raise CodecError(msg) from None
-
-        if result.returncode != 0:
-            msg = f"{self.name} {operation} failed (exit {result.returncode}): {result.stderr}"
-            raise CodecError(msg)
-
     @override
     def encode(
         self,
@@ -167,6 +139,34 @@ class OpusCodec(CodecProtocol):
             raise CodecError(msg)
 
         return output_path
+
+    def _subprocess_env(self) -> dict[str, str] | None:
+        """Return env with LD_LIBRARY_PATH set if shared libs exist."""
+        if self._lib_dir.is_dir():
+            existing = os.environ.get("LD_LIBRARY_PATH", "")
+            ld_path = f"{self._lib_dir}:{existing}" if existing else str(self._lib_dir)
+            return {**os.environ, "LD_LIBRARY_PATH": ld_path}
+        return None
+
+    def _run(self, cmd: list[str], operation: str) -> None:
+        """Run a subprocess with LD_LIBRARY_PATH if needed."""
+        env = self._subprocess_env()
+        try:
+            result = subprocess.run(  # noqa: S603
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=False,
+                env=env,
+            )
+        except subprocess.TimeoutExpired:
+            msg = f"{self.name} {operation} timed out"
+            raise CodecError(msg) from None
+
+        if result.returncode != 0:
+            msg = f"{self.name} {operation} failed (exit {result.returncode}): {result.stderr}"
+            raise CodecError(msg)
 
     @override
     def _encoder_path(self) -> Path:
