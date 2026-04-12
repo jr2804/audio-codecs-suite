@@ -42,6 +42,8 @@ All codecs compile from official SDO reference C code. The table below shows bui
 | **EVS** | `EVS_cod`, `EVS_dec` | 3GPP TS 26.443 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
 | **G.722** | `g722_encoder`, `g722_decoder` | GitHub (ivanrad/getm) | `make` | ✅ | ✅¹ | MSYS2 |
 | **G.722.1** | `g7221_encoder`, `g7221_decoder` | ITU-T G.722.1 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
+| **G.718** | `vbr_enc`, `vbr_dec` | ITU-T G.718 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
+| **G.719** | `encoder`, `decoder` | ITU-T G.719 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
 | **G.723.1** | `coder`, `decoder` | ITU-T G.723.1 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
 | **G.726** | `g726demo` | GitHub (alanrogers53/G726) | `cmake` | ✅ | ✅¹ | MSYS2 |
 | **G.729** | `coder`, `decoder` | ITU-T G.729 ZIP | `make` | ✅ | ✅¹ | MSYS2 |

@@ -35,8 +35,8 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 | 17 | Lyra | Google | Lyra v2 | 3.2–9.2 kbps | 16 kHz | 🔧 Bazel |
 | 18 | IMBE | TIA/DVSI | TIA-102.BABA-1 (P25) | 7.2 kbps | 8 kHz | ✅ |
 | 19 | AMBE | DVSI | AMBE+2 | 2.0–3.6 kbps | 8 kHz | 🔧 No encoder |
-| 20 | G.719 | ITU-T | G.719 (2008) | 32–96 kbps | 16, 32, 48 kHz | ❌ Blocked |
-| 21 | G.718 | ITU-T | G.718 (2008) + Annex B/C | 8–32 kbps | 8, 16 kHz | ❌ Blocked |
+| 20 | G.719 | ITU-T | G.719 (2008) | 32–96 kbps | 16, 32, 48 kHz | ✅ |
+| 21 | G.718 | ITU-T | G.718 (2008) + Annex B/C | 8–48 kbps | 8, 16, 32 kHz | ✅ |
 
 ### Reference Implementation Sources
 

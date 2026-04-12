@@ -9,6 +9,8 @@ This section covers each codec: its history, standardization, technical characte
 - [AMR-WB (Adaptive Multi-Rate Wideband)](amr_wb.md)
 - [EVS (Enhanced Voice Services)](evs.md)
 - [G.722](g722.md)
+- [G.718 (Frame Error Robust)](g718.md)
+- [G.719 (Fullband Audio)](g719.md)
 - [G.722.1 (Siren7/Siren14)](g7221.md)
 - [IMBE (P25 Vocoder)](imbe.md)
 - [IVAS (Immersive Voice and Audio Services)](ivas.md)
@@ -25,6 +27,8 @@ This section covers each codec: its history, standardization, technical characte
 | EVS | 2014 | 3GPP | NB/WB/SWB/FB | 21+ (5.9–128 kbps) | 8–48 kHz |
 | G.722 | 1988 | ITU-T | WB | 3 (48/56/64 kbps) | 16 kHz |
 | G.722.1 | 1999 | ITU-T | WB/SWB | 2+7 (24/32 kbps + Annex C) | 16/32 kHz |
+| **G.718** | 2008 | ITU-T | NB/WB/SWB | 8 (8–48 kbps) | 8/16/32 kHz |
+| **G.719** | 2008 | ITU-T | FB | 3 (32/48/64 kbps) | 16/32/48 kHz |
 | G.723.1 | 1996 | ITU-T | NB | 2 (5.3/6.3 kbps) | 8 kHz |
 | G.726 | 1990 | ITU-T | NB | 4 (16–40 kbps) | 8 kHz |
 | G.729 | 1996 | ITU-T | NB | 1 (8 kbps) | 8 kHz |
@@ -52,6 +56,8 @@ This section covers each codec: its history, standardization, technical characte
 | EVS | `EVS_cod`, `EVS_dec` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.722 | `g722_encoder`, `g722_decoder` | ✅ | ✅¹ | MSYS2 | `make` | No |
 | G.722.1 | `g7221_encoder`, `g7221_decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| **G.718** | `vbr_enc`, `vbr_dec` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| **G.719** | `encoder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.723.1 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.726 | `g726demo` | ✅ | ✅¹ | MSYS2 | `cmake` | No |
 | G.729 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |

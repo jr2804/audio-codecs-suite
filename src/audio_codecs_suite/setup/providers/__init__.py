@@ -10,6 +10,8 @@ from audio_codecs_suite.setup.providers.amr import AMRProvider
 from audio_codecs_suite.setup.providers.amr_wb import AMRWBProvider
 from audio_codecs_suite.setup.providers.codec2 import Codec2Provider
 from audio_codecs_suite.setup.providers.evs import EVSProvider
+from audio_codecs_suite.setup.providers.g718 import G718Provider
+from audio_codecs_suite.setup.providers.g719 import G719Provider
 from audio_codecs_suite.setup.providers.g722 import G722Provider
 from audio_codecs_suite.setup.providers.g7221 import G7221Provider
 from audio_codecs_suite.setup.providers.imbe import IMBEProvider
@@ -26,6 +28,8 @@ __all__ = [
     "AMRWBProvider",
     "Codec2Provider",
     "EVSProvider",
+    "G718Provider",
+    "G719Provider",
     "G722Provider",
     "G723Provider",
     "G726Provider",

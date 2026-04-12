@@ -1,0 +1,154 @@
+"""Per-codec download and build recipes for G.718.
+
+Downloads the ITU-T G.718 (2011-01) fixed-point source including Annex B (SWB),
+applies patches for modern GCC compatibility, and builds encoder/decoder executables.
+
+We build only Part 3 (SWB Annex B), which is a superset supporting NB (8 kHz),
+WB (16 kHz), and SWB (32 kHz) modes.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import zipfile
+from pathlib import Path
+from typing import ClassVar, override
+
+from audio_codecs_suite.core.runners import run_build_command
+from audio_codecs_suite.exceptions import BuildError
+from audio_codecs_suite.setup.manager import SetupProvider, register_provider
+from audio_codecs_suite.setup.platform import exe_name
+
+_DOWNLOAD_URL = "https://www.itu.int/rec/dologin.asp?lang=e&id=T-REC-G.718-201101-I!Cor3!SOFT-ZST-E&type=items"
+
+
+@register_provider
+class G718Provider(SetupProvider):
+    """Download and build ITU-T G.718 (fixed-point incl. Annex B SWB).
+
+    Source: ITU-T software package (V1.6 Part 3, SWB Annex B)
+    Supports NB (8 kHz), WB (16 kHz), SWB (32 kHz).
+    Bitrates: 8–48 kbps depending on mode.
+    """
+
+    codec_name = "g718"
+    required_tools = frozenset({"make", "gcc"})
+    standard_version: ClassVar[str] = "ITU-T G.718 (2011-01) incl. Annex B"
+    source_version: ClassVar[str] = "V1.6 Part 3 SWB Annex B (2010-07)"
+
+    ENCODER_NAME = "vbr_enc"
+    DECODER_NAME = "vbr_dec"
+
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
+
+    SOURCE_URL = _DOWNLOAD_URL
+    ZIP_FILENAME = "T-REC-G.718-201101-I-SOFT-ZST-E.zip"
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Download the ITU-T G.718 software package."""
+        source_dir = self.build_dir / "src"
+        soft_dir = source_dir / "Soft"
+        part3_dir = soft_dir / "G.718_V1.6_Part3_swb_mono_AnnexB_26072010"
+        if part3_dir.is_dir():
+            return part3_dir
+
+        zip_file = self.build_dir / self.ZIP_FILENAME
+        if not zip_file.is_file():
+            run_build_command(
+                ["curl", "-fsSL", "-o", str(zip_file), self.SOURCE_URL],
+                codec_name=self.codec_name,
+            )
+
+        source_dir.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(zip_file) as zf:
+            zf.extractall(source_dir)
+
+        if not part3_dir.is_dir():
+            msg = f"Expected directory not found: {part3_dir}"
+            raise BuildError(self.codec_name, msg)
+
+        return part3_dir
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build G.718 encoder and decoder from Part 3 (SWB Annex B)."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        workspace_dir = source_dir / "workspace"
+        makefile = workspace_dir / "makefile"
+
+        if not makefile.is_file():
+            msg = f"Makefile not found: {makefile}"
+            raise BuildError(self.codec_name, msg)
+
+        # Patch makefile for modern GCC
+        text = makefile.read_text()
+
+        # Replace brace expansion in CFLAGS_INC with explicit -I paths
+        text = re.sub(
+            r"CFLAGS_INC\s*[+?]?=\s*\{[^}]+\}",
+            "CFLAGS_INC = -I../src -I../src/vad -I../src/codec -I../src/tables",
+            text,
+        )
+
+        # Remove -pedantic -ansi -std=c9x from WARN
+        text = re.sub(r"-pedantic", "", text)
+        text = re.sub(r"-ansi", "", text)
+        text = re.sub(r"-std=c9x", "", text)
+
+        # Add -fcommon
+        if "-fcommon" not in text:
+            text = re.sub(
+                r"(WARN\s*[+?]?=\s*)",
+                r"\1-fcommon ",
+                text,
+                count=1,
+            )
+
+        makefile.write_text(text)
+
+        # Create required directories
+        bin_gcc = source_dir / "bin_gcc"
+        build_dir = workspace_dir / "build"
+        bin_gcc.mkdir(parents=True, exist_ok=True)
+        build_dir.mkdir(parents=True, exist_ok=True)
+
+        run_build_command(
+            ["make"],
+            codec_name=self.codec_name,
+            cwd=workspace_dir,
+        )
+
+        # Copy binaries from bin_gcc/
+        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = bin_gcc / bin_name
+            dst = self._bin_dir / exe_name(bin_name)
+            if src.is_file():
+                shutil.copy2(str(src), str(dst))
+            else:
+                msg = f"Build output not found: {src}"
+                raise BuildError(self.codec_name, msg)
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "ITU-T G.718 — Audio coding at 8, 12, 16, 24, 32 kbps\n"
+            "Including Annex B — SWB extension\n"
+            "\n"
+            "© 2010-2011 ITU-T.\n"
+            "Available for evaluation purposes.\n"
+            "\n"
+            "Reference: https://www.itu.int/rec/T-REC-G.718\n"
+        )

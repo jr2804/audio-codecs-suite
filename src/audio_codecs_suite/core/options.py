@@ -574,6 +574,33 @@ class IMBEFecOptions:
 
 
 @dataclass(frozen=True)
+class G719EncodeOptions(BitrateOptions, SampleRateOptions):
+    """G.719 encode options — bitrate and optional sample rate.
+
+    Bitrates: 32, 48, 64 kbps. Sample rates: 16, 32, 48 kHz.
+    """
+
+
+@dataclass(frozen=True)
+class G719DecodeOptions(SampleRateOptions):
+    """G.719 decode options — optional sample rate."""
+
+
+@dataclass(frozen=True)
+class G718EncodeOptions(BitrateOptions, SampleRateOptions):
+    """G.718 encode options — bitrate and sample rate.
+
+    Bitrates: 8, 12, 16, 24, 32, 36, 40, 48 kbps.
+    Sample rates: 8000, 16000, 32000 Hz.
+    """
+
+
+@dataclass(frozen=True)
+class G718DecodeOptions(SampleRateOptions):
+    """G.718 decode options — optional sample rate."""
+
+
+@dataclass(frozen=True)
 class IMBEEncodeOptions(IMBEFecOptions):
     """IMBE encode options — FEC toggle.
 

@@ -29,6 +29,8 @@ from audio_codecs_suite.codecs.amr import AMRCodec
 from audio_codecs_suite.codecs.amr_wb import AMRWBCodec
 from audio_codecs_suite.codecs.codec2 import Codec2Codec
 from audio_codecs_suite.codecs.evs import EVSCodec
+from audio_codecs_suite.codecs.g718 import G718Codec
+from audio_codecs_suite.codecs.g719 import G719Codec
 from audio_codecs_suite.codecs.g722 import G722Codec
 from audio_codecs_suite.codecs.g723 import G723Codec
 from audio_codecs_suite.codecs.g726 import G726Codec
@@ -145,7 +147,9 @@ def _get_codec(name: str) -> type:
         "codec2": Codec2Codec,
         "evs": EVSCodec,
         "g722": G722Codec,
-        "g7221": G7221Codec,
+        "g718": G718Codec,
+    "g719": G719Codec,
+    "g7221": G7221Codec,
         "g723": G723Codec,
         "g726": G726Codec,
         "g729": G729Codec,
@@ -169,6 +173,8 @@ _CODEC_NAMES = (
     "codec2",
     "evs",
     "g722",
+    "g718",
+    "g719",
     "g7221",
     "g723",
     "g726",
