@@ -17,6 +17,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
+from audio_codecs_suite.setup.platform import exe_name
 from audio_codecs_suite.setup.providers._download import download_file
 
 
@@ -134,13 +135,13 @@ class OpusProvider(SetupProvider):
 
         run_build_command(["make", "-j"], codec_name=self.codec_name, cwd=source_dir)
 
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = source_dir / "programs" / exe_name / exe_name
+        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = source_dir / "programs" / bin_name / exe_name(bin_name)
             if not src.is_file():
-                src = source_dir / exe_name
+                src = source_dir / exe_name(bin_name)
             if not src.is_file():
-                raise BuildError(self.codec_name, f"Built '{exe_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+                raise BuildError(self.codec_name, f"Built '{bin_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 
@@ -165,10 +166,10 @@ class OpusProvider(SetupProvider):
         brew_bin = Path(brew_prefix).parent
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = brew_bin / exe_name
+        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = brew_bin / exe_name(bin_name)
             if src.is_file():
-                shutil.copy2(str(src), str(self._bin_dir / exe_name))
+                shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
 
         # Copy shared libraries
         lib_dir = self.build_dir / "lib"
@@ -182,7 +183,7 @@ class OpusProvider(SetupProvider):
         return self._bin_dir
 
     def _download_prebuilt(self, key: str) -> Path:
-        """Extract pre-built opus-tools."""
+        """Extract pre-built opus-tools and copy to bin dir."""
         url = self.PREBUILT_URLS[key]
         archive_dir = self.build_dir / "src"
         archive_dir.mkdir(parents=True, exist_ok=True)
@@ -194,11 +195,16 @@ class OpusProvider(SetupProvider):
             with zipfile.ZipFile(zip_path) as zf:
                 zf.extractall(archive_dir)  # noqa: S202
 
-        # Find extracted tools
-        extracted = list(archive_dir.rglob("opusenc.exe")) + list(archive_dir.rglob("opusenc"))
-        for exe in extracted:
-            if exe.is_file():
-                return exe.parent
+        # Find and copy extracted tools to bin dir
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            # Pre-built archives contain .exe files
+            found = list(archive_dir.rglob(f"{bin_name}.exe")) + list(archive_dir.rglob(bin_name))
+            if found:
+                shutil.copy2(str(found[0]), str(self._bin_dir / exe_name(bin_name)))
+
+        if self.is_installed():
+            return self._bin_dir
 
         raise BuildError(self.codec_name, "opusenc not found in pre-built archive")
 

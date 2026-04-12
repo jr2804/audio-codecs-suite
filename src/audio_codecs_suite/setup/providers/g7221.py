@@ -15,7 +15,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.platform import detect_compiler, math_lib_flag
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.722.1-200505-I!!SOFT-ZST-E&type=items"
 
@@ -145,7 +145,7 @@ class G7221Provider(SetupProvider):
                     "-Wno-maybe-uninitialized",
                     *inc_flags,
                     *src_paths,
-                    "-lm",
+                    *math_lib_flag(),
                     "-o",
                     str(self._bin_dir / exe_name),
                 ],

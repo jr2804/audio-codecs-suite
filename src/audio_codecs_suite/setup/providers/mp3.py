@@ -13,6 +13,7 @@ from typing import ClassVar, override
 
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
+from audio_codecs_suite.setup.platform import build_job_count, exe_name
 
 _LAME_VERSION = "3.100"
 _MPG123_VERSION = "1.32.10"
@@ -84,12 +85,12 @@ class MP3Provider(SetupProvider):
     def build(self, source_dir: Path) -> Path:
         """Build LAME encoder and mpg123 decoder from source."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
-        nproc = str(len(__import__("os").sched_getaffinity(0))) if hasattr(__import__("os"), "sched_getaffinity") else "4"
+        nproc = str(build_job_count())
 
         # Build LAME encoder
         lame_dir = source_dir / f"lame-{_LAME_VERSION}"
         lame_install = self.build_dir / "lame-install"
-        if not (lame_install / "bin" / "lame").is_file():
+        if not (lame_install / "bin" / exe_name("lame")).is_file():
             run_build_command(
                 ["./configure", "--disable-shared", "--enable-static", f"--prefix={lame_install}"],
                 codec_name=self.codec_name,
@@ -109,7 +110,7 @@ class MP3Provider(SetupProvider):
         # Build mpg123 decoder
         mpg123_dir = source_dir / f"mpg123-{_MPG123_VERSION}"
         mpg123_install = self.build_dir / "mpg123-install"
-        if not (mpg123_install / "bin" / "mpg123").is_file():
+        if not (mpg123_install / "bin" / exe_name("mpg123")).is_file():
             run_build_command(
                 ["./configure", "--disable-shared", "--enable-static", f"--prefix={mpg123_install}"],
                 codec_name=self.codec_name,
@@ -127,8 +128,8 @@ class MP3Provider(SetupProvider):
             )
 
         # Copy binaries to bin dir
-        shutil.copy2(lame_install / "bin" / "lame", self._bin_dir / "lame")
-        shutil.copy2(mpg123_install / "bin" / "mpg123", self._bin_dir / "mpg123")
+        shutil.copy2(lame_install / "bin" / exe_name("lame"), self._bin_dir / exe_name("lame"))
+        shutil.copy2(mpg123_install / "bin" / exe_name("mpg123"), self._bin_dir / exe_name("mpg123"))
 
         return self._bin_dir
 

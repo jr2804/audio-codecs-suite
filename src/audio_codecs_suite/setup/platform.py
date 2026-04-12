@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import platform
 import shutil
 import sys
@@ -27,6 +28,16 @@ class PlatformInfo(NamedTuple):
             String like "linux-x86_64" or "macos-arm64".
         """
         return f"{self.os}-{self.arch}"
+
+    @property
+    def is_windows(self) -> bool:
+        """True on Windows (including MSYS2/MinGW)."""
+        return self.os == "windows"
+
+    @property
+    def exe_suffix(self) -> str:
+        """Executable suffix for this platform ('' on Unix, '.exe' on Windows)."""
+        return ".exe" if self.is_windows else ""
 
 
 def detect_platform() -> PlatformInfo:
@@ -63,6 +74,8 @@ def detect_platform() -> PlatformInfo:
 def detect_compiler() -> str | None:
     """Detect available C compiler.
 
+    Checks for GCC first (covers MinGW on Windows), then clang, then MSVC.
+
     Returns:
         'gcc', 'clang', 'msvc', or None if no compiler found.
     """
@@ -78,7 +91,59 @@ def detect_compiler() -> str | None:
 def detect_build_tools() -> list[str]:
     """Detect available build tools.
 
+    On Windows/MSYS2, also checks for mingw32-make.
+
     Returns:
         Subset of ['make', 'cmake', 'nmake'] that are available.
     """
-    return [tool for tool in ("make", "cmake", "nmake") if shutil.which(tool)]
+    tools = [tool for tool in ("make", "cmake", "nmake") if shutil.which(tool)]
+
+    # On Windows, mingw32-make may be the available make variant
+    if "make" not in tools and shutil.which("mingw32-make"):
+        tools.append("make")
+
+    return tools
+
+
+def exe_name(name: str) -> str:
+    """Append .exe suffix on Windows if not already present.
+
+    Args:
+        name: Base executable name (e.g. "encoder").
+
+    Returns:
+        "encoder.exe" on Windows, "encoder" on Unix.
+    """
+    if detect_platform().is_windows and not name.endswith(".exe"):
+        return f"{name}.exe"
+    return name
+
+
+def build_job_count() -> int:
+    """Return a reasonable parallel build job count.
+
+    Uses os.sched_getaffinity on Linux, os.cpu_count elsewhere.
+
+    Returns:
+        Number of parallel jobs (minimum 1).
+    """
+    try:
+        return len(os.sched_getaffinity(0))  # type: ignore[attr-defined, unused-ignore]
+    except AttributeError:
+        pass
+    count = os.cpu_count()
+    return max(1, count) if count else 2
+
+
+def math_lib_flag() -> list[str]:
+    """Return the linker flag for the math library, if needed.
+
+    On Unix: ``['-lm']``
+    On Windows (MinGW): ``[]`` (libm is linked automatically)
+
+    Returns:
+        List of linker flags (may be empty).
+    """
+    if detect_platform().is_windows:
+        return []
+    return ["-lm"]

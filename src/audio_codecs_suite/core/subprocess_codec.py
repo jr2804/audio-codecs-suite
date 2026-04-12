@@ -31,7 +31,7 @@ from audio_codecs_suite.exceptions import (
     CodecNotInstalledError,
 )
 from audio_codecs_suite.io.audio import resample, to_int16
-from audio_codecs_suite.setup.platform import detect_platform
+from audio_codecs_suite.setup.platform import detect_platform, exe_name
 
 # Map codec name → default decode options for codecs with no configurable decode params
 _DEFAULT_DECODE_OPTS: dict[str, DecodeOptions] = {
@@ -220,11 +220,11 @@ class SubprocessCodec(CodecProtocol):
 
     @override
     def _encoder_path(self) -> Path:
-        return self._bin_dir / self.encoder_bin
+        return self._bin_dir / exe_name(self.encoder_bin)
 
     @override
     def _decoder_path(self) -> Path:
-        return self._bin_dir / self.decoder_bin
+        return self._bin_dir / exe_name(self.decoder_bin)
 
     def _run_codec(self, cmd: list[str], operation: str) -> None:
         """Run a codec subprocess command."""

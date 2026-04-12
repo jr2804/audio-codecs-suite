@@ -13,7 +13,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.platform import detect_compiler, exe_name
 
 
 @register_provider
@@ -79,14 +79,14 @@ class LC3PlusProvider(SetupProvider):
             cwd=fp_dir,
         )
 
-        exe_src = fp_dir / "LC3plus"
+        exe_src = fp_dir / exe_name("LC3plus")
         if not exe_src.is_file():
             raise BuildError(
                 self.codec_name,
                 "Built executable 'LC3plus' not found",
             )
 
-        shutil.copy2(str(exe_src), str(self._bin_dir / "LC3plus"))
+        shutil.copy2(str(exe_src), str(self._bin_dir / exe_name("LC3plus")))
         return self._bin_dir
 
     @override

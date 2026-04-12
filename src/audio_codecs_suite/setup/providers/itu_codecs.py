@@ -15,7 +15,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.platform import detect_compiler, exe_name, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 
 # ── Shared helpers for ITU-T ZIP-download codecs ──────────────────────────
@@ -83,7 +83,7 @@ def _compile_and_link(
     obj_files = [str(source_dir / f.replace(".c", ".o")) for f in c_files]
     exe = source_dir / output_name
     run_build_command(
-        [compiler] + obj_files + ["-lm", "-o", str(exe)],
+        [compiler] + obj_files + [*math_lib_flag(), "-o", str(exe)],
         codec_name=codec_name,
     )
 
@@ -170,10 +170,10 @@ class _STLProvider(SetupProvider):
             cwd=cmake_build_dir,
         )
 
-        exe_src = cmake_build_dir / "bin" / self.ENCODER_NAME
+        exe_src = cmake_build_dir / "bin" / exe_name(self.ENCODER_NAME)
         if not exe_src.is_file():
             raise BuildError(self.codec_name, f"Built executable '{self.ENCODER_NAME}' not found")
-        shutil.copy2(str(exe_src), str(self._bin_dir / self.ENCODER_NAME))
+        shutil.copy2(str(exe_src), str(self._bin_dir / exe_name(self.ENCODER_NAME)))
 
         return self._bin_dir
 
@@ -295,9 +295,9 @@ class G723Provider(SetupProvider):
         ]
         _compile_and_link(source_dir, compiler, c_files, "lbccodec", self.codec_name)
 
-        shutil.copy2(str(source_dir / "lbccodec"), str(self._bin_dir / "lbccodec"))
-        (self._bin_dir / "coder").symlink_to("lbccodec")
-        (self._bin_dir / "decoder").symlink_to("lbccodec")
+        shutil.copy2(str(source_dir / exe_name("lbccodec")), str(self._bin_dir / exe_name("lbccodec")))
+        shutil.copy2(str(self._bin_dir / exe_name("lbccodec")), str(self._bin_dir / exe_name("coder")))
+        shutil.copy2(str(self._bin_dir / exe_name("lbccodec")), str(self._bin_dir / exe_name("decoder")))
         return self._bin_dir
 
     @override
@@ -393,11 +393,11 @@ class G729Provider(SetupProvider):
                 cwd=source_dir,
             )
 
-        for exe_name in ("coder", "decoder"):
-            src = source_dir / exe_name
+        for bin_name in ("coder", "decoder"):
+            src = source_dir / exe_name(bin_name)
             if not src.is_file():
-                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+                raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 
@@ -487,11 +487,11 @@ class G729_1Provider(SetupProvider):
             cwd=workspace,
         )
 
-        for exe_name in ("encoder", "decoder"):
-            src = workspace / exe_name
+        for bin_name in ("encoder", "decoder"):
+            src = workspace / exe_name(bin_name)
             if not src.is_file():
-                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+                raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 

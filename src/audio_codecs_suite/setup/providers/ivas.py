@@ -14,7 +14,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.platform import detect_compiler, exe_name
 from audio_codecs_suite.setup.providers._download import download_file
 
 
@@ -127,14 +127,14 @@ class IVASProvider(SetupProvider):
             self.ENCODER_FMTSW_NAME,
             self.AMBI_CONVERTER_NAME,
         ]
-        for exe_name in exe_names:
-            src = source_dir / exe_name
+        for bin_name in exe_names:
+            src = source_dir / exe_name(bin_name)
             if src.is_file():
-                shutil.move(str(src), str(self._bin_dir / exe_name))
+                shutil.move(str(src), str(self._bin_dir / exe_name(bin_name)))
 
         # Verify at least encoder and decoder exist
         for required in (self.ENCODER_NAME, self.DECODER_NAME):
-            if not (self._bin_dir / required).is_file():
+            if not (self._bin_dir / exe_name(required)).is_file():
                 raise BuildError(
                     self.codec_name,
                     f"Built executable '{required}' not found",

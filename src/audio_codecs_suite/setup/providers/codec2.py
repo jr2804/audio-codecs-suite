@@ -13,7 +13,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.platform import detect_compiler, exe_name
 
 
 @register_provider
@@ -83,11 +83,11 @@ class Codec2Provider(SetupProvider):
             cwd=build_dir,
         )
 
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = build_dir / "src" / exe_name
+        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            src = build_dir / "src" / exe_name(bin_name)
             if not src.is_file():
-                raise BuildError(self.codec_name, f"Built executable '{exe_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name))
+                raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
+            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 

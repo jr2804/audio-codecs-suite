@@ -12,7 +12,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler
+from audio_codecs_suite.setup.platform import detect_compiler, math_lib_flag
 
 _G722_CLI_C = r"""
 #include <stdio.h>
@@ -124,7 +124,8 @@ class G722Provider(SetupProvider):
         if not lib_path.is_file():
             raise BuildError(self.codec_name, f"libg722.a not found after build in {source_dir}")
 
-        for exe_name in (self.ENCODER_NAME, self.DECODER_NAME):
+        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            out_path = self._bin_dir / bin_name
             run_build_command(
                 [
                     compiler,
@@ -133,9 +134,9 @@ class G722Provider(SetupProvider):
                     f"-I{source_dir}",
                     str(cli_c),
                     str(lib_path),
-                    "-lm",
+                    *math_lib_flag(),
                     "-o",
-                    str(self._bin_dir / exe_name),
+                    str(out_path),
                 ],
                 codec_name=self.codec_name,
             )

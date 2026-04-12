@@ -16,7 +16,12 @@ from typing import ClassVar
 
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
-from audio_codecs_suite.setup.platform import detect_build_tools, detect_compiler, detect_platform
+from audio_codecs_suite.setup.platform import (
+    detect_build_tools,
+    detect_compiler,
+    detect_platform,
+    exe_name,
+)
 
 
 class SetupProvider(ABC):
@@ -71,18 +76,18 @@ class SetupProvider(ABC):
     @property
     def encoder_path(self) -> Path:
         """Path to the built encoder executable."""
-        return self._bin_dir / self.encoder_name
+        return self._bin_dir / exe_name(self.encoder_name)
 
     @property
     def decoder_path(self) -> Path:
         """Path to the built decoder executable."""
-        return self._bin_dir / self.decoder_name
+        return self._bin_dir / exe_name(self.decoder_name)
 
     def is_installed(self) -> bool:
         """Check if executables exist in the platform-aware cache dir.
 
         Returns:
-            True if both encoder and decoder exist.
+            True if both encoder and decoder exist (with .exe on Windows).
         """
         return self.encoder_path.is_file() and self.decoder_path.is_file()
 
