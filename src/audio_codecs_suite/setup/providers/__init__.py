@@ -12,6 +12,7 @@ from audio_codecs_suite.setup.providers.codec2 import Codec2Provider
 from audio_codecs_suite.setup.providers.evs import EVSProvider
 from audio_codecs_suite.setup.providers.g722 import G722Provider
 from audio_codecs_suite.setup.providers.g7221 import G7221Provider
+from audio_codecs_suite.setup.providers.imbe import IMBEProvider
 from audio_codecs_suite.setup.providers.itu_codecs import G723Provider, G726Provider, G729_1Provider, G729Provider
 from audio_codecs_suite.setup.providers.ivas import IVASProvider
 from audio_codecs_suite.setup.providers.lc3 import LC3Provider
@@ -31,6 +32,7 @@ __all__ = [
     "G729Provider",
     "G729_1Provider",
     "G7221Provider",
+    "IMBEProvider",
     "IVASProvider",
     "LC3PlusProvider",
     "LC3Provider",

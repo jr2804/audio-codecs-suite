@@ -46,6 +46,7 @@ All codecs compile from official SDO reference C code. The table below shows bui
 | **G.726** | `g726demo` | GitHub (alanrogers53/G726) | `cmake` | ✅ | ✅¹ | MSYS2 |
 | **G.729** | `coder`, `decoder` | ITU-T G.729 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
 | **G.729.1** | `encoder`, `decoder` | ITU-T G.729.1 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
+| **IMBE** | `wav2ambe`, `ambe2wav` | GitHub (g4klx/imbe_vocoder + AMBETools) | `make` | ✅ | ✅¹ | MSYS2 |
 | **IVAS** | `IVAS_cod`, `IVAS_dec` + 4 utilities | 3GPP TS 26.258 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
 | **LC3** | `elc3`, `dlc3` | GitHub (google/liblc3) | `make` | ✅ | ✅¹ | ✅² |
 | **LC3plus** | `LC3plus` | GitHub (arkq/LC3plus) | `make` | ✅ | ✅¹ | ✅² |
@@ -130,6 +131,7 @@ All codecs build with `gcc` + `make`. For Codec 2 and G.726, also install `cmake
 
 ```bash
 apt install build-essential cmake git   # Debian/Ubuntu
+apt install libsndfile1-dev              # for IMBE CLI tools
 ```
 
 For Opus from source, also install autotools:
@@ -204,7 +206,7 @@ On Windows, all executables require the `.exe` suffix. The toolkit handles this 
 
 ```bash
 # Recommended — fully working, auto-build with gcc + make
-audio-codecs setup amr amr-wb evs ivas sbc g7221 mp3
+audio-codecs setup amr amr-wb evs ivas sbc g7221 imbe mp3
 
 # Add if cmake is available
 audio-codecs setup codec2
@@ -233,7 +235,7 @@ audio-codecs setup mp3
 
 ```bash
 # All codecs that build with make + GCC
-audio-codecs setup amr amr-wb evs ivas sbc g7221 g722 g723 g729 g7291
+audio-codecs setup amr amr-wb evs ivas sbc g7221 imbe g722 g723 g729 g7291
 
 # cmake-based codecs (need cmake installed in MSYS2)
 audio-codecs setup codec2 g726

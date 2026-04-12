@@ -558,3 +558,41 @@ class IvasAmbiConvertOptions:
 
     input_convention: int = field(default=0, kw_only=True)
     output_convention: int = field(default=1, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IMBEFecOptions:
+    """IMBE FEC (forward error correction) option.
+
+    Attributes:
+        fec: Enable FEC encoding/decoding. When True (default), frames are
+            18 bytes with Hamming (16,11) protection. When False, raw 11-byte
+            frames without error correction.
+    """
+
+    fec: bool = field(default=True, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IMBEEncodeOptions(IMBEFecOptions):
+    """IMBE encode options — FEC toggle.
+
+    IMBE operates at a fixed 7.2 kbps with 8 kHz mono input.
+    The only configurable parameter is FEC on/off.
+
+    Attributes:
+        bitrate: Accepted for API compatibility but ignored (always 7.2 kbps).
+    """
+
+    bitrate: float | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class IMBEDecodeOptions(IMBEFecOptions):
+    """IMBE decode options — FEC toggle.
+
+    Attributes:
+        bitrate: Accepted for API compatibility but ignored (always 7.2 kbps).
+    """
+
+    bitrate: float | None = field(default=None, kw_only=True)

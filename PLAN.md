@@ -33,9 +33,10 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 | 15 | G.722.1 | ITU-T | G.722.1 (2005) + Annex C | 24, 32, 48 kbps | 16, 32 kHz | ✅ |
 | 16 | MP3 | ISO/IETF | MPEG-1/2 Layer III | 32–320 kbps | 8–48 kHz | ✅ |
 | 17 | Lyra | Google | Lyra v2 | 3.2–9.2 kbps | 16 kHz | 🔧 Bazel |
-| 18 | AMBE/IMBE | DVSI | AMBE+2 / IMBE | 2.0–7.2 kbps | 8 kHz | 🔧 No encoder |
-| 19 | G.719 | ITU-T | G.719 (2008) | 32–96 kbps | 16, 32, 48 kHz | ❌ Blocked |
-| 20 | G.718 | ITU-T | G.718 (2008) + Annex B/C | 8–32 kbps | 8, 16 kHz | ❌ Blocked |
+| 18 | IMBE | TIA/DVSI | TIA-102.BABA-1 (P25) | 7.2 kbps | 8 kHz | ✅ |
+| 19 | AMBE | DVSI | AMBE+2 | 2.0–3.6 kbps | 8 kHz | 🔧 No encoder |
+| 20 | G.719 | ITU-T | G.719 (2008) | 32–96 kbps | 16, 32, 48 kHz | ❌ Blocked |
+| 21 | G.718 | ITU-T | G.718 (2008) + Annex B/C | 8–32 kbps | 8, 16 kHz | ❌ Blocked |
 
 ### Reference Implementation Sources
 
@@ -47,6 +48,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 | G.722 | ITU-T App. IV | `itu.int/rec/T-REC-G.722-200911-S!AppIV/en` | ANSI-C source (STL2009) | ✅ compile |
 | LC3 | ETSI / Fraunhofer | `github.com/google/liblc3` (qualified reference) | C source (CMake) | ✅ cmake build |
 | LC3+ | ETSI / Fraunhofer | `github.com/Fraunhofer-IIS/LC3plus` or ETSI portal | C source (CMake) | ✅ cmake build |
+| IMBE | g4klx/imbe_vocoder | `github.com/g4klx/imbe_vocoder` + `g4klx/AMBETools` | C++ source (Make) | ✅ compile |
 
 > **Note on LC3:** Google's `liblc3` is the qualified reference for Bluetooth SIG LC3. Fraunhofer also provides reference code; both are derived from the ETSI standard (TS 103 634).
 

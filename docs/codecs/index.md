@@ -10,6 +10,7 @@ This section covers each codec: its history, standardization, technical characte
 - [EVS (Enhanced Voice Services)](evs.md)
 - [G.722](g722.md)
 - [G.722.1 (Siren7/Siren14)](g7221.md)
+- [IMBE (P25 Vocoder)](imbe.md)
 - [IVAS (Immersive Voice and Audio Services)](ivas.md)
 - [LC3plus](lc3plus.md)
 - [MP3 (MPEG-1/2 Audio Layer III)](mp3.md)
@@ -28,6 +29,7 @@ This section covers each codec: its history, standardization, technical characte
 | G.726 | 1990 | ITU-T | NB | 4 (16–40 kbps) | 8 kHz |
 | G.729 | 1996 | ITU-T | NB | 1 (8 kbps) | 8 kHz |
 | G.729.1 | 2006 | ITU-T | NB/WB | 12 (8–32 kbps) | 8/16 kHz |
+| **IMBE** | 1996 | TIA | NB | 1 (7.2 kbps) | 8 kHz |
 | LC3 | 2020 | Bluetooth SIG | NB/WB/SWB/FB | 10+ (16–320 kbps) | 8–48 kHz |
 | LC3plus | 2020 | ETSI | NB/WB/SWB/FB | 7+ (16–160 kbps) | 8–96 kHz |
 | MP3 | 1993 | ISO/IEC | NB–FB | 10 (32–320 kbps) | 8–48 kHz |
@@ -54,6 +56,7 @@ This section covers each codec: its history, standardization, technical characte
 | G.726 | `g726demo` | ✅ | ✅¹ | MSYS2 | `cmake` | No |
 | G.729 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.729.1 | `encoder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| **IMBE** | `wav2ambe`, `ambe2wav` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | IVAS | `IVAS_cod`, `IVAS_dec` + 4 utils | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | LC3 | `elc3`, `dlc3` | ✅ | ✅¹ | ✅² | `make` | No |
 | LC3plus | `LC3plus` | ✅ | ✅¹ | ✅² | `make` | No |

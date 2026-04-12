@@ -35,6 +35,7 @@ from audio_codecs_suite.codecs.g726 import G726Codec
 from audio_codecs_suite.codecs.g729 import G729Codec
 from audio_codecs_suite.codecs.g729_1 import G729_1Codec
 from audio_codecs_suite.codecs.g7221 import G7221Codec
+from audio_codecs_suite.codecs.imbe import IMBECodec
 from audio_codecs_suite.codecs.ivas import IVASCodec
 from audio_codecs_suite.codecs.lc3 import LC3Codec
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
@@ -149,6 +150,7 @@ def _get_codec(name: str) -> type:
         "g726": G726Codec,
         "g729": G729Codec,
         "g7291": G729_1Codec,
+        "imbe": IMBECodec,
         "ivas": IVASCodec,
         "lc3": LC3Codec,
         "lc3plus": LC3PlusCodec,
@@ -172,6 +174,7 @@ _CODEC_NAMES = (
     "g726",
     "g729",
     "g7291",
+    "imbe",
     "ivas",
     "lc3",
     "lc3plus",

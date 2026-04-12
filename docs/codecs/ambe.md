@@ -103,6 +103,9 @@ The `mbelib` / `mbelib-neo` open-source implementations were created through pub
 
 ### Source
 
+> **Note:** IMBE (P25 Phase 1) now has its own dedicated codec module with full
+> software encode+decode support. See [IMBE codec documentation](imbe.md).
+
 This toolkit uses **mbelib-neo** — a performance-enhanced fork of the original mbelib, with modern CMake packaging, SIMD acceleration (SSE2/NEON), FFT-based unvoiced synthesis (JMBE-parity), and WOLA frame transitions.
 
 **Repository:** https://github.com/arancormonk/mbelib-neo

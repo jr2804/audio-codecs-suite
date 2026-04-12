@@ -1,0 +1,128 @@
+"""Per-codec download and build recipes for IMBE (via g4klx/imbe_vocoder + AMBETools).
+
+Clones two repos from GitHub and builds them with ``make``:
+- ``g4klx/imbe_vocoder`` → static library ``imbe.a``
+- ``g4klx/AMBETools`` → ``wav2ambe`` (encoder) + ``ambe2wav`` (decoder)
+
+Requires ``g++``, ``make``, and ``libsndfile`` development headers.
+"""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from typing import ClassVar, override
+
+from audio_codecs_suite.core.runners import run_build_command
+from audio_codecs_suite.setup.manager import SetupProvider, register_provider
+from audio_codecs_suite.setup.platform import exe_name
+
+_IMBE_VOCODER_REPO = "https://github.com/g4klx/imbe_vocoder.git"
+_AMBETOOLS_REPO = "https://github.com/g4klx/AMBETools.git"
+
+
+@register_provider
+class IMBEProvider(SetupProvider):
+    """Download and build IMBE codec tools: wav2ambe + ambe2wav.
+
+    Uses g4klx/imbe_vocoder (P25 IMBE software encoder/decoder by Pavel Yazev)
+    via the g4klx/AMBETools CLI wrapper.  GPLv2 licensed.
+
+    Requires g++, make, and libsndfile-dev.
+    """
+
+    codec_name = "imbe"
+    required_tools = frozenset({"make", "g++"})
+    standard_version: ClassVar[str] = "TIA-102.BABA-1 (P25 IMBE Vocoder)"
+    source_version: ClassVar[str] = "g4klx/imbe_vocoder + AMBETools (20230907)"
+
+    ENCODER_NAME = "wav2ambe"
+    DECODER_NAME = "ambe2wav"
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Clone imbe_vocoder and AMBETools from GitHub."""
+        source_dir = self.build_dir / "src"
+        source_dir.mkdir(parents=True, exist_ok=True)
+
+        imbe_dir = source_dir / "imbe_vocoder"
+        ambe_dir = source_dir / "AMBETools"
+
+        if not imbe_dir.is_dir():
+            run_build_command(
+                ["git", "clone", "--depth", "1", _IMBE_VOCODER_REPO, str(imbe_dir)],
+                codec_name=self.codec_name,
+            )
+
+        if not ambe_dir.is_dir():
+            run_build_command(
+                ["git", "clone", "--depth", "1", _AMBETOOLS_REPO, str(ambe_dir)],
+                codec_name=self.codec_name,
+            )
+
+        return source_dir
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build imbe_vocoder library + AMBETools CLI binaries."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        imbe_dir = source_dir / "imbe_vocoder"
+        ambe_dir = source_dir / "AMBETools"
+
+        # Build imbe_vocoder static library
+        imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
+        if not imbe_lib.is_file():
+            run_build_command(
+                ["make", "-j"],
+                codec_name=self.codec_name,
+                cwd=imbe_dir / "src" / "lib",
+            )
+
+        # Build AMBETools (expects imbe_vocoder at ../../imbe_vocoder relative to AMBETools)
+        # The directory layout already matches since both are under source_dir
+        encoder_bin = ambe_dir / "WAV2AMBE" / exe_name("wav2ambe")
+        decoder_bin = ambe_dir / "AMBE2WAV" / exe_name("ambe2wav")
+
+        if not encoder_bin.is_file() or not decoder_bin.is_file():
+            run_build_command(
+                ["make", "-j"],
+                codec_name=self.codec_name,
+                cwd=ambe_dir,
+            )
+
+        # Copy binaries to install dir
+        shutil.copy2(
+            ambe_dir / "WAV2AMBE" / exe_name("wav2ambe"),
+            self._bin_dir / exe_name("wav2ambe"),
+        )
+        shutil.copy2(
+            ambe_dir / "AMBE2WAV" / exe_name("ambe2wav"),
+            self._bin_dir / exe_name("ambe2wav"),
+        )
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "IMBE Vocoder — TIA-102.BABA-1 (APCO Project 25 Phase 1)\n"
+            "\n"
+            "Encoder/Decoder: g4klx/imbe_vocoder by Pavel Yazev — GPLv2\n"
+            "  https://github.com/g4klx/imbe_vocoder\n"
+            "\n"
+            "CLI tools: g4klx/AMBETools by Jonathan Naylor G4KLX — GPLv2\n"
+            "  https://github.com/g4klx/AMBETools\n"
+            "\n"
+            "Note: This software implementation is for educational and\n"
+            "evaluation purposes. The IMBE vocoder is subject to patents\n"
+            "held by DVSI (Digital Voice Systems, Inc.).\n"
+        )
