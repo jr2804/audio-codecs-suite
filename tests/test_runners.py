@@ -40,13 +40,13 @@ class TestRunCodecCommand:
                 timeout=1,
             )
 
-    def test_cwd_parameter(self, tmp_path: Path) -> None:
+    def test_cwd_parameter(self, tmp_dir: Path) -> None:
         """The cwd parameter should be passed to subprocess."""
         run_codec_command(
             ["ls"],
             operation="listing",
             codec_name="test-codec",
-            cwd=tmp_path,
+            cwd=tmp_dir,
         )
 
     def test_error_includes_stderr(self) -> None:
@@ -86,10 +86,10 @@ class TestRunBuildCommand:
                 timeout=1,
             )
 
-    def test_build_cwd(self, tmp_path: Path) -> None:
+    def test_build_cwd(self, tmp_dir: Path) -> None:
         """The cwd parameter should be passed to subprocess."""
         run_build_command(
             ["ls"],
             codec_name="test-codec",
-            cwd=tmp_path,
+            cwd=tmp_dir,
         )

@@ -79,21 +79,21 @@ class TestLC3PlusSampleRateValidation:
 class TestLC3PlusNotInstalled:
     """Tests for LC3plus when the reference codec is not built."""
 
-    def test_not_installed_by_default(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_not_installed_by_default(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = LC3PlusCodec(config=config)
         assert not codec.is_installed
 
-    def test_encode_raises_not_installed(self, wav_16k: Path, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_encode_raises_not_installed(self, wav_16k: Path, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = LC3PlusCodec(config=config)
         with pytest.raises(CodecNotInstalledError, match="lc3plus"):
             codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0))
 
-    def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_decode_raises_not_installed(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = LC3PlusCodec(config=config)
-        dummy = tmp_path / "test.lc3"
+        dummy = tmp_dir / "test.lc3"
         dummy.write_bytes(b"dummy")
         with pytest.raises(CodecNotInstalledError, match="lc3plus"):
             codec.decode(dummy)
@@ -102,67 +102,67 @@ class TestLC3PlusNotInstalled:
 class TestLC3PlusPaths:
     """Tests for LC3plus executable path resolution."""
 
-    def test_encoder_path(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path)
+    def test_encoder_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir)
         codec = LC3PlusCodec(config=config)
-        assert codec._encoder_path() == tmp_path / f"lc3plus/{_PLAT_DIR}/bin/LC3plus"
+        assert codec._encoder_file() == tmp_dir / f"lc3plus/{_PLAT_DIR}/bin/LC3plus"
 
-    def test_decoder_path(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path)
+    def test_decoder_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir)
         codec = LC3PlusCodec(config=config)
-        assert codec._decoder_path() == tmp_path / f"lc3plus/{_PLAT_DIR}/bin/LC3plus"
+        assert codec._decoder_file() == tmp_dir / f"lc3plus/{_PLAT_DIR}/bin/LC3plus"
 
-    def test_same_executable_for_encode_decode(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path)
+    def test_same_executable_for_encode_decode(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir)
         codec = LC3PlusCodec(config=config)
-        assert codec._encoder_path() == codec._decoder_path()
+        assert codec._encoder_file() == codec._decoder_file()
 
 
 class TestLC3PlusEncodeErrors:
     """Tests for LC3plus encode error paths."""
 
-    def test_encode_passes_frame_duration(self, wav_16k: Path, tmp_path: Path) -> None:
+    def test_encode_passes_frame_duration(self, wav_16k: Path, tmp_dir: Path) -> None:
         """Encode command should include -frame_ms flag."""
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         script = bin_dir / "LC3plus"
-        script.write_text('#!/bin/sh\necho "ARGS: $@" > ' + str(tmp_path / "args.txt") + "\nexit 0")
+        script.write_text('#!/bin/sh\necho "ARGS: $@" > ' + str(tmp_dir / "args.txt") + "\nexit 0")
         script.chmod(0o755)
 
         opts = LC3PlusEncodeOptions(bitrate=64.0, frame_duration_ms=5.0)
         # Will fail because no output produced, but we can check the args
         with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_16k, opts, tmp_path / "out.lc3")
+            codec.encode(wav_16k, opts, tmp_dir / "out.lc3")
 
-        args = (tmp_path / "args.txt").read_text()
+        args = (tmp_dir / "args.txt").read_text()
         assert "-frame_ms" in args
         assert "5.0" in args
 
-    def test_encode_subprocess_failure(self, wav_16k: Path, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_encode_subprocess_failure(self, wav_16k: Path, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "LC3plus").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "LC3plus").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0), tmp_path / "out.lc3")
+            codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0), tmp_dir / "out.lc3")
 
-    def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_encode_no_output_file(self, wav_16k: Path, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "LC3plus").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "LC3plus").chmod(0o755)
 
-        output = tmp_path / "out.lc3"
+        output = tmp_dir / "out.lc3"
         with pytest.raises(CodecError, match="produced no output"):
             codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0), output)
 
@@ -170,44 +170,44 @@ class TestLC3PlusEncodeErrors:
 class TestLC3PlusDecodeErrors:
     """Tests for LC3plus decode error paths."""
 
-    def test_decode_missing_file(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_decode_missing_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "LC3plus").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "LC3plus").chmod(0o755)
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
-            codec.decode(tmp_path / "nonexistent.lc3")
+            codec.decode(tmp_dir / "nonexistent.lc3")
 
-    def test_decode_subprocess_failure(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_decode_subprocess_failure(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "LC3plus").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "LC3plus").chmod(0o755)
 
-        encoded = tmp_path / "input.lc3"
+        encoded = tmp_dir / "input.lc3"
         encoded.write_bytes(b"dummy")
 
         with pytest.raises(CodecError, match="decoding failed"):
-            codec.decode(encoded, tmp_path / "out.wav")
+            codec.decode(encoded, tmp_dir / "out.wav")
 
-    def test_decode_no_output_file(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_decode_no_output_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "LC3plus").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "LC3plus").chmod(0o755)
 
-        encoded = tmp_path / "input.lc3"
+        encoded = tmp_dir / "input.lc3"
         encoded.write_bytes(b"dummy")
 
         with pytest.raises(CodecError, match="produced no output"):
-            codec.decode(encoded, tmp_path / "out.wav")
+            codec.decode(encoded, tmp_dir / "out.wav")

@@ -82,21 +82,21 @@ class G7221Provider(SetupProvider):
         if fixed_dir.is_dir():
             return fixed_dir
 
-        zip_path = self.build_dir / self.ZIP_FILENAME
-        if not zip_path.is_file():
+        zip_file = self.build_dir / self.ZIP_FILENAME
+        if not zip_file.is_file():
             run_build_command(
                 [
                     "curl",
                     "-fsSL",
                     "-o",
-                    str(zip_path),
+                    str(zip_file),
                     self.SOURCE_URL,
                 ],
                 codec_name=self.codec_name,
             )
 
         source_dir.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(zip_path) as zf:
+        with zipfile.ZipFile(zip_file) as zf:
             zf.extractall(source_dir)
 
         fixed_dir = source_dir / "Software" / "Fixed-200505-Rel.2.1"

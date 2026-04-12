@@ -69,10 +69,10 @@ class TestStatusCommand:
 class TestEvaluateCommand:
     """Tests for the 'evaluate' command."""
 
-    def test_evaluate_passthrough(self, tmp_path: Path) -> None:
-        wav = tmp_path / "test.wav"
+    def test_evaluate_passthrough(self, tmp_dir: Path) -> None:
+        wav = tmp_dir / "test.wav"
         generate_test_wav(wav, duration=0.1, sample_rate=8000)
-        out_dir = tmp_path / "output"
+        out_dir = tmp_dir / "output"
 
         result = runner.invoke(
             app,
@@ -102,12 +102,12 @@ class TestEvaluateCommand:
         )
         assert result.exit_code != 0
 
-    def test_evaluate_batch(self, tmp_path: Path) -> None:
-        input_dir = tmp_path / "input"
+    def test_evaluate_batch(self, tmp_dir: Path) -> None:
+        input_dir = tmp_dir / "input"
         input_dir.mkdir()
         generate_test_wav(input_dir / "a.wav", duration=0.1, sample_rate=8000)
         generate_test_wav(input_dir / "b.wav", duration=0.1, sample_rate=8000)
-        out_dir = tmp_path / "output"
+        out_dir = tmp_dir / "output"
 
         result = runner.invoke(
             app,

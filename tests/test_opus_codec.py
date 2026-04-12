@@ -15,8 +15,8 @@ from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNot
 
 
 @pytest.fixture
-def opus(tmp_path: Path) -> OpusCodec:
-    config = CodecConfig(cache_dir=tmp_path / "cache")
+def opus(tmp_dir: Path) -> OpusCodec:
+    config = CodecConfig(cache_dir=tmp_dir / "cache")
     codec = OpusCodec(config=config)
     codec._bin_dir.mkdir(parents=True, exist_ok=True)
     (codec._bin_dir / "opusenc").write_text("#!/bin/sh\ntouch $2")
@@ -25,8 +25,8 @@ def opus(tmp_path: Path) -> OpusCodec:
 
 
 @pytest.fixture
-def wav_file(tmp_path: Path) -> Path:
-    wav = tmp_path / "test.wav"
+def wav_file(tmp_dir: Path) -> Path:
+    wav = tmp_dir / "test.wav"
     with wave.open(str(wav), "w") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -36,8 +36,8 @@ def wav_file(tmp_path: Path) -> Path:
 
 
 class TestOpusEncode:
-    def test_not_installed(self, tmp_path: Path) -> None:
-        codec = OpusCodec(config=CodecConfig(cache_dir=tmp_path / "cache"))
+    def test_not_installed(self, tmp_dir: Path) -> None:
+        codec = OpusCodec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
         with pytest.raises(CodecNotInstalledError):
             codec.encode(Path("/x.wav"), OpusEncodeOptions(bitrate=64.0))
 
@@ -46,8 +46,8 @@ class TestOpusEncode:
             opus.encode(Path("/nonexistent.wav"), OpusEncodeOptions(bitrate=64.0))
 
     @patch("audio_codecs_suite.codecs.opus.subprocess.run")
-    def test_encode_success(self, mock_run: MagicMock, opus: OpusCodec, wav_file: Path, tmp_path: Path) -> None:
-        out = tmp_path / "out.opus"
+    def test_encode_success(self, mock_run: MagicMock, opus: OpusCodec, wav_file: Path, tmp_dir: Path) -> None:
+        out = tmp_dir / "out.opus"
 
         def _create_output(cmd: list[str], **kw) -> MagicMock:
             # opusenc: input is cmd[3], output is cmd[4]
@@ -56,7 +56,7 @@ class TestOpusEncode:
 
         mock_run.side_effect = _create_output
 
-        result = opus.encode(wav_file, OpusEncodeOptions(bitrate=64.0), output_path=out)
+        result = opus.encode(wav_file, OpusEncodeOptions(bitrate=64.0), output_file=out)
         assert result == out
         cmd = mock_run.call_args[0][0]
         assert "opusenc" in cmd[0]
@@ -75,15 +75,15 @@ class TestOpusEncode:
         assert result.suffix == ".opus"
 
     @patch("audio_codecs_suite.codecs.opus.subprocess.run")
-    def test_encode_no_output_raises(self, mock_run: MagicMock, opus: OpusCodec, wav_file: Path, tmp_path: Path) -> None:
+    def test_encode_no_output_raises(self, mock_run: MagicMock, opus: OpusCodec, wav_file: Path, tmp_dir: Path) -> None:
         mock_run.return_value = MagicMock(returncode=0)
         with pytest.raises(CodecError, match="no output"):
-            opus.encode(wav_file, OpusEncodeOptions(bitrate=64.0), output_path=tmp_path / "missing.opus")
+            opus.encode(wav_file, OpusEncodeOptions(bitrate=64.0), output_file=tmp_dir / "missing.opus")
 
 
 class TestOpusDecode:
-    def test_not_installed(self, tmp_path: Path) -> None:
-        codec = OpusCodec(config=CodecConfig(cache_dir=tmp_path / "cache"))
+    def test_not_installed(self, tmp_dir: Path) -> None:
+        codec = OpusCodec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
         with pytest.raises(CodecNotInstalledError):
             codec.decode(Path("/x.opus"))
 
@@ -92,10 +92,10 @@ class TestOpusDecode:
             opus.decode(Path("/nonexistent.opus"))
 
     @patch("audio_codecs_suite.codecs.opus.subprocess.run")
-    def test_decode_success(self, mock_run: MagicMock, opus: OpusCodec, tmp_path: Path) -> None:
-        opus_file = tmp_path / "test.opus"
+    def test_decode_success(self, mock_run: MagicMock, opus: OpusCodec, tmp_dir: Path) -> None:
+        opus_file = tmp_dir / "test.opus"
         opus_file.write_bytes(b"\x00" * 100)
-        out = tmp_path / "decoded.wav"
+        out = tmp_dir / "decoded.wav"
 
         def _create_output(cmd: list[str], **kw) -> MagicMock:
             Path(cmd[2]).write_bytes(b"\x00" * 100)
@@ -103,12 +103,12 @@ class TestOpusDecode:
 
         mock_run.side_effect = _create_output
 
-        result = opus.decode(opus_file, output_path=out)
+        result = opus.decode(opus_file, output_file=out)
         assert result == out
 
     @patch("audio_codecs_suite.codecs.opus.subprocess.run")
-    def test_decode_auto_output(self, mock_run: MagicMock, opus: OpusCodec, tmp_path: Path) -> None:
-        opus_file = tmp_path / "test.opus"
+    def test_decode_auto_output(self, mock_run: MagicMock, opus: OpusCodec, tmp_dir: Path) -> None:
+        opus_file = tmp_dir / "test.opus"
         opus_file.write_bytes(b"\x00" * 100)
 
         def _create_output(cmd: list[str], **kw) -> MagicMock:
@@ -120,12 +120,12 @@ class TestOpusDecode:
         assert result.suffix == ".wav"
 
     @patch("audio_codecs_suite.codecs.opus.subprocess.run")
-    def test_decode_no_output_raises(self, mock_run: MagicMock, opus: OpusCodec, tmp_path: Path) -> None:
-        opus_file = tmp_path / "test.opus"
+    def test_decode_no_output_raises(self, mock_run: MagicMock, opus: OpusCodec, tmp_dir: Path) -> None:
+        opus_file = tmp_dir / "test.opus"
         opus_file.write_bytes(b"\x00" * 100)
         mock_run.return_value = MagicMock(returncode=0)
         with pytest.raises(CodecError, match="no output"):
-            opus.decode(opus_file, output_path=tmp_path / "missing.wav")
+            opus.decode(opus_file, output_file=tmp_dir / "missing.wav")
 
 
 class TestOpusProperties:

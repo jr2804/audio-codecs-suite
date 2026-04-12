@@ -35,7 +35,7 @@ class Pipeline:
 
         pipeline = Pipeline()
         result = pipeline.run("input.wav", codec_name="amr", bitrate=12.2)
-        print(result.decoded_path)
+        print(result.decoded_file)
     """
 
     def __init__(self, config: CodecConfig | None = None) -> None:
@@ -43,7 +43,7 @@ class Pipeline:
 
     def run(
         self,
-        input_path: str | Path,
+        input_file: str | Path,
         codec_name: str,
         bitrate: float,
         output_dir: str | Path | None = None,
@@ -51,7 +51,7 @@ class Pipeline:
         """Run the encode → decode pipeline.
 
         Args:
-            input_path: Path to the input audio file.
+            input_file: Path to the input audio file.
             codec_name: Name of the codec to use (must be registered).
             bitrate: Target bitrate in kbps.
             output_dir: Optional directory for output files.
@@ -63,9 +63,9 @@ class Pipeline:
             CodecNotInstalledError: If the codec is not installed.
             CodecError: If encoding or decoding fails.
         """
-        input_path = Path(input_path)
-        if not input_path.is_file():
-            msg = f"Input file not found: {input_path}"
+        input_file = Path(input_file)
+        if not input_file.is_file():
+            msg = f"Input file not found: {input_file}"
             raise CodecError(msg)
 
         codec = registry.get(codec_name, config=self._config)
@@ -77,27 +77,27 @@ class Pipeline:
         self._config.ensure_dirs()
 
         # Get sample rate from input for the result metadata
-        info = read_audio_info(input_path)
+        info = read_audio_info(input_file)
 
         # Determine output paths
         out_dir = Path(output_dir) if output_dir else self._config.temp_dir
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        stem = input_path.stem
+        stem = input_file.stem
         ext = codec.default_extension
-        encoded_path = out_dir / f"{stem}_{codec_name}_{bitrate}{ext}"
-        decoded_path = out_dir / f"{stem}_{codec_name}_{bitrate}_decoded.wav"
+        encoded_file = out_dir / f"{stem}_{codec_name}_{bitrate}{ext}"
+        decoded_file = out_dir / f"{stem}_{codec_name}_{bitrate}_decoded.wav"
 
         # Encode
-        actual_encoded = codec.encode(input_path, opts, encoded_path)
+        actual_encoded = codec.encode(input_file, opts, encoded_file)
 
         # Decode
-        actual_decoded = codec.decode(actual_encoded, decoded_path)
+        actual_decoded = codec.decode(actual_encoded, decoded_file)
 
         return CodecResult(
-            input_path=input_path,
-            encoded_path=actual_encoded,
-            decoded_path=actual_decoded,
+            input_file=input_file,
+            encoded_file=actual_encoded,
+            decoded_file=actual_decoded,
             codec_name=codec_name,
             bitrate=bitrate,
             sample_rate=info.sample_rate,
@@ -134,8 +134,8 @@ class Pipeline:
             raise CodecError(msg)
 
         results: list[CodecResult] = []
-        for wav_path in wav_files:
-            result = self.run(wav_path, codec_name, bitrate, output_dir)
+        for wav_file in wav_files:
+            result = self.run(wav_file, codec_name, bitrate, output_dir)
             results.append(result)
 
         return results

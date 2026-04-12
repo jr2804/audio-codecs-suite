@@ -100,16 +100,16 @@ class MP3Codec(SubprocessCodec):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: MP3EncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode WAV to MP3 — override to track channel count for correct LAME mode."""
         # Read channel count from input to set correct LAME mode
-        info = sf.info(str(input_path))
+        info = sf.info(str(input_file))
         self._encode_channels = info.channels  # type: ignore[assignment]
 
-        return super().encode(input_path, opts, output_path)  # type: ignore[arg-type]
+        return super().encode(input_file, opts, output_file)  # type: ignore[arg-type]
 
     @override
     def encode_args(
@@ -129,7 +129,7 @@ class MP3Codec(SubprocessCodec):
         lame_mode = "m" if actual_channels == 1 else opts.mode
 
         cmd = [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             "--quiet",
             "-r",  # raw PCM input
             "-s",
@@ -162,7 +162,7 @@ class MP3Codec(SubprocessCodec):
         mpg123 can decode to WAV (-w flag) directly.
         """
         cmd = [
-            str(self._decoder_path()),
+            str(self._decoder_file()),
             "--quiet",
             "-w",
             str(raw_output),
@@ -173,29 +173,29 @@ class MP3Codec(SubprocessCodec):
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: MP3DecodeOptions | None = None,
     ) -> Path:
         """Decode MP3 — mpg123 writes WAV directly, no raw PCM step."""
-        if not self._decoder_path().is_file():
+        if not self._decoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        if not encoded_path.is_file():
-            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+        if not encoded_file.is_file():
+            raise AudioFormatError(str(encoded_file), "Encoded file not found")
 
         if opts is None:
             opts = self._default_decode_opts()  # type: ignore[assignment]
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{encoded_file.stem}_decoded.wav"
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         # mpg123 writes WAV directly — use a temp wav path
-        wav_output = output_path
-        cmd = self.decode_args(encoded_path, wav_output, opts=opts)
+        wav_output = output_file
+        cmd = self.decode_args(encoded_file, wav_output, opts=opts)
         self._run_codec(cmd, "decoding")
 
         if not wav_output.is_file():

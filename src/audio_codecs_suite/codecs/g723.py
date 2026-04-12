@@ -54,7 +54,7 @@ class G723Codec(SubprocessCodec):
             msg = f"Unsupported G.723.1 bitrate: {opts.bitrate} kbps"
             raise ValueError(msg)
         return [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             "-c",
             rate_flag,
             str(raw_input),
@@ -69,4 +69,4 @@ class G723Codec(SubprocessCodec):
         *,
         opts: G723DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), "-d", str(encoded), str(raw_output)]
+        return [str(self._decoder_file()), "-d", str(encoded), str(raw_output)]

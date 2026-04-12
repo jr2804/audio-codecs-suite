@@ -12,6 +12,12 @@ _test_dir = Path(__file__).parent
 _data_dir = _test_dir / "data"
 
 
+@pytest.fixture
+def tmp_dir(tmp_path: Path) -> Path:
+    """Alias for pytest's tmp_path with _dir naming convention."""
+    return tmp_path
+
+
 @pytest.fixture(scope="session")
 def data_dir() -> Path:
     """Return the path to the test data directory."""

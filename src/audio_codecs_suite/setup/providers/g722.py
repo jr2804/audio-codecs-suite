@@ -116,27 +116,27 @@ class G722Provider(SetupProvider):
             codec_name=self.codec_name,
         )
 
-        cli_c = self.build_dir / "g722_cli.c"
-        cli_c.write_text(_G722_CLI_C)
+        cli_c_file = self.build_dir / "g722_cli.c"
+        cli_c_file.write_text(_G722_CLI_C)
 
         compiler = detect_compiler() or "gcc"
-        lib_path = source_dir / "libg722.a"
-        if not lib_path.is_file():
+        lib_file = source_dir / "libg722.a"
+        if not lib_file.is_file():
             raise BuildError(self.codec_name, f"libg722.a not found after build in {source_dir}")
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            out_path = self._bin_dir / bin_name
+            out_file = self._bin_dir / bin_name
             run_build_command(
                 [
                     compiler,
                     "-O2",
                     "-Wall",
                     f"-I{source_dir}",
-                    str(cli_c),
-                    str(lib_path),
+                    str(cli_c_file),
+                    str(lib_file),
                     *math_lib_flag(),
                     "-o",
-                    str(out_path),
+                    str(out_file),
                 ],
                 codec_name=self.codec_name,
             )

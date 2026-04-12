@@ -65,82 +65,82 @@ class LC3PlusCodec(CodecProtocol):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: LC3PlusEncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode a WAV file to LC3plus bitstream (WAV in, bitstream out)."""
-        if not self._encoder_path().is_file():
+        if not self._encoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
         self.validate_bitrate(opts.bitrate)
 
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "Input file not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "Input file not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}_{self.name}_{opts.bitrate}.lc3"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}_{self.name}_{opts.bitrate}.lc3"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         bps = int(opts.bitrate * 1000)
         cmd = [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             "-E",
             "-frame_ms",
             str(opts.frame_duration_ms),
-            str(input_path),
-            str(output_path),
+            str(input_file),
+            str(output_file),
             str(bps),
         ]
 
         run_codec_command(cmd, operation="encoding", codec_name=self.name)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} encoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: LC3PlusDecodeOptions | None = None,
     ) -> Path:
         """Decode an LC3plus bitstream back to WAV (bitstream in, WAV out)."""
-        if not self._decoder_path().is_file():
+        if not self._decoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        if not encoded_path.is_file():
-            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+        if not encoded_file.is_file():
+            raise AudioFormatError(str(encoded_file), "Encoded file not found")
 
         opts = opts or LC3PlusDecodeOptions()
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{encoded_file.stem}_decoded.wav"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = [
-            str(self._decoder_path()),
+            str(self._decoder_file()),
             "-D",
-            str(encoded_path),
-            str(output_path),
+            str(encoded_file),
+            str(output_file),
         ]
 
         run_codec_command(cmd, operation="decoding", codec_name=self.name)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} decoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @override
-    def _encoder_path(self) -> Path:
+    def _encoder_file(self) -> Path:
         return self._bin_dir / "LC3plus"
 
     @override
-    def _decoder_path(self) -> Path:
+    def _decoder_file(self) -> Path:
         return self._bin_dir / "LC3plus"

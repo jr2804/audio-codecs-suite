@@ -80,21 +80,21 @@ class TestG722BitrateModeMap:
 class TestG722NotInstalled:
     """Tests for G.722 when the reference codec is not built."""
 
-    def test_not_installed_by_default(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_not_installed_by_default(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = G722Codec(config=config)
         assert not codec.is_installed
 
-    def test_encode_raises_not_installed(self, wav_16k: Path, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_encode_raises_not_installed(self, wav_16k: Path, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = G722Codec(config=config)
         with pytest.raises(CodecNotInstalledError, match="g722"):
             codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0))
 
-    def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_decode_raises_not_installed(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = G722Codec(config=config)
-        dummy = tmp_path / "test.g722"
+        dummy = tmp_dir / "test.g722"
         dummy.write_bytes(b"dummy")
         with pytest.raises(CodecNotInstalledError, match="g722"):
             codec.decode(dummy)
@@ -103,72 +103,72 @@ class TestG722NotInstalled:
 class TestG722Paths:
     """Tests for G.722 executable path resolution."""
 
-    def test_encoder_path(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path)
+    def test_encoder_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir)
         codec = G722Codec(config=config)
-        assert codec._encoder_path() == tmp_path / f"g722/{_PLAT_DIR}/bin/g722_encoder"
+        assert codec._encoder_file() == tmp_dir / f"g722/{_PLAT_DIR}/bin/g722_encoder"
 
-    def test_decoder_path(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path)
+    def test_decoder_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir)
         codec = G722Codec(config=config)
-        assert codec._decoder_path() == tmp_path / f"g722/{_PLAT_DIR}/bin/g722_decoder"
+        assert codec._decoder_file() == tmp_dir / f"g722/{_PLAT_DIR}/bin/g722_decoder"
 
 
 class TestG722EncodeErrors:
     """Tests for G.722 encode error paths."""
 
-    def test_encode_subprocess_failure(self, wav_16k: Path, tmp_path: Path) -> None:
+    def test_encode_subprocess_failure(self, wav_16k: Path, tmp_dir: Path) -> None:
         """Test that a failing encoder subprocess raises CodecError."""
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_path / f"cache/g722/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/g722/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "g722_encoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "g722_encoder").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), tmp_path / "out.g722")
+            codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), tmp_dir / "out.g722")
 
-    def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
+    def test_encode_no_output_file(self, wav_16k: Path, tmp_dir: Path) -> None:
         """Test that missing output file raises CodecError."""
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_path / f"cache/g722/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/g722/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "g722_encoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "g722_encoder").chmod(0o755)
 
-        output = tmp_path / "out.g722"
+        output = tmp_dir / "out.g722"
         with pytest.raises(CodecError, match="produced no output"):
             codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), output)
 
-    def test_decode_missing_file(self, tmp_path: Path) -> None:
+    def test_decode_missing_file(self, tmp_dir: Path) -> None:
         """Test that decoding a missing file raises AudioFormatError."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_path / f"cache/g722/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/g722/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "g722_decoder").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "g722_decoder").chmod(0o755)
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
-            codec.decode(tmp_path / "nonexistent.g722")
+            codec.decode(tmp_dir / "nonexistent.g722")
 
-    def test_decode_subprocess_failure(self, tmp_path: Path) -> None:
+    def test_decode_subprocess_failure(self, tmp_dir: Path) -> None:
         """Test that a failing decoder subprocess raises CodecError."""
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_path / f"cache/g722/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/g722/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "g722_decoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "g722_decoder").chmod(0o755)
 
-        encoded = tmp_path / "input.g722"
+        encoded = tmp_dir / "input.g722"
         encoded.write_bytes(b"dummy")
 
         with pytest.raises(CodecError, match="decoding failed"):
-            codec.decode(encoded, tmp_path / "out.wav")
+            codec.decode(encoded, tmp_dir / "out.wav")

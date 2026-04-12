@@ -17,14 +17,14 @@ class TestCodecConfig:
         assert config.cache_dir.name == "audio-codecs-suite"
         assert ".cache" in str(config.cache_dir)
 
-    def test_custom_cache_dir(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "custom")
-        assert config.cache_dir == tmp_path / "custom"
+    def test_custom_cache_dir(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "custom")
+        assert config.cache_dir == tmp_dir / "custom"
 
-    def test_ensure_dirs(self, tmp_path: Path) -> None:
+    def test_ensure_dirs(self, tmp_dir: Path) -> None:
         config = CodecConfig(
-            cache_dir=tmp_path / "cache",
-            temp_dir=tmp_path / "cache" / "tmp",
+            cache_dir=tmp_dir / "cache",
+            temp_dir=tmp_dir / "cache" / "tmp",
         )
         config.ensure_dirs()
         assert config.cache_dir.is_dir()

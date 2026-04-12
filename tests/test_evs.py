@@ -114,21 +114,21 @@ class TestEVSKbpsToBpsMap:
 class TestEVSNotInstalled:
     """Tests for EVS when the reference codec is not built."""
 
-    def test_not_installed_by_default(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_not_installed_by_default(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = EVSCodec(config=config)
         assert not codec.is_installed
 
-    def test_encode_raises_not_installed(self, wav_16k: Path, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_encode_raises_not_installed(self, wav_16k: Path, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = EVSCodec(config=config)
         with pytest.raises(CodecNotInstalledError, match="evs"):
             codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2))
 
-    def test_decode_raises_not_installed(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "nonexistent-cache")
+    def test_decode_raises_not_installed(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "nonexistent-cache")
         codec = EVSCodec(config=config)
-        dummy = tmp_path / "test.evs"
+        dummy = tmp_dir / "test.evs"
         dummy.write_bytes(b"dummy")
         with pytest.raises(CodecNotInstalledError, match="evs"):
             codec.decode(dummy)
@@ -137,42 +137,42 @@ class TestEVSNotInstalled:
 class TestEVSPaths:
     """Tests for EVS executable path resolution."""
 
-    def test_encoder_path(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path)
+    def test_encoder_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir)
         codec = EVSCodec(config=config)
-        assert codec._encoder_path() == tmp_path / f"evs/{_PLAT_DIR}/bin/EVS_cod"
+        assert codec._encoder_file() == tmp_dir / f"evs/{_PLAT_DIR}/bin/EVS_cod"
 
-    def test_decoder_path(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path)
+    def test_decoder_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir)
         codec = EVSCodec(config=config)
-        assert codec._decoder_path() == tmp_path / f"evs/{_PLAT_DIR}/bin/EVS_dec"
+        assert codec._decoder_file() == tmp_dir / f"evs/{_PLAT_DIR}/bin/EVS_dec"
 
 
 class TestEVSEncodeErrors:
     """Tests for EVS encode error paths."""
 
-    def test_encode_subprocess_failure(self, wav_16k: Path, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_encode_subprocess_failure(self, wav_16k: Path, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_cod").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "EVS_cod").chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), tmp_path / "out.evs")
+            codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), tmp_dir / "out.evs")
 
-    def test_encode_no_output_file(self, wav_16k: Path, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_encode_no_output_file(self, wav_16k: Path, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_cod").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_cod").chmod(0o755)
 
-        output = tmp_path / "out.evs"
+        output = tmp_dir / "out.evs"
         with pytest.raises(CodecError, match="produced no output"):
             codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), output)
 
@@ -180,62 +180,62 @@ class TestEVSEncodeErrors:
 class TestEVSDecodeErrors:
     """Tests for EVS decode error paths."""
 
-    def test_decode_missing_file(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_decode_missing_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_dec").chmod(0o755)
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
-            codec.decode(tmp_path / "nonexistent.evs")
+            codec.decode(tmp_dir / "nonexistent.evs")
 
-    def test_decode_subprocess_failure(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_decode_subprocess_failure(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
         (bin_dir / "EVS_dec").chmod(0o755)
 
-        encoded = tmp_path / "input.evs"
+        encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
 
         with pytest.raises(CodecError, match="decoding failed"):
-            codec.decode(encoded, tmp_path / "out.wav")
+            codec.decode(encoded, tmp_dir / "out.wav")
 
-    def test_decode_no_output_file(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    def test_decode_no_output_file(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_dec").chmod(0o755)
 
-        encoded = tmp_path / "input.evs"
+        encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
 
         with pytest.raises(CodecError, match="produced no output"):
-            codec.decode(encoded, tmp_path / "out.wav")
+            codec.decode(encoded, tmp_dir / "out.wav")
 
-    def test_decode_invalid_sample_rate(self, tmp_path: Path) -> None:
+    def test_decode_invalid_sample_rate(self, tmp_dir: Path) -> None:
         """Test that decoding with unsupported sample rate in options works (auto-selects)."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_path / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
         (bin_dir / "EVS_dec").chmod(0o755)
 
-        encoded = tmp_path / "input.evs"
+        encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
 
         # 22050 is not a valid EVS sample rate — codec falls back to default
         opts = EVSDecodeOptions(sample_rate=22050)
         with pytest.raises(CodecError, match="produced no output"):
-            codec.decode(encoded, tmp_path / "out.wav", opts=opts)
+            codec.decode(encoded, tmp_dir / "out.wav", opts=opts)

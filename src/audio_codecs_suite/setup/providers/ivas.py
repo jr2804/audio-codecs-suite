@@ -73,8 +73,8 @@ class IVASProvider(SetupProvider):
         source_dir.mkdir(parents=True, exist_ok=True)
 
         with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            outer_zip = tmp_path / "26258-j20.zip"
+            tmp_dir = Path(tmp)
+            outer_zip = tmp_dir / "26258-j20.zip"
 
             download_file(self.SOURCE_URL, outer_zip)
 
@@ -87,8 +87,8 @@ class IVASProvider(SetupProvider):
                         "IVAS source zip not found in archive",
                     )
                 inner_name = inner_candidates[0]
-                zf.extract(inner_name, tmp_path)
-                inner_zip = tmp_path / inner_name
+                zf.extract(inner_name, tmp_dir)
+                inner_zip = tmp_dir / inner_name
 
             with zipfile.ZipFile(inner_zip) as zf:
                 zf.extractall(source_dir)
@@ -128,9 +128,9 @@ class IVASProvider(SetupProvider):
             self.AMBI_CONVERTER_NAME,
         ]
         for bin_name in exe_names:
-            src = source_dir / exe_name(bin_name)
-            if src.is_file():
-                shutil.move(str(src), str(self._bin_dir / exe_name(bin_name)))
+            src_file = source_dir / exe_name(bin_name)
+            if src_file.is_file():
+                shutil.move(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         # Verify at least encoder and decoder exist
         for required in (self.ENCODER_NAME, self.DECODER_NAME):

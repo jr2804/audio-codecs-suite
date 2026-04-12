@@ -76,10 +76,10 @@ class LC3Provider(SetupProvider):
         )
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            exe_src = source_dir / "bin" / exe_name(bin_name)
-            if not exe_src.is_file():
+            exe_file = source_dir / "bin" / exe_name(bin_name)
+            if not exe_file.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found in bin/")
-            shutil.copy2(str(exe_src), str(self._bin_dir / exe_name(bin_name)))
+            shutil.copy2(str(exe_file), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 

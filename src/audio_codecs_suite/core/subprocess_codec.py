@@ -118,30 +118,30 @@ class SubprocessCodec(CodecProtocol):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: EncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode an audio file.
 
         Pipeline: read → resample → int16 → raw PCM → subprocess encode.
         """
-        if not self._encoder_path().is_file():
+        if not self._encoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
         bitrate = getattr(opts, "bitrate", None)
         if bitrate is not None:
             self.validate_bitrate(bitrate)
 
-        if output_path is None:
+        if output_file is None:
             ext = self.default_extension
             br = bitrate if bitrate else 0.0
-            output_path = self._config.temp_dir / f"{input_path.stem}_{self.name}_{br}{ext}"
+            output_file = self._config.temp_dir / f"{input_file.stem}_{self.name}_{br}{ext}"
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         # Read audio (preserves channels)
-        samples, sr = sf.read(str(input_path), always_2d=False, dtype="float64")
+        samples, sr = sf.read(str(input_file), always_2d=False, dtype="float64")
 
         # Determine target sample rate
         target_sr = self._get_target_sr(opts)
@@ -155,26 +155,26 @@ class SubprocessCodec(CodecProtocol):
         pcm_int16 = to_int16(samples_2d)
         pcm_flat = pcm_int16.flatten()
 
-        raw_pcm = output_path.with_suffix(".raw")
-        pcm_flat.tofile(str(raw_pcm))
+        raw_pcm_file = output_file.with_suffix(".raw")
+        pcm_flat.tofile(str(raw_pcm_file))
 
         try:
-            cmd = self.encode_args(opts, raw_pcm, output_path)
+            cmd = self.encode_args(opts, raw_pcm_file, output_file)
             self._run_codec(cmd, "encoding")
         finally:
-            raw_pcm.unlink(missing_ok=True)
+            raw_pcm_file.unlink(missing_ok=True)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} encoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: DecodeOptions | None = None,
     ) -> Path:
@@ -182,48 +182,48 @@ class SubprocessCodec(CodecProtocol):
 
         Pipeline: subprocess decode → read raw PCM → write WAV.
         """
-        if not self._decoder_path().is_file():
+        if not self._decoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        if not encoded_path.is_file():
-            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+        if not encoded_file.is_file():
+            raise AudioFormatError(str(encoded_file), "Encoded file not found")
 
         if opts is None:
             opts = self._default_decode_opts()
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{encoded_file.stem}_decoded.wav"
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
-        raw_pcm = output_path.with_suffix(".raw")
+        raw_pcm_file = output_file.with_suffix(".raw")
 
         try:
-            cmd = self.decode_args(encoded_path, raw_pcm, opts=opts)
+            cmd = self.decode_args(encoded_file, raw_pcm_file, opts=opts)
             self._run_codec(cmd, "decoding")
         except BaseException:
-            raw_pcm.unlink(missing_ok=True)
+            raw_pcm_file.unlink(missing_ok=True)
             raise
 
-        if not raw_pcm.is_file():
+        if not raw_pcm_file.is_file():
             msg = f"{self.name} decoding produced no output"
             raise CodecError(msg)
 
         try:
             out_sr = self._decode_sample_rate(opts)
-            samples = np.fromfile(str(raw_pcm), dtype=np.int16)
-            sf.write(str(output_path), samples, out_sr, subtype="PCM_16")
+            samples = np.fromfile(str(raw_pcm_file), dtype=np.int16)
+            sf.write(str(output_file), samples, out_sr, subtype="PCM_16")
         finally:
-            raw_pcm.unlink(missing_ok=True)
+            raw_pcm_file.unlink(missing_ok=True)
 
-        return output_path
+        return output_file
 
     @override
-    def _encoder_path(self) -> Path:
+    def _encoder_file(self) -> Path:
         return self._bin_dir / exe_name(self.encoder_bin)
 
     @override
-    def _decoder_path(self) -> Path:
+    def _decoder_file(self) -> Path:
         return self._bin_dir / exe_name(self.decoder_bin)
 
     def _run_codec(self, cmd: list[str], operation: str) -> None:

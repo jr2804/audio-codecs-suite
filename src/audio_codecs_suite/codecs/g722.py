@@ -40,7 +40,7 @@ class G722Codec(SubprocessCodec):
         output: Path,
     ) -> list[str]:
         """Build G.722 encode command: g722_encoder encode input.raw output.g722."""
-        return [str(self._encoder_path()), "encode", str(raw_input), str(output)]
+        return [str(self._encoder_file()), "encode", str(raw_input), str(output)]
 
     @override
     def decode_args(
@@ -51,4 +51,4 @@ class G722Codec(SubprocessCodec):
         opts: G722DecodeOptions | None = None,
     ) -> list[str]:
         """Build G.722 decode command: g722_decoder decode input.g722 output.raw."""
-        return [str(self._decoder_path()), "decode", str(encoded), str(raw_output)]
+        return [str(self._decoder_file()), "decode", str(encoded), str(raw_output)]

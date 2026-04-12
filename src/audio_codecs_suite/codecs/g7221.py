@@ -32,7 +32,7 @@ from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
 
 
-def _sidecar_path(encoded: Path) -> Path:
+def _sidecar_file(encoded: Path) -> Path:
     """Return the sidecar metadata path for an encoded file."""
     return encoded.with_suffix(encoded.suffix + ".json")
 
@@ -40,12 +40,12 @@ def _sidecar_path(encoded: Path) -> Path:
 def _write_sidecar(encoded: Path, bitrate_kbps: float, bandwidth: int) -> None:
     """Write encode metadata sidecar for decode-time recovery."""
     data = {"bitrate_kbps": bitrate_kbps, "bandwidth": bandwidth}
-    _sidecar_path(encoded).write_text(json.dumps(data))
+    _sidecar_file(encoded).write_text(json.dumps(data))
 
 
 def _read_sidecar(encoded: Path) -> dict:
     """Read encode metadata sidecar."""
-    sc = _sidecar_path(encoded)
+    sc = _sidecar_file(encoded)
     if sc.is_file():
         return json.loads(sc.read_text())
     return {}
@@ -90,12 +90,12 @@ class G7221Codec(SubprocessCodec):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: G7221EncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode and write sidecar metadata."""
-        result = super().encode(input_path, opts, output_path)  # type: ignore[arg-type]
+        result = super().encode(input_file, opts, output_file)  # type: ignore[arg-type]
         _write_sidecar(result, opts.bitrate, opts.bandwidth)
         return result
 
@@ -109,7 +109,7 @@ class G7221Codec(SubprocessCodec):
         """Build G.722.1 encode command."""
         bitrate_bps = int(opts.bitrate * 1000)
         return [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             "0",  # packed format
             str(raw_input),
             str(output),
@@ -143,7 +143,7 @@ class G7221Codec(SubprocessCodec):
                 bandwidth = opts.bandwidth
 
         return [
-            str(self._decoder_path()),
+            str(self._decoder_file()),
             "0",  # packed format
             str(encoded),
             str(raw_output),
@@ -154,16 +154,16 @@ class G7221Codec(SubprocessCodec):
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: G7221DecodeOptions | None = None,
     ) -> Path:
         """Decode with sample rate determined from sidecar metadata."""
-        meta = _read_sidecar(encoded_path)
+        meta = _read_sidecar(encoded_file)
         bandwidth = meta.get("bandwidth", 7000)
 
-        result = super().decode(encoded_path, output_path, opts=opts)  # type: ignore[arg-type]
+        result = super().decode(encoded_file, output_file, opts=opts)  # type: ignore[arg-type]
 
         # Rewrite the WAV with correct sample rate if Annex C
         if bandwidth == 14000 and result.is_file():

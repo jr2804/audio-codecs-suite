@@ -15,8 +15,8 @@ from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNot
 
 
 @pytest.fixture
-def lc3(tmp_path: Path) -> LC3Codec:
-    config = CodecConfig(cache_dir=tmp_path / "cache")
+def lc3(tmp_dir: Path) -> LC3Codec:
+    config = CodecConfig(cache_dir=tmp_dir / "cache")
     codec = LC3Codec(config=config)
     codec._bin_dir.mkdir(parents=True, exist_ok=True)
     (codec._bin_dir / "elc3").write_text("#!/bin/sh\ntouch $2")
@@ -25,8 +25,8 @@ def lc3(tmp_path: Path) -> LC3Codec:
 
 
 @pytest.fixture
-def wav_file(tmp_path: Path) -> Path:
-    wav = tmp_path / "test.wav"
+def wav_file(tmp_dir: Path) -> Path:
+    wav = tmp_dir / "test.wav"
     with wave.open(str(wav), "w") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -36,8 +36,8 @@ def wav_file(tmp_path: Path) -> Path:
 
 
 class TestLC3Encode:
-    def test_not_installed(self, tmp_path: Path) -> None:
-        codec = LC3Codec(config=CodecConfig(cache_dir=tmp_path / "cache"))
+    def test_not_installed(self, tmp_dir: Path) -> None:
+        codec = LC3Codec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
         with pytest.raises(CodecNotInstalledError):
             codec.encode(Path("/x.wav"), LC3EncodeOptions(bitrate=64.0))
 
@@ -46,12 +46,12 @@ class TestLC3Encode:
             lc3.encode(Path("/nonexistent.wav"), LC3EncodeOptions(bitrate=64.0))
 
     @patch("audio_codecs_suite.codecs.lc3.subprocess.run")
-    def test_encode_success(self, mock_run: MagicMock, lc3: LC3Codec, wav_file: Path, tmp_path: Path) -> None:
-        out = tmp_path / "out.lc3"
+    def test_encode_success(self, mock_run: MagicMock, lc3: LC3Codec, wav_file: Path, tmp_dir: Path) -> None:
+        out = tmp_dir / "out.lc3"
         mock_run.return_value = MagicMock(returncode=0)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(b"\x00" * 100)
-        result = lc3.encode(wav_file, LC3EncodeOptions(bitrate=64.0), output_path=out)
+        result = lc3.encode(wav_file, LC3EncodeOptions(bitrate=64.0), output_file=out)
         assert result == out
         cmd = mock_run.call_args[0][0]
         assert "elc3" in cmd[0]
@@ -74,15 +74,15 @@ class TestLC3Encode:
         assert result.suffix == ".lc3"
 
     @patch("audio_codecs_suite.codecs.lc3.subprocess.run")
-    def test_encode_no_output_raises(self, mock_run: MagicMock, lc3: LC3Codec, wav_file: Path, tmp_path: Path) -> None:
+    def test_encode_no_output_raises(self, mock_run: MagicMock, lc3: LC3Codec, wav_file: Path, tmp_dir: Path) -> None:
         mock_run.return_value = MagicMock(returncode=0)
         with pytest.raises(CodecError, match="no output"):
-            lc3.encode(wav_file, LC3EncodeOptions(bitrate=64.0), output_path=tmp_path / "missing.lc3")
+            lc3.encode(wav_file, LC3EncodeOptions(bitrate=64.0), output_file=tmp_dir / "missing.lc3")
 
 
 class TestLC3Decode:
-    def test_not_installed(self, tmp_path: Path) -> None:
-        codec = LC3Codec(config=CodecConfig(cache_dir=tmp_path / "cache"))
+    def test_not_installed(self, tmp_dir: Path) -> None:
+        codec = LC3Codec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
         with pytest.raises(CodecNotInstalledError):
             codec.decode(Path("/x.lc3"))
 
@@ -91,23 +91,23 @@ class TestLC3Decode:
             lc3.decode(Path("/nonexistent.lc3"))
 
     @patch("audio_codecs_suite.codecs.lc3.subprocess.run")
-    def test_decode_success(self, mock_run: MagicMock, lc3: LC3Codec, tmp_path: Path) -> None:
-        lc3_file = tmp_path / "test.lc3"
+    def test_decode_success(self, mock_run: MagicMock, lc3: LC3Codec, tmp_dir: Path) -> None:
+        lc3_file = tmp_dir / "test.lc3"
         lc3_file.write_bytes(b"\x00" * 100)
-        out = tmp_path / "decoded.wav"
+        out = tmp_dir / "decoded.wav"
         mock_run.return_value = MagicMock(returncode=0)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(b"\x00" * 100)
-        result = lc3.decode(lc3_file, output_path=out)
+        result = lc3.decode(lc3_file, output_file=out)
         assert result == out
 
     @patch("audio_codecs_suite.codecs.lc3.subprocess.run")
-    def test_decode_no_output_raises(self, mock_run: MagicMock, lc3: LC3Codec, tmp_path: Path) -> None:
-        lc3_file = tmp_path / "test.lc3"
+    def test_decode_no_output_raises(self, mock_run: MagicMock, lc3: LC3Codec, tmp_dir: Path) -> None:
+        lc3_file = tmp_dir / "test.lc3"
         lc3_file.write_bytes(b"\x00" * 100)
         mock_run.return_value = MagicMock(returncode=0)
         with pytest.raises(CodecError, match="no output"):
-            lc3.decode(lc3_file, output_path=tmp_path / "missing.wav")
+            lc3.decode(lc3_file, output_file=tmp_dir / "missing.wav")
 
 
 class TestLC3Properties:

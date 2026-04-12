@@ -74,8 +74,8 @@ class TestG7221SampleRate:
 class TestG7221Sidecar:
     """Tests for sidecar metadata read/write."""
 
-    def test_write_read_roundtrip(self, tmp_path: Path) -> None:
-        encoded = tmp_path / "test.g7221"
+    def test_write_read_roundtrip(self, tmp_dir: Path) -> None:
+        encoded = tmp_dir / "test.g7221"
         encoded.write_bytes(b"\x00" * 10)
         _write_sidecar(encoded, 24.0, 7000)
 
@@ -83,8 +83,8 @@ class TestG7221Sidecar:
         assert meta["bitrate_kbps"] == 24.0
         assert meta["bandwidth"] == 7000
 
-    def test_read_missing_sidecar(self, tmp_path: Path) -> None:
-        encoded = tmp_path / "missing.g7221"
+    def test_read_missing_sidecar(self, tmp_dir: Path) -> None:
+        encoded = tmp_dir / "missing.g7221"
         encoded.write_bytes(b"\x00")
         meta = _read_sidecar(encoded)
         assert meta == {}
@@ -95,7 +95,7 @@ class TestG7221EncodeArgs:
 
     def test_7khz_24k(self) -> None:
         codec = G7221Codec.__new__(G7221Codec)
-        with patch.object(codec, "_encoder_path", return_value=Path("/bin/g7221_encoder")):
+        with patch.object(codec, "_encoder_file", return_value=Path("/bin/g7221_encoder")):
             opts = G7221EncodeOptions(bitrate=24.0, bandwidth=7000)
             args = codec.encode_args(opts, Path("/in.raw"), Path("/out.g7221"))
             assert args[0] == "/bin/g7221_encoder"
@@ -107,7 +107,7 @@ class TestG7221EncodeArgs:
 
     def test_14khz_48k(self) -> None:
         codec = G7221Codec.__new__(G7221Codec)
-        with patch.object(codec, "_encoder_path", return_value=Path("/bin/g7221_encoder")):
+        with patch.object(codec, "_encoder_file", return_value=Path("/bin/g7221_encoder")):
             opts = G7221EncodeOptions(bitrate=48.0, bandwidth=14000)
             args = codec.encode_args(opts, Path("/in.raw"), Path("/out.g7221"))
             assert args[4] == "48000"
@@ -117,13 +117,13 @@ class TestG7221EncodeArgs:
 class TestG7221DecodeArgs:
     """Tests for decode argument building."""
 
-    def test_with_sidecar(self, tmp_path: Path) -> None:
-        encoded = tmp_path / "test.g7221"
+    def test_with_sidecar(self, tmp_dir: Path) -> None:
+        encoded = tmp_dir / "test.g7221"
         encoded.write_bytes(b"\x00" * 10)
         _write_sidecar(encoded, 48.0, 14000)
 
         codec = G7221Codec.__new__(G7221Codec)
-        with patch.object(codec, "_decoder_path", return_value=Path("/bin/g7221_decoder")):
+        with patch.object(codec, "_decoder_file", return_value=Path("/bin/g7221_decoder")):
             args = codec.decode_args(encoded, Path("/out.raw"))
             assert args[0] == "/bin/g7221_decoder"
             assert args[1] == "0"
@@ -132,12 +132,12 @@ class TestG7221DecodeArgs:
             assert args[4] == "48000"
             assert args[5] == "14000"
 
-    def test_no_sidecar_defaults(self, tmp_path: Path) -> None:
-        encoded = tmp_path / "test.g7221"
+    def test_no_sidecar_defaults(self, tmp_dir: Path) -> None:
+        encoded = tmp_dir / "test.g7221"
         encoded.write_bytes(b"\x00" * 10)
 
         codec = G7221Codec.__new__(G7221Codec)
-        with patch.object(codec, "_decoder_path", return_value=Path("/bin/g7221_decoder")):
+        with patch.object(codec, "_decoder_file", return_value=Path("/bin/g7221_decoder")):
             args = codec.decode_args(encoded, Path("/out.raw"))
             assert args[4] == "32000"  # default 32 kbps
             assert args[5] == "7000"  # default 7 kHz

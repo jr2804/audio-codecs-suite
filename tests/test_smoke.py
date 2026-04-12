@@ -76,13 +76,13 @@ _DURATION_TOLERANCE_SEC = 0.2  # 200 ms
 
 
 def _generate_test_signal(
-    tmp_path: Path,
+    tmp_dir: Path,
     sample_rate: int,
     channels: int = 1,
     duration: float = _SIGNAL_DURATION,
 ) -> Path:
     """Generate a sine-wave WAV file for testing."""
-    path = tmp_path / f"input_{sample_rate}hz_{channels}ch.wav"
+    path = tmp_dir / f"input_{sample_rate}hz_{channels}ch.wav"
     path.parent.mkdir(parents=True, exist_ok=True)
     n_samples = int(sample_rate * duration)
     t = np.linspace(0, duration, n_samples, endpoint=False)
@@ -95,15 +95,15 @@ def _generate_test_signal(
 
 
 def _assert_valid_roundtrip(
-    input_path: Path,
-    decoded_path: Path,
+    input_file: Path,
+    decoded_file: Path,
     tolerance: float = _DURATION_TOLERANCE_SEC,
 ) -> None:
     """Verify decoded output exists, is valid audio, duration is within tolerance."""
-    assert decoded_path.is_file(), f"Decoded output not found: {decoded_path}"
+    assert decoded_file.is_file(), f"Decoded output not found: {decoded_file}"
 
-    info_in = read_audio_info(input_path)
-    info_out = read_audio_info(decoded_path)
+    info_in = read_audio_info(input_file)
+    info_out = read_audio_info(decoded_file)
 
     duration_diff = abs(info_out.duration - info_in.duration)
     assert duration_diff <= tolerance, (
@@ -112,7 +112,7 @@ def _assert_valid_roundtrip(
 
 
 def _roundtrip_at_bitrate(
-    tmp_path: Path,
+    tmp_dir: Path,
     codec_cls: type,
     bitrate: float,
     sample_rate: int | None = None,
@@ -123,14 +123,14 @@ def _roundtrip_at_bitrate(
         pytest.skip(f"{codec.name} not installed")
 
     sr = sample_rate or codec.supported_sample_rates[0]
-    input_path = _generate_test_signal(tmp_path, sr)
+    input_file = _generate_test_signal(tmp_dir, sr)
 
     opts = codec.EncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{bitrate}.bin")
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{bitrate}.bin")
     assert encoded.is_file(), f"Encode produced no output at {bitrate} kbps"
 
-    decoded = codec.decode(encoded, tmp_path / f"decoded_{bitrate}.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    decoded = codec.decode(encoded, tmp_dir / f"decoded_{bitrate}.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── Codec imports (lazy to avoid import errors with missing binaries) ─────
@@ -182,7 +182,7 @@ _CODEC_NAMES = (
 
 
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
-def test_default_bitrate_roundtrip(tmp_path: Path, codec_name: str) -> None:
+def test_default_bitrate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     """Each codec: encode → decode at default bitrate, verify output."""
     codec_cls = _get_codec(codec_name)
     codec = codec_cls()
@@ -190,21 +190,21 @@ def test_default_bitrate_roundtrip(tmp_path: Path, codec_name: str) -> None:
         pytest.skip(f"{codec_name} not installed")
 
     sr = codec.supported_sample_rates[0]
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
 
     opts = codec.EncodeOptions(bitrate=codec.default_bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.bin")
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.bin")
     assert encoded.is_file(), f"Encode produced no output for {codec_name}"
 
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── All-bitrates roundtrip — all codecs ───────────────────────────────────
 
 
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
-def test_all_bitrates_roundtrip(tmp_path: Path, codec_name: str) -> None:
+def test_all_bitrates_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     """Each codec: roundtrip at every supported bitrate."""
     codec_cls = _get_codec(codec_name)
     codec = codec_cls()
@@ -230,30 +230,30 @@ def test_all_bitrates_roundtrip(tmp_path: Path, codec_name: str) -> None:
         skip_bitrates = {5.9, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0, 160.0, 192.0, 256.0, 384.0, 512.0}
 
     sr = codec.supported_sample_rates[0]
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
 
     for bitrate in codec.supported_bitrates:
         if bitrate in skip_bitrates:
             continue
 
-        bitrate_dir = tmp_path / f"br_{bitrate}"
+        bitrate_dir = tmp_dir / f"br_{bitrate}"
         bitrate_dir.mkdir(exist_ok=True)
 
         opts = codec.EncodeOptions(bitrate=bitrate)
-        encoded = codec.encode(input_path, opts, bitrate_dir / "encoded.bin")
+        encoded = codec.encode(input_file, opts, bitrate_dir / "encoded.bin")
         assert encoded.is_file(), f"{codec_name} encode failed at {bitrate} kbps"
 
         # Pass bitrate to decode for codecs that need mode info (e.g. Codec2)
         decode_opts = codec.DecodeOptions(bitrate=bitrate) if hasattr(codec.DecodeOptions, "bitrate") else None
         decoded = codec.decode(encoded, bitrate_dir / "decoded.wav", opts=decode_opts)
-        _assert_valid_roundtrip(input_path, decoded)
+        _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── Multi sample rate roundtrip ───────────────────────────────────────────
 
 
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
-def test_multi_sample_rate_roundtrip(tmp_path: Path, codec_name: str) -> None:
+def test_multi_sample_rate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     """Codecs with >1 sample rate: roundtrip at each rate."""
     codec_cls = _get_codec(codec_name)
     codec = codec_cls()
@@ -277,113 +277,113 @@ def test_multi_sample_rate_roundtrip(tmp_path: Path, codec_name: str) -> None:
         if sr in skip_rates:
             continue
 
-        sr_dir = tmp_path / f"sr_{sr}"
+        sr_dir = tmp_dir / f"sr_{sr}"
         sr_dir.mkdir(exist_ok=True)
 
-        input_path = _generate_test_signal(sr_dir / "in", sr)
+        input_file = _generate_test_signal(sr_dir / "in", sr)
         opts = codec.EncodeOptions(bitrate=codec.default_bitrate)
-        encoded = codec.encode(input_path, opts, sr_dir / "encoded.bin")
+        encoded = codec.encode(input_file, opts, sr_dir / "encoded.bin")
         decoded = codec.decode(encoded, sr_dir / "decoded.wav")
-        _assert_valid_roundtrip(input_path, decoded)
+        _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── Multi-channel roundtrip (Opus, SBC) ───────────────────────────────────
 
 
 @pytest.mark.parametrize("channels", [1, 2])
-def test_opus_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
+def test_opus_multichannel_roundtrip(tmp_dir: Path, channels: int) -> None:
     """Opus multi-channel: roundtrip with 1 and 2 channels."""
     codec = OpusCodec()
     if not codec.is_installed:
         pytest.skip("opus not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
     opts = codec.EncodeOptions(bitrate=64.0)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.opus")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.opus")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.parametrize("channels", [1, 2])
-def test_sbc_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
+def test_sbc_multichannel_roundtrip(tmp_dir: Path, channels: int) -> None:
     """SBC multi-channel: roundtrip with 1 and 2 channels."""
     codec = SBCCodec()
     if not codec.is_installed:
         pytest.skip("sbc not installed")
 
     sr = 44100
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
     opts = codec.EncodeOptions(bitrate=256.0)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.sbc")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.sbc")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── Codec-specific option tests ───────────────────────────────────────────
 
 
-def test_evs_dtx_roundtrip(tmp_path: Path) -> None:
+def test_evs_dtx_roundtrip(tmp_dir: Path) -> None:
     """EVS with DTX enabled: roundtrip should still produce valid output."""
     codec = EVSCodec()
     if not codec.is_installed:
         pytest.skip("evs not installed")
 
     sr = 16000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = EVSEncodeOptions(bitrate=24.4, dtx=True)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.bin")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.bin")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.xfail(reason="mSBC encode works but dsbc decoder cannot parse mSBC format")
-def test_sbc_msbc_roundtrip(tmp_path: Path) -> None:
+def test_sbc_msbc_roundtrip(tmp_dir: Path) -> None:
     """SBC in mSBC mode (Bluetooth HFP speech): roundtrip."""
     codec = SBCCodec()
     if not codec.is_installed:
         pytest.skip("sbc not installed")
 
     sr = 16000
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=1)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=1)
     opts = SBCEncodeOptions(bitrate=128.0, msbc=True)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.sbc")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.sbc")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── LC3plus-specific: frame duration variants ─────────────────────────────
 
 
 @pytest.mark.parametrize("frame_ms", [2.5, 5.0, 7.5, 10.0])
-def test_lc3plus_frame_durations(tmp_path: Path, frame_ms: float) -> None:
+def test_lc3plus_frame_durations(tmp_dir: Path, frame_ms: float) -> None:
     """LC3plus: roundtrip at each supported frame duration."""
     codec = LC3PlusCodec()
     if not codec.is_installed:
         pytest.skip("lc3plus not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = LC3PlusEncodeOptions(bitrate=64.0, frame_duration_ms=frame_ms)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{frame_ms}ms.lc3")
-    decoded = codec.decode(encoded, tmp_path / f"decoded_{frame_ms}ms.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{frame_ms}ms.lc3")
+    decoded = codec.decode(encoded, tmp_dir / f"decoded_{frame_ms}ms.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.parametrize("frame_ms", [1.25])
-def test_lc3plus_short_frame_durations(tmp_path: Path, frame_ms: float) -> None:
+def test_lc3plus_short_frame_durations(tmp_dir: Path, frame_ms: float) -> None:
     """LC3plus: roundtrip at 1.25ms frame (high bitrate only)."""
     codec = LC3PlusCodec()
     if not codec.is_installed:
         pytest.skip("lc3plus not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     # 1.25ms frame — use max supported bitrate
     opts = LC3PlusEncodeOptions(bitrate=128.0, frame_duration_ms=frame_ms)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{frame_ms}ms.lc3")
-    decoded = codec.decode(encoded, tmp_path / f"decoded_{frame_ms}ms.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{frame_ms}ms.lc3")
+    decoded = codec.decode(encoded, tmp_dir / f"decoded_{frame_ms}ms.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.parametrize(
@@ -399,7 +399,7 @@ def test_lc3plus_short_frame_durations(tmp_path: Path, frame_ms: float) -> None:
     ],
 )
 def test_lc3plus_bitrate_sample_rate_combos(
-    tmp_path: Path,
+    tmp_dir: Path,
     bitrate: float,
     sr: int,
 ) -> None:
@@ -408,11 +408,11 @@ def test_lc3plus_bitrate_sample_rate_combos(
     if not codec.is_installed:
         pytest.skip("lc3plus not installed")
 
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = LC3PlusEncodeOptions(bitrate=bitrate, sample_rate=sr)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.lc3")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded, tolerance=0.3)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.lc3")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded, tolerance=0.3)
 
 
 # ── LC3-specific: sample rate × bitrate combos ────────────────────────────
@@ -430,7 +430,7 @@ def test_lc3plus_bitrate_sample_rate_combos(
     ],
 )
 def test_lc3_bitrate_sample_rate_combos(
-    tmp_path: Path,
+    tmp_dir: Path,
     bitrate: float,
     sr: int,
 ) -> None:
@@ -439,11 +439,11 @@ def test_lc3_bitrate_sample_rate_combos(
     if not codec.is_installed:
         pytest.skip("lc3 not installed")
 
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = LC3EncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.bin")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.bin")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── EVS-specific: bandwidth modes ─────────────────────────────────────────
@@ -458,18 +458,18 @@ def test_lc3_bitrate_sample_rate_combos(
         ("FB", 96.0),
     ],
 )
-def test_evs_bandwidth_modes(tmp_path: Path, bandwidth: str, bitrate: float) -> None:
+def test_evs_bandwidth_modes(tmp_dir: Path, bandwidth: str, bitrate: float) -> None:
     """EVS: roundtrip with each audio bandwidth mode at a compatible bitrate."""
     codec = EVSCodec()
     if not codec.is_installed:
         pytest.skip("evs not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = EVSEncodeOptions(bitrate=bitrate, max_bandwidth=bandwidth, sample_rate=sr)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{bandwidth}.bin")
-    decoded = codec.decode(encoded, tmp_path / f"decoded_{bandwidth}.wav")
-    _assert_valid_roundtrip(input_path, decoded, tolerance=0.3)
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{bandwidth}.bin")
+    decoded = codec.decode(encoded, tmp_dir / f"decoded_{bandwidth}.wav")
+    _assert_valid_roundtrip(input_file, decoded, tolerance=0.3)
 
 
 # ── AMR/AMR-WB: all modes ────────────────────────────────────────────────
@@ -479,72 +479,72 @@ def test_evs_bandwidth_modes(tmp_path: Path, bandwidth: str, bitrate: float) -> 
     "bitrate",
     [4.75, 5.15, 5.90, 6.70, 7.40, 7.95, 10.2, 12.2],
 )
-def test_amr_all_modes(tmp_path: Path, bitrate: float) -> None:
+def test_amr_all_modes(tmp_dir: Path, bitrate: float) -> None:
     """AMR: roundtrip at every AMR mode."""
     codec = AMRCodec()
     if not codec.is_installed:
         pytest.skip("amr not installed")
 
     sr = 8000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = AMREncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.amr")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.amr")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.parametrize(
     "bitrate",
     [6.6, 8.85, 12.65, 14.25, 15.85, 18.25, 19.85, 23.05, 23.85],
 )
-def test_amr_wb_all_modes(tmp_path: Path, bitrate: float) -> None:
+def test_amr_wb_all_modes(tmp_dir: Path, bitrate: float) -> None:
     """AMR-WB: roundtrip at every AMR-WB mode."""
     codec = AMRWBCodec()
     if not codec.is_installed:
         pytest.skip("amr-wb not installed")
 
     sr = 16000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = AMRWBEncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.amr")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.amr")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── G.726: all ADPCM rates ────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("bitrate", [16.0, 24.0, 32.0, 40.0])
-def test_g726_all_rates(tmp_path: Path, bitrate: float) -> None:
+def test_g726_all_rates(tmp_dir: Path, bitrate: float) -> None:
     """G.726: roundtrip at each ADPCM rate."""
     codec = G726Codec()
     if not codec.is_installed:
         pytest.skip("g726 not installed")
 
     sr = 8000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = G726EncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.bin")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.bin")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── G.723.1: both modes ──────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("bitrate", [5.3, 6.3])
-def test_g723_all_modes(tmp_path: Path, bitrate: float) -> None:
+def test_g723_all_modes(tmp_dir: Path, bitrate: float) -> None:
     """G.723.1: roundtrip at ACELP (5.3) and MP-MLQ (6.3) modes."""
     codec = G723Codec()
     if not codec.is_installed:
         pytest.skip("g723 not installed")
 
     sr = 8000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = G723EncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.g723")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.g723")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ─── Smoke tests for codec capability metadata ────────────────────────────
@@ -631,54 +631,54 @@ def test_format_mode_metadata_requirements(codec_name: str, mode_name: str, expe
 # ── G.729: fixed 8kbps ───────────────────────────────────────────────────
 
 
-def test_g729_roundtrip(tmp_path: Path) -> None:
+def test_g729_roundtrip(tmp_dir: Path) -> None:
     """G.729: roundtrip at fixed 8 kbps."""
     codec = G729Codec()
     if not codec.is_installed:
         pytest.skip("g729 not installed")
 
     sr = 8000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = G729EncodeOptions(bitrate=8.0)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.g729")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.g729")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── G.729.1: variable rates ──────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("bitrate", [8.0, 12.0, 14.0, 16.0, 20.0, 32.0])
-def test_g7291_all_rates(tmp_path: Path, bitrate: float) -> None:
+def test_g7291_all_rates(tmp_dir: Path, bitrate: float) -> None:
     """G.729.1: roundtrip at representative bitrates."""
     codec = G729_1Codec()
     if not codec.is_installed:
         pytest.skip("g7291 not installed")
 
     sr = 16000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = G729_1EncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.g7291")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.g7291")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── Opus: all bitrates ──────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("bitrate", [6.0, 16.0, 32.0, 64.0, 128.0, 256.0])
-def test_opus_all_bitrates(tmp_path: Path, bitrate: float) -> None:
+def test_opus_all_bitrates(tmp_dir: Path, bitrate: float) -> None:
     """Opus: roundtrip at representative bitrates."""
     codec = OpusCodec()
     if not codec.is_installed:
         pytest.skip("opus not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=1)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=1)
     opts = OpusEncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.opus")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.opus")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ─── Multi-channel codec roundtrip tests ────────────────────────────────
@@ -688,10 +688,10 @@ def test_opus_all_bitrates(tmp_path: Path, bitrate: float) -> None:
 # full cross-format matrix).
 
 
-def _assert_channel_count(wav_path: Path, expected_channels: int) -> None:
+def _assert_channel_count(wav_file: Path, expected_channels: int) -> None:
     """Verify WAV file has expected channel count."""
-    info = sf.info(str(wav_path))
-    assert info.channels == expected_channels, f"Expected {expected_channels} channels, got {info.channels} in {wav_path}"
+    info = sf.info(str(wav_file))
+    assert info.channels == expected_channels, f"Expected {expected_channels} channels, got {info.channels} in {wav_file}"
 
 
 # ── Opus: channel sweep (same-format) ───────────────────────────────────
@@ -701,20 +701,20 @@ def _assert_channel_count(wav_path: Path, expected_channels: int) -> None:
 
 
 @pytest.mark.parametrize("channels", [1, 2])
-def test_opus_channel_sweep_same_format(tmp_path: Path, channels: int) -> None:
+def test_opus_channel_sweep_same_format(tmp_dir: Path, channels: int) -> None:
     """Opus: roundtrip with various channel counts, all bitrates."""
     codec = OpusCodec()
     if not codec.is_installed:
         pytest.skip("opus not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
 
     for bitrate in codec.supported_bitrates[:3]:  # Sample: first 3 bitrates
         opts = OpusEncodeOptions(bitrate=bitrate)
-        encoded = codec.encode(input_path, opts, tmp_path / f"enc_{bitrate}.opus")
-        decoded = codec.decode(encoded, tmp_path / f"dec_{bitrate}.wav")
-        _assert_valid_roundtrip(input_path, decoded)
+        encoded = codec.encode(input_file, opts, tmp_dir / f"enc_{bitrate}.opus")
+        decoded = codec.decode(encoded, tmp_dir / f"dec_{bitrate}.wav")
+        _assert_valid_roundtrip(input_file, decoded)
         _assert_channel_count(decoded, channels)
 
 
@@ -722,20 +722,20 @@ def test_opus_channel_sweep_same_format(tmp_path: Path, channels: int) -> None:
 
 
 @pytest.mark.parametrize("channels", [1, 2])
-def test_sbc_channel_sweep_same_format(tmp_path: Path, channels: int) -> None:
+def test_sbc_channel_sweep_same_format(tmp_dir: Path, channels: int) -> None:
     """SBC: roundtrip with 1-2 channels, all bitrates."""
     codec = SBCCodec()
     if not codec.is_installed:
         pytest.skip("sbc not installed")
 
     sr = 44100
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
 
     for bitrate in [128.0, 256.0]:  # Representative bitrates
         opts = SBCEncodeOptions(bitrate=bitrate)
-        encoded = codec.encode(input_path, opts, tmp_path / f"enc_{bitrate}.sbc")
-        decoded = codec.decode(encoded, tmp_path / f"dec_{bitrate}.wav")
-        _assert_valid_roundtrip(input_path, decoded)
+        encoded = codec.encode(input_file, opts, tmp_dir / f"enc_{bitrate}.sbc")
+        decoded = codec.decode(encoded, tmp_dir / f"dec_{bitrate}.wav")
+        _assert_valid_roundtrip(input_file, decoded)
         _assert_channel_count(decoded, channels)
 
 
@@ -764,14 +764,14 @@ def test_sbc_channel_sweep_same_format(tmp_path: Path, channels: int) -> None:
         ("mc", 12, 256.0),
     ],
 )
-def test_ivas_same_format_roundtrip(tmp_path: Path, format_mode: str, channels: int, bitrate: float) -> None:
+def test_ivas_same_format_roundtrip(tmp_dir: Path, format_mode: str, channels: int, bitrate: float) -> None:
     """IVAS: mono/stereo/sba/mc same-format roundtrip."""
     codec = IVASCodec()
     if not codec.is_installed:
         pytest.skip("ivas not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
 
     # Build encode options with format-specific channel configuration
     if format_mode == "sba":
@@ -785,12 +785,12 @@ def test_ivas_same_format_roundtrip(tmp_path: Path, format_mode: str, channels: 
     else:
         opts = IVASEncodeOptions(bitrate=bitrate, audio_format=format_mode)
 
-    encoded = codec.encode(input_path, opts, tmp_path / f"enc_{format_mode}_{bitrate}.ivas")
+    encoded = codec.encode(input_file, opts, tmp_dir / f"enc_{format_mode}_{bitrate}.ivas")
     # Same-format decode: output config matches input format
     output_conf = _get_output_config_for_format(format_mode, channels)
     decode_opts = IVASDecodeOptions(output_config=output_conf)
-    decoded = codec.decode(encoded, tmp_path / f"dec_{format_mode}_{bitrate}.wav", opts=decode_opts)
-    _assert_valid_roundtrip(input_path, decoded)
+    decoded = codec.decode(encoded, tmp_dir / f"dec_{format_mode}_{bitrate}.wav", opts=decode_opts)
+    _assert_valid_roundtrip(input_file, decoded)
     _assert_channel_count(decoded, channels)
 
 
@@ -838,14 +838,14 @@ def _get_output_config_for_format(fmt: str, channels: int) -> str:
         ("mc", 6, "BINAURAL"),
     ],
 )
-def test_ivas_cross_format_decode(tmp_path: Path, enc_format: str, enc_channels: int, output_config: str) -> None:
+def test_ivas_cross_format_decode(tmp_dir: Path, enc_format: str, enc_channels: int, output_config: str) -> None:
     """IVAS: cross-format decoding at default bitrate."""
     codec = IVASCodec()
     if not codec.is_installed:
         pytest.skip("ivas not installed")
 
     sr = 48000
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=enc_channels)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=enc_channels)
 
     # Build encode options with format-specific channel configuration
     if enc_format == "sba":
@@ -858,12 +858,12 @@ def test_ivas_cross_format_decode(tmp_path: Path, enc_format: str, enc_channels:
         # Use default bitrate for cross-format tests (in kbps)
         opts = IVASEncodeOptions(bitrate=64.0, audio_format=enc_format)
 
-    encoded = codec.encode(input_path, opts, tmp_path / f"enc_{enc_format}.ivas")
+    encoded = codec.encode(input_file, opts, tmp_dir / f"enc_{enc_format}.ivas")
     # Decode to different output format
     decode_opts = IVASDecodeOptions(output_config=output_config)
     decoded = codec.decode(
         encoded,
-        tmp_path / f"dec_{enc_format}_to_{output_config}.wav",
+        tmp_dir / f"dec_{enc_format}_to_{output_config}.wav",
         opts=decode_opts,
     )
     # Just verify output exists and is valid WAV
@@ -875,7 +875,7 @@ def test_ivas_cross_format_decode(tmp_path: Path, enc_format: str, enc_channels:
 # ── Channel validation: invalid counts should fail gracefully ─────────────
 
 
-def test_opus_rejects_invalid_channels(tmp_path: Path) -> None:
+def test_opus_rejects_invalid_channels(tmp_dir: Path) -> None:
     """Opus should fail gracefully with 0 or >255 channels."""
     # Note: This tests the validation layer, not necessarily the codec binary
     codec = OpusCodec()
@@ -897,84 +897,84 @@ def test_opus_rejects_invalid_channels(tmp_path: Path) -> None:
         (14000, 48.0),
     ],
 )
-def test_g7221_all_modes(tmp_path: Path, bandwidth: int, bitrate: float) -> None:
+def test_g7221_all_modes(tmp_dir: Path, bandwidth: int, bitrate: float) -> None:
     """G.722.1: roundtrip at each bandwidth × bitrate combo."""
     codec = G7221Codec()
     if not codec.is_installed:
         pytest.skip("g7221 not installed")
 
     sr = 16000 if bandwidth == 7000 else 32000
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = G7221EncodeOptions(bitrate=bitrate, bandwidth=bandwidth)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{bandwidth}_{bitrate}.pak")
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{bandwidth}_{bitrate}.pak")
     assert encoded.is_file(), f"Encode failed at bandwidth={bandwidth}, bitrate={bitrate}"
 
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 # ── MP3: bitrate, mode, sample rate combos ─────────────────────────────────
 
 
 @pytest.mark.parametrize("bitrate", [128.0, 192.0, 256.0, 320.0])
-def test_mp3_all_common_bitrates(tmp_path: Path, bitrate: float) -> None:
+def test_mp3_all_common_bitrates(tmp_dir: Path, bitrate: float) -> None:
     """MP3: roundtrip at common encoding bitrates."""
     codec = MP3Codec()
     if not codec.is_installed:
         pytest.skip("mp3 not installed")
 
     sr = 44100
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = MP3EncodeOptions(bitrate=bitrate)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{bitrate}.mp3")
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{bitrate}.mp3")
     assert encoded.is_file(), f"MP3 encode failed at {bitrate} kbps"
 
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.parametrize("mode", ["j", "s", "m"])
-def test_mp3_channel_modes(tmp_path: Path, mode: str) -> None:
+def test_mp3_channel_modes(tmp_dir: Path, mode: str) -> None:
     """MP3: roundtrip in joint-stereo, stereo, and mono modes."""
     codec = MP3Codec()
     if not codec.is_installed:
         pytest.skip("mp3 not installed")
 
     sr = 44100
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = MP3EncodeOptions(bitrate=128.0, mode=mode)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{mode}.mp3")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{mode}.mp3")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.parametrize(
     "sr",
     [8000, 16000, 44100, 48000],
 )
-def test_mp3_sample_rate_roundtrip(tmp_path: Path, sr: int) -> None:
+def test_mp3_sample_rate_roundtrip(tmp_dir: Path, sr: int) -> None:
     """MP3: roundtrip at representative sample rates."""
     codec = MP3Codec()
     if not codec.is_installed:
         pytest.skip("mp3 not installed")
 
-    input_path = _generate_test_signal(tmp_path / "in", sr)
+    input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = MP3EncodeOptions(bitrate=128.0, sample_rate=sr)
-    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{sr}.mp3")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{sr}.mp3")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)
 
 
 @pytest.mark.parametrize("channels", [1, 2])
-def test_mp3_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
+def test_mp3_multichannel_roundtrip(tmp_dir: Path, channels: int) -> None:
     """MP3: roundtrip with mono and stereo input."""
     codec = MP3Codec()
     if not codec.is_installed:
         pytest.skip("mp3 not installed")
 
     sr = 44100
-    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+    input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
     opts = MP3EncodeOptions(bitrate=128.0)
-    encoded = codec.encode(input_path, opts, tmp_path / "encoded.mp3")
-    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
-    _assert_valid_roundtrip(input_path, decoded)
+    encoded = codec.encode(input_file, opts, tmp_dir / "encoded.mp3")
+    decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
+    _assert_valid_roundtrip(input_file, decoded)

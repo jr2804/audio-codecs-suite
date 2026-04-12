@@ -65,28 +65,28 @@ class LC3PlusProvider(SetupProvider):
         """Build the LC3plus floating-point codec."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
-        fp_dir = source_dir / "src" / "floating_point"
-        if not fp_dir.is_dir():
+        float_dir = source_dir / "src" / "floating_point"
+        if not float_dir.is_dir():
             raise BuildError(
                 self.codec_name,
-                f"Floating-point source dir not found at {fp_dir}",
+                f"Floating-point source dir not found at {float_dir}",
             )
 
         compiler = detect_compiler() or "gcc"
         run_build_command(
             ["make", f"CC={compiler}", "OPTIM=2"],
             codec_name=self.codec_name,
-            cwd=fp_dir,
+            cwd=float_dir,
         )
 
-        exe_src = fp_dir / exe_name("LC3plus")
-        if not exe_src.is_file():
+        exe_file = float_dir / exe_name("LC3plus")
+        if not exe_file.is_file():
             raise BuildError(
                 self.codec_name,
                 "Built executable 'LC3plus' not found",
             )
 
-        shutil.copy2(str(exe_src), str(self._bin_dir / exe_name("LC3plus")))
+        shutil.copy2(str(exe_file), str(self._bin_dir / exe_name("LC3plus")))
         return self._bin_dir
 
     @override

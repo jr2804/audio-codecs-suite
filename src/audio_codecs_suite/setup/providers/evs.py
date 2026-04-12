@@ -64,8 +64,8 @@ class EVSProvider(SetupProvider):
         source_dir.mkdir(parents=True, exist_ok=True)
 
         with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            outer_zip = tmp_path / "26443-j00.zip"
+            tmp_dir = Path(tmp)
+            outer_zip = tmp_dir / "26443-j00.zip"
 
             download_file(self.SOURCE_URL, outer_zip)
 
@@ -74,8 +74,8 @@ class EVSProvider(SetupProvider):
                 if not inner_candidates:
                     raise BuildError(self.codec_name, "ANSI C source zip not found in archive")
                 inner_name = inner_candidates[0]
-                zf.extract(inner_name, tmp_path)
-                inner_zip = tmp_path / inner_name
+                zf.extract(inner_name, tmp_dir)
+                inner_zip = tmp_dir / inner_name
 
             with zipfile.ZipFile(inner_zip) as zf:
                 zf.extractall(source_dir)
@@ -103,11 +103,11 @@ class EVSProvider(SetupProvider):
         )
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = source_dir / exe_name(bin_name)
-            dst = self._bin_dir / exe_name(bin_name)
-            if not src.is_file():
+            src_file = source_dir / exe_name(bin_name)
+            dst_file = self._bin_dir / exe_name(bin_name)
+            if not src_file.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
-            shutil.move(str(src), str(dst))
+            shutil.move(str(src_file), str(dst_file))
 
         return self._bin_dir
 

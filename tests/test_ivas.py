@@ -32,9 +32,9 @@ from audio_codecs_suite.setup.providers.ivas import IVASProvider
 
 
 @pytest.fixture
-def codec(tmp_path: Path) -> IVASCodec:
+def codec(tmp_dir: Path) -> IVASCodec:
     """IVAS codec with a temp config."""
-    config = CodecConfig(cache_dir=tmp_path / "cache", temp_dir=tmp_path / "tmp")
+    config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
     return IVASCodec(config)
 
 
@@ -204,62 +204,62 @@ class TestBuildFormatFlags:
 class TestBuildEncodeCmd:
     """Test full encode command line construction."""
 
-    def test_mono_encode(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_mono_encode(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = _make_encode_opts(audio_format="mono", bitrate=13.2)
         cmd = codec._build_encode_cmd(
-            tmp_path / "in.wav",
-            tmp_path / "out.ivas",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.ivas",
             opts,
         )
         assert cmd[0].endswith("IVAS_cod")
         assert "13200" in cmd  # bitrate in bps
         assert "48" in cmd  # 48 kHz
-        assert str(tmp_path / "in.wav") in cmd
-        assert str(tmp_path / "out.ivas") in cmd
+        assert str(tmp_dir / "in.wav") in cmd
+        assert str(tmp_dir / "out.ivas") in cmd
 
-    def test_stereo_encode(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_stereo_encode(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = _make_encode_opts(audio_format="stereo", bitrate=32.0)
         cmd = codec._build_encode_cmd(
-            tmp_path / "in.wav",
-            tmp_path / "out.ivas",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.ivas",
             opts,
         )
         assert "-stereo" in cmd
         assert "32000" in cmd
 
-    def test_dtx_flag(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_dtx_flag(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = _make_encode_opts(dtx=True)
         cmd = codec._build_encode_cmd(
-            tmp_path / "in.wav",
-            tmp_path / "out.ivas",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.ivas",
             opts,
         )
         assert "-dtx" in cmd
 
-    def test_dtx_with_sid(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_dtx_with_sid(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = _make_encode_opts(dtx=True, dtx_sid_interval=10)
         cmd = codec._build_encode_cmd(
-            tmp_path / "in.wav",
-            tmp_path / "out.ivas",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.ivas",
             opts,
         )
         assert "-dtx" in cmd
         assert "10" in cmd
 
-    def test_mime_flag(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_mime_flag(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = _make_encode_opts(bitstream_format="mime")
         cmd = codec._build_encode_cmd(
-            tmp_path / "in.wav",
-            tmp_path / "out.ivas",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.ivas",
             opts,
         )
         assert "-mime" in cmd
 
-    def test_custom_sample_rate(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_custom_sample_rate(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = _make_encode_opts(sample_rate=16000)
         cmd = codec._build_encode_cmd(
-            tmp_path / "in.wav",
-            tmp_path / "out.ivas",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.ivas",
             opts,
         )
         assert "16" in cmd
@@ -271,55 +271,55 @@ class TestBuildEncodeCmd:
 class TestBuildDecodeCmd:
     """Test decode command line construction."""
 
-    def test_basic_decode(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_basic_decode(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IVASDecodeOptions()
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert cmd[0].endswith("IVAS_dec")
         assert "-evs" in cmd  # mono uses EVS decode mode
         assert "48" in cmd
 
-    def test_stereo_decode(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_stereo_decode(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IVASDecodeOptions(output_config="STEREO")
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "STEREO" in cmd
 
-    def test_binaural_decode(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_binaural_decode(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IVASDecodeOptions(output_config="BINAURAL", hrtf_file="hrtf.bin")
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "BINAURAL" in cmd
         assert "-hrtf" in cmd
         assert "hrtf.bin" in cmd
 
-    def test_no_delay_cmp(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_no_delay_cmp(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IVASDecodeOptions(delay_compensation=False)
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-no_delay_cmp" in cmd
 
-    def test_head_tracking(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_head_tracking(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IVASDecodeOptions(
             output_config="BINAURAL",
             head_tracking_file="track.csv",
             tracking_type="avg",
         )
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-T" in cmd
@@ -327,11 +327,11 @@ class TestBuildDecodeCmd:
         assert "-otr" in cmd
         assert "avg" in cmd
 
-    def test_mime_decode(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_mime_decode(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IVASDecodeOptions(bitstream_format="mime")
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-mime" in cmd
@@ -396,7 +396,7 @@ class TestIVASCodecMocked:
     def test_encode_auto_output(
         self,
         codec: IVASCodec,
-        tmp_path: Path,
+        tmp_dir: Path,
     ) -> None:
         """Test that encode creates output in temp dir by default."""
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
@@ -404,7 +404,7 @@ class TestIVASCodecMocked:
         encoder.write_text("#!/bin/bash\ntouch $@")
         encoder.chmod(0o755)
 
-        input_file = tmp_path / "input.wav"
+        input_file = tmp_dir / "input.wav"
         input_file.write_bytes(b"fake wav data")
 
         opts = _make_encode_opts()
@@ -423,7 +423,7 @@ class TestIVASCodecMocked:
     def test_decode_auto_output(
         self,
         codec: IVASCodec,
-        tmp_path: Path,
+        tmp_dir: Path,
     ) -> None:
         """Test that decode creates output in temp dir by default."""
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
@@ -431,7 +431,7 @@ class TestIVASCodecMocked:
         decoder.write_text("#!/bin/bash\ntouch $@")
         decoder.chmod(0o755)
 
-        encoded_file = tmp_path / "encoded.ivas"
+        encoded_file = tmp_dir / "encoded.ivas"
         encoded_file.write_bytes(b"fake ivas bitstream")
 
         def create_output(*args: object, **kwargs: object) -> MagicMock:
@@ -445,12 +445,12 @@ class TestIVASCodecMocked:
         assert result.is_file()
         assert result.suffix == ".wav"
 
-    def test_encode_failure(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_encode_failure(self, codec: IVASCodec, tmp_dir: Path) -> None:
         """Test that encode raises on non-zero exit."""
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
         (codec._bin_dir / "IVAS_cod").write_text("fake")
 
-        input_file = tmp_path / "input.wav"
+        input_file = tmp_dir / "input.wav"
         input_file.write_bytes(b"data")
 
         opts = _make_encode_opts()
@@ -527,12 +527,12 @@ class TestDecodeOutputConfigs:
         self,
         config: str,
         codec: IVASCodec,
-        tmp_path: Path,
+        tmp_dir: Path,
     ) -> None:
         opts = IVASDecodeOptions(output_config=config)
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert config in cmd
@@ -540,13 +540,13 @@ class TestDecodeOutputConfigs:
     def test_mono_decode_uses_evs_mode(
         self,
         codec: IVASCodec,
-        tmp_path: Path,
+        tmp_dir: Path,
     ) -> None:
         """MONO decode uses EVS mode (no OutputConf, -evs flag)."""
         opts = IVASDecodeOptions(output_config="MONO")
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-evs" in cmd
@@ -564,25 +564,25 @@ class TestRoomRendering:
         self,
         room_size: str,
         codec: IVASCodec,
-        tmp_path: Path,
+        tmp_dir: Path,
     ) -> None:
         opts = IVASDecodeOptions(output_config="BINAURAL", room_size=room_size)
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-room_size" in cmd
         assert room_size in cmd
 
-    def test_render_config_flag(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_render_config_flag(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IVASDecodeOptions(
             output_config="BINAURAL",
             render_config_file="renderer.cfg",
         )
         cmd = codec._build_decode_cmd(
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-render_config" in cmd
@@ -595,13 +595,13 @@ class TestRoomRendering:
 class TestRendererCmd:
     """Test IVAS_rend command line construction."""
 
-    def test_basic_render(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_basic_render(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasRenderOptions(input_format="5_1", output_format="BINAURAL")
-        renderer = tmp_path / "IVAS_rend"
+        renderer = tmp_dir / "IVAS_rend"
         cmd = IVASCodec._build_render_cmd(
             renderer,
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert str(renderer) == cmd[0]
@@ -612,7 +612,7 @@ class TestRendererCmd:
         assert "-of" in cmd
         assert "BINAURAL" in cmd
 
-    def test_render_with_hrtf(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_render_with_hrtf(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasRenderOptions(
             input_format="HOA3",
             output_format="BINAURAL",
@@ -621,9 +621,9 @@ class TestRendererCmd:
             tracking_type="avg",
         )
         cmd = IVASCodec._build_render_cmd(
-            tmp_path / "IVAS_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "IVAS_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-hrtf" in cmd
@@ -633,43 +633,43 @@ class TestRendererCmd:
         assert "-otr" in cmd
         assert "avg" in cmd
 
-    def test_render_with_metadata(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_render_with_metadata(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasRenderOptions(
             input_format="ISM",
             output_format="STEREO",
             metadata_files=["obj1.csv", "obj2.csv"],
         )
         cmd = IVASCodec._build_render_cmd(
-            tmp_path / "IVAS_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "IVAS_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-im" in cmd
         assert "obj1.csv" in cmd
         assert "obj2.csv" in cmd
 
-    def test_render_with_room(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_render_with_room(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasRenderOptions(
             input_format="5_1",
             output_format="BINAURAL",
             room_size="L",
         )
         cmd = IVASCodec._build_render_cmd(
-            tmp_path / "IVAS_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "IVAS_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-room_size" in cmd
         assert "L" in cmd
 
-    def test_render_frame_size(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_render_frame_size(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasRenderOptions(frame_size_ms=10)
         cmd = IVASCodec._build_render_cmd(
-            tmp_path / "IVAS_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "IVAS_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-fr" in cmd
@@ -678,27 +678,27 @@ class TestRendererCmd:
     def test_render_default_frame_size_omitted(
         self,
         codec: IVASCodec,
-        tmp_path: Path,
+        tmp_dir: Path,
     ) -> None:
         opts = IvasRenderOptions()  # default frame_size_ms=20
         cmd = IVASCodec._build_render_cmd(
-            tmp_path / "IVAS_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "IVAS_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-fr" not in cmd
 
-    def test_render_not_installed(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_render_not_installed(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasRenderOptions()
         with pytest.raises(CodecNotInstalledError, match="IVAS_rend"):
-            codec.render(tmp_path / "in.wav", opts)
+            codec.render(tmp_dir / "in.wav", opts)
 
-    def test_render_mocked(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_render_mocked(self, codec: IVASCodec, tmp_dir: Path) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
         (codec._bin_dir / "IVAS_rend").write_text("fake")
 
-        input_file = tmp_path / "input.wav"
+        input_file = tmp_dir / "input.wav"
         input_file.write_bytes(b"fake wav")
 
         opts = IvasRenderOptions(input_format="5_1", output_format="BINAURAL")
@@ -723,12 +723,12 @@ class TestRendererCmd:
 class TestIsarCmd:
     """Test ISAR_post_rend command line construction."""
 
-    def test_basic_isar(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_basic_isar(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasIsarRenderOptions()
         cmd = IVASCodec._build_isar_cmd(
-            tmp_path / "ISAR_post_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "ISAR_post_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-i" in cmd
@@ -738,51 +738,51 @@ class TestIsarCmd:
         assert "-fs" in cmd
         assert "48" in cmd
 
-    def test_isar_with_metadata(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_isar_with_metadata(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasIsarRenderOptions(
             input_format="BINAURAL_SPLIT_PCM",
             metadata_file="meta.bin",
         )
         cmd = IVASCodec._build_isar_cmd(
-            tmp_path / "ISAR_post_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "ISAR_post_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-im" in cmd
         assert "meta.bin" in cmd
 
-    def test_isar_coded_input(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_isar_coded_input(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasIsarRenderOptions(input_format="BINAURAL_SPLIT_CODED")
         cmd = IVASCodec._build_isar_cmd(
-            tmp_path / "ISAR_post_rend",
-            tmp_path / "in.ivas",
-            tmp_path / "out.wav",
+            tmp_dir / "ISAR_post_rend",
+            tmp_dir / "in.ivas",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "BINAURAL_SPLIT_CODED" in cmd
 
-    def test_isar_bfi_file(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_isar_bfi_file(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasIsarRenderOptions(bfi_file="bfi.bin")
         cmd = IVASCodec._build_isar_cmd(
-            tmp_path / "ISAR_post_rend",
-            tmp_path / "in.wav",
-            tmp_path / "out.wav",
+            tmp_dir / "ISAR_post_rend",
+            tmp_dir / "in.wav",
+            tmp_dir / "out.wav",
             opts,
         )
         assert "-prbfi" in cmd
         assert "bfi.bin" in cmd
 
-    def test_isar_not_installed(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_isar_not_installed(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasIsarRenderOptions()
         with pytest.raises(CodecNotInstalledError, match="ISAR_post_rend"):
-            codec.render_isar(tmp_path / "in.wav", opts)
+            codec.render_isar(tmp_dir / "in.wav", opts)
 
-    def test_isar_mocked(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_isar_mocked(self, codec: IVASCodec, tmp_dir: Path) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
         (codec._bin_dir / "ISAR_post_rend").write_text("fake")
 
-        input_file = tmp_path / "split_binaural.wav"
+        input_file = tmp_dir / "split_binaural.wav"
         input_file.write_bytes(b"fake split pcm")
 
         opts = IvasIsarRenderOptions()
@@ -806,11 +806,11 @@ class TestIsarCmd:
 class TestAmbiConverterCmd:
     """Test ambi_converter invocation."""
 
-    def test_basic_conversion(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_basic_conversion(self, codec: IVASCodec, tmp_dir: Path) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
         (codec._bin_dir / "ambi_converter").write_text("fake")
 
-        input_file = tmp_path / "ambisonics.wav"
+        input_file = tmp_dir / "ambisonics.wav"
         input_file.write_bytes(b"fake ambisonics")
 
         opts = IvasAmbiConvertOptions(input_convention=0, output_convention=1)
@@ -830,12 +830,12 @@ class TestAmbiConverterCmd:
     def test_ambi_convention_in_cmd(
         self,
         codec: IVASCodec,
-        tmp_path: Path,
+        tmp_dir: Path,
     ) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
         (codec._bin_dir / "ambi_converter").write_text("fake")
 
-        input_file = tmp_path / "ambisonics.wav"
+        input_file = tmp_dir / "ambisonics.wav"
         input_file.write_bytes(b"fake")
 
         opts = IvasAmbiConvertOptions(input_convention=2, output_convention=0)
@@ -856,7 +856,7 @@ class TestAmbiConverterCmd:
         assert cmd[-2] == "2"  # input convention
         assert cmd[-1] == "0"  # output convention
 
-    def test_ambi_not_installed(self, codec: IVASCodec, tmp_path: Path) -> None:
+    def test_ambi_not_installed(self, codec: IVASCodec, tmp_dir: Path) -> None:
         opts = IvasAmbiConvertOptions()
         with pytest.raises(CodecNotInstalledError, match="ambi_converter"):
-            codec.convert_ambisonics(tmp_path / "in.wav", opts)
+            codec.convert_ambisonics(tmp_dir / "in.wav", opts)

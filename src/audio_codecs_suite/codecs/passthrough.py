@@ -51,39 +51,39 @@ class PassthroughCodec(CodecProtocol):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: EncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """'Encode' by copying the input file."""
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "File not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "File not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}_encoded.wav"
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}_encoded.wav"
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(input_path, output_path)
-        return output_path
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(input_file, output_file)
+        return output_file
 
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: DecodeOptions | None = None,
     ) -> Path:
         """'Decode' by copying the encoded file."""
-        if not encoded_path.is_file():
-            raise AudioFormatError(str(encoded_path), "File not found")
+        if not encoded_file.is_file():
+            raise AudioFormatError(str(encoded_file), "File not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{encoded_file.stem}_decoded.wav"
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(encoded_path, output_path)
-        return output_path
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(encoded_file, output_file)
+        return output_file
 
     @property
     @override
@@ -92,11 +92,11 @@ class PassthroughCodec(CodecProtocol):
         return True
 
     @override
-    def _encoder_path(self) -> Path:
+    def _encoder_file(self) -> Path:
         """Passthrough doesn't need executables."""
         return Path("/bin/true")
 
     @override
-    def _decoder_path(self) -> Path:
+    def _decoder_file(self) -> Path:
         """Passthrough doesn't need executables."""
         return Path("/bin/true")

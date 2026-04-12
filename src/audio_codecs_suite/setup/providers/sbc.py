@@ -72,10 +72,10 @@ class SBCProvider(SetupProvider):
 
         bin_dir = source_dir / "bin"
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = bin_dir / exe_name(bin_name)
-            if not src.is_file():
+            src_file = bin_dir / exe_name(bin_name)
+            if not src_file.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found in {bin_dir}")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
+            shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 

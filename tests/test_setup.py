@@ -47,10 +47,10 @@ class TestSetupProviderABC:
         with pytest.raises(TypeError):
             SetupProvider()  # type: ignore[abstract]
 
-    def test_build_dir_property(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "test-cache")
+    def test_build_dir_property(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = AMRProvider(config=config)
-        assert provider.build_dir == tmp_path / "test-cache" / "amr" / _PLAT_DIR
+        assert provider.build_dir == tmp_dir / "test-cache" / "amr" / _PLAT_DIR
 
 
 class TestProviderRegistry:
@@ -95,11 +95,11 @@ class TestAMRProvider:
         with patch("audio_codecs_suite.setup.manager.detect_build_tools", return_value=[]):
             assert provider.is_available() is False
 
-    def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "test-cache")
+    def test_encoder_decoder_files(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = AMRProvider(config=config)
-        assert provider.encoder_path == tmp_path / f"test-cache/amr/{_PLAT_DIR}/bin/encoder"
-        assert provider.decoder_path == tmp_path / f"test-cache/amr/{_PLAT_DIR}/bin/decoder"
+        assert provider.encoder_file == tmp_dir / f"test-cache/amr/{_PLAT_DIR}/bin/encoder"
+        assert provider.decoder_file == tmp_dir / f"test-cache/amr/{_PLAT_DIR}/bin/decoder"
 
     def test_license_text(self) -> None:
         provider = AMRProvider()
@@ -116,24 +116,24 @@ class TestAMRProvider:
         ):
             provider.setup()
 
-    def test_is_installed_false_by_default(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "empty-cache")
+    def test_is_installed_false_by_default(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "empty-cache")
         provider = AMRProvider(config=config)
         assert provider.is_installed() is False
 
-    def test_is_installed_true_when_binaries_exist(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_is_installed_true_when_binaries_exist(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
-        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh")
         (bin_dir / "decoder").write_text("#!/bin/sh")
         assert provider.is_installed() is True
 
-    def test_setup_returns_early_if_installed(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_setup_returns_early_if_installed(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
-        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("#!/bin/sh")
         (bin_dir / "decoder").write_text("#!/bin/sh")
@@ -157,11 +157,11 @@ class TestAMRWBProvider:
         with patch("audio_codecs_suite.setup.manager.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
-    def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "test-cache")
+    def test_encoder_decoder_files(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = AMRWBProvider(config=config)
-        assert provider.encoder_path == tmp_path / f"test-cache/amr-wb/{_PLAT_DIR}/bin/encoder"
-        assert provider.decoder_path == tmp_path / f"test-cache/amr-wb/{_PLAT_DIR}/bin/decoder"
+        assert provider.encoder_file == tmp_dir / f"test-cache/amr-wb/{_PLAT_DIR}/bin/encoder"
+        assert provider.decoder_file == tmp_dir / f"test-cache/amr-wb/{_PLAT_DIR}/bin/decoder"
 
     def test_license_text(self) -> None:
         provider = AMRWBProvider()
@@ -196,11 +196,11 @@ class TestEVSProvider:
         with patch("audio_codecs_suite.setup.manager.detect_compiler", return_value=None):
             assert provider.is_available() is False
 
-    def test_encoder_decoder_paths(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "test-cache")
+    def test_encoder_decoder_files(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = EVSProvider(config=config)
-        assert provider.encoder_path == tmp_path / f"test-cache/evs/{_PLAT_DIR}/bin/EVS_cod"
-        assert provider.decoder_path == tmp_path / f"test-cache/evs/{_PLAT_DIR}/bin/EVS_dec"
+        assert provider.encoder_file == tmp_dir / f"test-cache/evs/{_PLAT_DIR}/bin/EVS_cod"
+        assert provider.decoder_file == tmp_dir / f"test-cache/evs/{_PLAT_DIR}/bin/EVS_dec"
 
     def test_license_text(self) -> None:
         provider = EVSProvider()
@@ -226,10 +226,10 @@ class TestSetupManager:
         manager = SetupManager()
         assert manager._config is not None
 
-    def test_init_custom_config(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "custom")
+    def test_init_custom_config(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "custom")
         manager = SetupManager(config=config)
-        assert manager._config.cache_dir == tmp_path / "custom"
+        assert manager._config.cache_dir == tmp_dir / "custom"
 
     def test_get_license(self) -> None:
         manager = SetupManager()
@@ -245,9 +245,9 @@ class TestSetupManager:
         manager = SetupManager()
         assert manager.is_codec_installed("nonexistent") is False
 
-    def test_setup_all_graceful_failure(self, tmp_path: Path) -> None:
+    def test_setup_all_graceful_failure(self, tmp_dir: Path) -> None:
         """setup_all should not raise on individual failures."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         manager = SetupManager(config=config)
 
         # Mock all providers to fail
@@ -286,12 +286,12 @@ class TestSetupManager:
         assert not result.succeeded
         assert not result.all_ok
 
-    def test_setup_all_partial_success(self, tmp_path: Path) -> None:
+    def test_setup_all_partial_success(self, tmp_dir: Path) -> None:
         """setup_all should succeed for some and fail for others."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         manager = SetupManager(config=config)
 
-        bin_dir = tmp_path / f"cache/amr/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("fake")
         (bin_dir / "decoder").write_text("fake")

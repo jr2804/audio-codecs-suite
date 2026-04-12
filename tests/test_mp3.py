@@ -67,7 +67,7 @@ class TestMP3EncodeArgs:
     def test_basic_encode(self) -> None:
         codec = MP3Codec.__new__(MP3Codec)
         codec._encode_channels = 2  # simulate stereo input via encode()
-        with patch.object(codec, "_encoder_path", return_value=Path("/bin/lame")):
+        with patch.object(codec, "_encoder_file", return_value=Path("/bin/lame")):
             opts = MP3EncodeOptions(bitrate=128.0)
             with patch.object(codec, "_get_target_sr", return_value=44100):
                 args = codec.encode_args(opts, Path("/in.raw"), Path("/out.mp3"))
@@ -82,7 +82,7 @@ class TestMP3EncodeArgs:
     def test_custom_quality(self) -> None:
         codec = MP3Codec.__new__(MP3Codec)
         codec._encode_channels = 2  # stereo input — mode override applies
-        with patch.object(codec, "_encoder_path", return_value=Path("/bin/lame")):
+        with patch.object(codec, "_encoder_file", return_value=Path("/bin/lame")):
             opts = MP3EncodeOptions(bitrate=320.0, quality=0, mode="s")
             with patch.object(codec, "_get_target_sr", return_value=44100):
                 args = codec.encode_args(opts, Path("/in.raw"), Path("/out.mp3"))
@@ -94,7 +94,7 @@ class TestMP3EncodeArgs:
         """Mono input (1 ch) should always produce '-m m' regardless of opts.mode."""
         codec = MP3Codec.__new__(MP3Codec)
         codec._encode_channels = 1
-        with patch.object(codec, "_encoder_path", return_value=Path("/bin/lame")):
+        with patch.object(codec, "_encoder_file", return_value=Path("/bin/lame")):
             opts = MP3EncodeOptions(bitrate=128.0, mode="j")
             with patch.object(codec, "_get_target_sr", return_value=44100):
                 args = codec.encode_args(opts, Path("/in.raw"), Path("/out.mp3"))
@@ -107,7 +107,7 @@ class TestMP3DecodeArgs:
 
     def test_basic_decode(self) -> None:
         codec = MP3Codec.__new__(MP3Codec)
-        with patch.object(codec, "_decoder_path", return_value=Path("/bin/mpg123")):
+        with patch.object(codec, "_decoder_file", return_value=Path("/bin/mpg123")):
             args = codec.decode_args(Path("/in.mp3"), Path("/out.wav"))
             assert args[0] == "/bin/mpg123"
             assert "-w" in args

@@ -335,87 +335,87 @@ class IVASCodec(CodecProtocol):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: IVASEncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode a WAV file to IVAS bitstream."""
-        if not self._encoder_path().is_file():
+        if not self._encoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "Input file not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "Input file not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}.ivas"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}.ivas"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         # Resample if input doesn't match target sample rate
         target_sr = opts.sample_rate or 48000
-        encode_input = input_path
+        encode_input = input_file
         try:
-            info = sf.info(str(input_path))
+            info = sf.info(str(input_file))
         except Exception:
             # Not a valid audio file (e.g. mock in tests) — skip resample
             info = None
         if info is not None and (info.samplerate != target_sr or info.subtype != "PCM_16"):
-            samples, sr = sf.read(str(input_path), always_2d=False, dtype="float64")
+            samples, sr = sf.read(str(input_file), always_2d=False, dtype="float64")
             samples_2d = samples.reshape(-1, 1) if samples.ndim == 1 else samples
             if int(sr) != target_sr:
                 samples_2d = resample(samples_2d, int(sr), target_sr)
             pcm_int16 = to_int16(samples_2d)
-            tmp_wav = output_path.with_suffix(".input.wav")
+            tmp_wav = output_file.with_suffix(".input.wav")
             sf.write(str(tmp_wav), pcm_int16, target_sr, subtype="PCM_16")
             encode_input = tmp_wav
 
         try:
-            cmd = self._build_encode_cmd(encode_input, output_path, opts)
+            cmd = self._build_encode_cmd(encode_input, output_file, opts)
             self._run(cmd, "encoding")
         finally:
-            if encode_input != input_path:
+            if encode_input != input_file:
                 encode_input.unlink(missing_ok=True)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} encoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: IVASDecodeOptions | None = None,
     ) -> Path:
         """Decode an IVAS bitstream back to WAV."""
-        if not self._decoder_path().is_file():
+        if not self._decoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        if not encoded_path.is_file():
-            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+        if not encoded_file.is_file():
+            raise AudioFormatError(str(encoded_file), "Encoded file not found")
 
         opts = opts or IVASDecodeOptions()
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{encoded_file.stem}_decoded.wav"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
-        cmd = self._build_decode_cmd(encoded_path, output_path, opts)
+        cmd = self._build_decode_cmd(encoded_file, output_file, opts)
         self._run(cmd, "decoding")
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} decoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     def render(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: IvasRenderOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Render audio between IVAS formats using IVAS_rend.
 
@@ -423,9 +423,9 @@ class IVASCodec(CodecProtocol):
         For example: 5.1 → binaural, Ambisonics → stereo, etc.
 
         Args:
-            input_path: Path to input audio file.
+            input_file: Path to input audio file.
             opts: Renderer options (input/output format, HRTF, etc.).
-            output_path: Optional output path. Defaults to temp dir.
+            output_file: Optional output path. Defaults to temp dir.
 
         Returns:
             Path to the rendered output file.
@@ -435,31 +435,31 @@ class IVASCodec(CodecProtocol):
             AudioFormatError: If input file not found.
             CodecError: If rendering fails.
         """
-        renderer = self._renderer_path()
+        renderer = self._renderer_file()
         if not renderer.is_file():
             raise CodecNotInstalledError("ivas (IVAS_rend)")
 
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "Input file not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "Input file not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}_rendered.wav"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}_rendered.wav"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
-        cmd = self._build_render_cmd(renderer, input_path, output_path, opts)
+        cmd = self._build_render_cmd(renderer, input_file, output_file, opts)
         self._run(cmd, "rendering")
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} rendering produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     def render_isar(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: IvasIsarRenderOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Convert split binaural to full binaural using ISAR_post_rend.
 
@@ -467,9 +467,9 @@ class IVASCodec(CodecProtocol):
         BINAURAL_SPLIT_PCM (WAV input) formats.
 
         Args:
-            input_path: Path to input file (bitstream or WAV).
+            input_file: Path to input file (bitstream or WAV).
             opts: ISAR render options (input format, metadata, etc.).
-            output_path: Optional output path. Defaults to temp dir.
+            output_file: Optional output path. Defaults to temp dir.
 
         Returns:
             Path to the binaural output WAV file.
@@ -479,31 +479,31 @@ class IVASCodec(CodecProtocol):
             AudioFormatError: If input file not found.
             CodecError: If rendering fails.
         """
-        post_rend = self._post_rend_path()
+        post_rend = self._post_rend_file()
         if not post_rend.is_file():
             raise CodecNotInstalledError("ivas (ISAR_post_rend)")
 
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "Input file not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "Input file not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}_isar.wav"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}_isar.wav"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
-        cmd = self._build_isar_cmd(post_rend, input_path, output_path, opts)
+        cmd = self._build_isar_cmd(post_rend, input_file, output_file, opts)
         self._run(cmd, "ISAR rendering")
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} ISAR rendering produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     def convert_ambisonics(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: IvasAmbiConvertOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Convert between Ambisonics conventions using ambi_converter.
 
@@ -514,9 +514,9 @@ class IVASCodec(CodecProtocol):
         Either input or output convention must be ACN-SN3D (0).
 
         Args:
-            input_path: Path to input Ambisonics WAV file.
+            input_file: Path to input Ambisonics WAV file.
             opts: Conversion options (input/output convention).
-            output_path: Optional output path. Defaults to temp dir.
+            output_file: Optional output path. Defaults to temp dir.
 
         Returns:
             Path to the converted Ambisonics WAV file.
@@ -526,31 +526,31 @@ class IVASCodec(CodecProtocol):
             AudioFormatError: If input file not found.
             CodecError: If conversion fails.
         """
-        converter = self._ambi_converter_path()
+        converter = self._ambi_converter_file()
         if not converter.is_file():
             raise CodecNotInstalledError("ivas (ambi_converter)")
 
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "Input file not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "Input file not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}_converted.wav"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}_converted.wav"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = [
             str(converter),
-            str(input_path),
-            str(output_path),
+            str(input_file),
+            str(output_file),
             str(opts.input_convention),
             str(opts.output_convention),
         ]
         self._run(cmd, "Ambisonics conversion")
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} Ambisonics conversion produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @staticmethod
     def validate_bitrate_for_format(opts: IVASEncodeOptions) -> None:
@@ -574,20 +574,20 @@ class IVASCodec(CodecProtocol):
             msg = f"Bitrate {br} kbps not valid for {fmt} format. Valid: {valid}"
             raise CodecError(msg)
 
-    def _encoder_path(self) -> Path:
+    def _encoder_file(self) -> Path:
         return self._bin_dir / "IVAS_cod"
 
-    def _decoder_path(self) -> Path:
+    def _decoder_file(self) -> Path:
         return self._bin_dir / "IVAS_dec"
 
     def _build_encode_cmd(
         self,
-        input_path: Path,
-        output_path: Path,
+        input_file: Path,
+        output_file: Path,
         opts: IVASEncodeOptions,
     ) -> list[str]:
         """Build the IVAS_cod command line for the given format."""
-        cmd = [str(self._encoder_path())]
+        cmd = [str(self._encoder_file())]
 
         # Format-specific flags
         cmd.extend(_build_format_flags(opts))
@@ -612,15 +612,15 @@ class IVASCodec(CodecProtocol):
         cmd.append(str(sr // 1000))
 
         # Input and output files
-        cmd.append(str(input_path))
-        cmd.append(str(output_path))
+        cmd.append(str(input_file))
+        cmd.append(str(output_file))
 
         return cmd
 
     def _build_decode_cmd(
         self,
-        encoded_path: Path,
-        output_path: Path,
+        encoded_file: Path,
+        output_file: Path,
         opts: IVASDecodeOptions,
     ) -> list[str]:
         """Build the IVAS_dec command line.
@@ -633,7 +633,7 @@ class IVASCodec(CodecProtocol):
         MONO OutputConf with EVS-mono bitstreams). All other output
         configs use IVAS mode.
         """
-        cmd = [str(self._decoder_path())]
+        cmd = [str(self._decoder_file())]
 
         is_evs_mode = opts.output_config.upper() == "MONO"
 
@@ -670,8 +670,8 @@ class IVASCodec(CodecProtocol):
         cmd.append(str(sr // 1000))
 
         # Input and output files
-        cmd.append(str(encoded_path))
-        cmd.append(str(output_path))
+        cmd.append(str(encoded_file))
+        cmd.append(str(output_file))
 
         return cmd
 
@@ -695,15 +695,15 @@ class IVASCodec(CodecProtocol):
 
     # ── Utility methods ───────────────────────────────────────────────────
 
-    def _renderer_path(self) -> Path:
+    def _renderer_file(self) -> Path:
         """Path to IVAS_rend executable."""
         return self._bin_dir / "IVAS_rend"
 
-    def _post_rend_path(self) -> Path:
+    def _post_rend_file(self) -> Path:
         """Path to ISAR_post_rend executable."""
         return self._bin_dir / "ISAR_post_rend"
 
-    def _ambi_converter_path(self) -> Path:
+    def _ambi_converter_file(self) -> Path:
         """Path to ambi_converter executable."""
         return self._bin_dir / "ambi_converter"
 
@@ -712,20 +712,20 @@ class IVASCodec(CodecProtocol):
     @staticmethod
     def _build_render_cmd(
         renderer: Path,
-        input_path: Path,
-        output_path: Path,
+        input_file: Path,
+        output_file: Path,
         opts: IvasRenderOptions,
     ) -> list[str]:
         """Build IVAS_rend command line."""
         cmd = [str(renderer)]
 
-        cmd.extend(["-i", str(input_path)])
+        cmd.extend(["-i", str(input_file)])
         cmd.extend(["-if", opts.input_format])
 
         if opts.metadata_files:
             cmd.extend(["-im", *opts.metadata_files])
 
-        cmd.extend(["-o", str(output_path)])
+        cmd.extend(["-o", str(output_file)])
         cmd.extend(["-of", opts.output_format])
 
         if opts.sample_rate_khz is not None:
@@ -771,20 +771,20 @@ class IVASCodec(CodecProtocol):
     @staticmethod
     def _build_isar_cmd(
         post_rend: Path,
-        input_path: Path,
-        output_path: Path,
+        input_file: Path,
+        output_file: Path,
         opts: IvasIsarRenderOptions,
     ) -> list[str]:
         """Build ISAR_post_rend command line."""
         cmd = [str(post_rend)]
 
-        cmd.extend(["-i", str(input_path)])
+        cmd.extend(["-i", str(input_file)])
         cmd.extend(["-if", opts.input_format])
 
         if opts.metadata_file:
             cmd.extend(["-im", opts.metadata_file])
 
-        cmd.extend(["-o", str(output_path)])
+        cmd.extend(["-o", str(output_file)])
         cmd.extend(["-fs", str(opts.sample_rate_khz)])
 
         if opts.bfi_file:

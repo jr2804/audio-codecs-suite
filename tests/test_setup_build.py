@@ -20,9 +20,9 @@ _PLAT_DIR = "linux-x86_64"
 class TestAMRProviderDownload:
     """Tests for AMR download logic."""
 
-    def test_download_success(self, tmp_path: Path) -> None:
+    def test_download_success(self, tmp_dir: Path) -> None:
         """Test download with mocked download_file and valid zip."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
 
         # Create a fake zip with the expected structure
@@ -48,9 +48,9 @@ class TestAMRProviderDownload:
         assert source_dir.is_dir()
         assert (source_dir / "encoder.c").is_file()
 
-    def test_download_missing_inner_zip(self, tmp_path: Path) -> None:
+    def test_download_missing_inner_zip(self, tmp_dir: Path) -> None:
         """Test download when the inner ANSI-C zip is missing."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
 
         outer_buf = io.BytesIO()
@@ -72,13 +72,13 @@ class TestAMRProviderDownload:
 class TestAMRProviderBuild:
     """Tests for AMR build logic."""
 
-    def test_build_success(self, tmp_path: Path) -> None:
+    def test_build_success(self, tmp_dir: Path) -> None:
         """Test build with mocked make."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
 
         # Create fake source dir with makefile
-        source_dir = tmp_path / "src" / "c-code"
+        source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
         (source_dir / "encoder").write_text("#!/bin/sh")
@@ -91,23 +91,23 @@ class TestAMRProviderBuild:
         assert (bin_dir / "encoder").is_file()
         assert (bin_dir / "decoder").is_file()
 
-    def test_build_missing_makefile(self, tmp_path: Path) -> None:
+    def test_build_missing_makefile(self, tmp_dir: Path) -> None:
         """Test build when makefile.gcc is missing."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
 
-        source_dir = tmp_path / "empty_src"
+        source_dir = tmp_dir / "empty_src"
         source_dir.mkdir()
 
         with pytest.raises(BuildError, match="makefile.gcc not found"):
             provider.build(source_dir)
 
-    def test_build_missing_executables(self, tmp_path: Path) -> None:
+    def test_build_missing_executables(self, tmp_dir: Path) -> None:
         """Test build when make succeeds but executables aren't created."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
 
-        source_dir = tmp_path / "src" / "c-code"
+        source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
 
@@ -118,9 +118,9 @@ class TestAMRProviderBuild:
 class TestAMRWBProviderDownload:
     """Tests for AMR-WB download logic."""
 
-    def test_download_success(self, tmp_path: Path) -> None:
+    def test_download_success(self, tmp_dir: Path) -> None:
         """Test download with mocked download_file and valid zip."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRWBProvider(config=config)
 
         inner_buf = io.BytesIO()
@@ -145,9 +145,9 @@ class TestAMRWBProviderDownload:
         assert source_dir.is_dir()
         assert (source_dir / "encoder.c").is_file()
 
-    def test_download_missing_inner_zip(self, tmp_path: Path) -> None:
+    def test_download_missing_inner_zip(self, tmp_dir: Path) -> None:
         """Test download when the inner ANSI-C zip is missing."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRWBProvider(config=config)
 
         outer_buf = io.BytesIO()
@@ -169,11 +169,11 @@ class TestAMRWBProviderDownload:
 class TestAMRWBProviderBuild:
     """Tests for AMR-WB build logic."""
 
-    def test_build_success(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_build_success(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRWBProvider(config=config)
 
-        source_dir = tmp_path / "src" / "c-code"
+        source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
         (source_dir / "encoder").write_text("#!/bin/sh")
@@ -186,21 +186,21 @@ class TestAMRWBProviderBuild:
         assert (bin_dir / "encoder").is_file()
         assert (bin_dir / "decoder").is_file()
 
-    def test_build_missing_makefile(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_build_missing_makefile(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRWBProvider(config=config)
 
-        source_dir = tmp_path / "empty_src"
+        source_dir = tmp_dir / "empty_src"
         source_dir.mkdir()
 
         with pytest.raises(BuildError, match="makefile.gcc not found"):
             provider.build(source_dir)
 
-    def test_build_missing_executables(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_build_missing_executables(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRWBProvider(config=config)
 
-        source_dir = tmp_path / "src" / "c-code"
+        source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
 
@@ -211,9 +211,9 @@ class TestAMRWBProviderBuild:
 class TestEVSProviderDownload:
     """Tests for EVS download logic."""
 
-    def test_download_success(self, tmp_path: Path) -> None:
+    def test_download_success(self, tmp_dir: Path) -> None:
         """Test download with mocked download_file and valid zip."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = EVSProvider(config=config)
 
         inner_buf = io.BytesIO()
@@ -240,9 +240,9 @@ class TestEVSProviderDownload:
         assert (source_dir / "Makefile").is_file()
         assert (source_dir / "lib_enc" / "encoder.c").is_file()
 
-    def test_download_missing_inner_zip(self, tmp_path: Path) -> None:
+    def test_download_missing_inner_zip(self, tmp_dir: Path) -> None:
         """Test download when the inner ANSI-C zip is missing."""
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = EVSProvider(config=config)
 
         outer_buf = io.BytesIO()
@@ -264,11 +264,11 @@ class TestEVSProviderDownload:
 class TestEVSProviderBuild:
     """Tests for EVS build logic."""
 
-    def test_build_success(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_build_success(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = EVSProvider(config=config)
 
-        source_dir = tmp_path / "src" / "c-code"
+        source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "Makefile").write_text("all:")
         (source_dir / "EVS_cod").write_text("#!/bin/sh")
@@ -281,21 +281,21 @@ class TestEVSProviderBuild:
         assert (bin_dir / "EVS_cod").is_file()
         assert (bin_dir / "EVS_dec").is_file()
 
-    def test_build_missing_makefile(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_build_missing_makefile(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = EVSProvider(config=config)
 
-        source_dir = tmp_path / "empty_src"
+        source_dir = tmp_dir / "empty_src"
         source_dir.mkdir()
 
         with pytest.raises(BuildError, match="Makefile not found"):
             provider.build(source_dir)
 
-    def test_build_missing_executables(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_build_missing_executables(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = EVSProvider(config=config)
 
-        source_dir = tmp_path / "src" / "c-code"
+        source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "Makefile").write_text("all:")
 
@@ -306,13 +306,13 @@ class TestEVSProviderBuild:
 class TestSetupManagerSetupAll:
     """Tests for the SetupManager with mocked providers."""
 
-    def test_setup_codec_full_mock(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_setup_codec_full_mock(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         manager = SetupManager(config=config)
 
-        source_dir = tmp_path / "src"
+        source_dir = tmp_dir / "src"
         source_dir.mkdir()
-        bin_dir = tmp_path / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr-nb/{_PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "encoder").write_text("fake")
         (bin_dir / "decoder").write_text("fake")
@@ -322,8 +322,8 @@ class TestSetupManagerSetupAll:
 
         assert result == bin_dir
 
-    def test_setup_codec_download_failure(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_setup_codec_download_failure(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         manager = SetupManager(config=config)
 
         with (
@@ -334,11 +334,11 @@ class TestSetupManagerSetupAll:
         ):
             manager.setup_codec("amr")
 
-    def test_setup_codec_build_failure(self, tmp_path: Path) -> None:
-        config = CodecConfig(cache_dir=tmp_path / "cache")
+    def test_setup_codec_build_failure(self, tmp_dir: Path) -> None:
+        config = CodecConfig(cache_dir=tmp_dir / "cache")
         manager = SetupManager(config=config)
 
-        source_dir = tmp_path / "src"
+        source_dir = tmp_dir / "src"
         source_dir.mkdir()
 
         with (

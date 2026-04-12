@@ -53,7 +53,7 @@ class Codec2Codec(SubprocessCodec):
         # Special case: 700 bps mode is "700C" not "700"
         mode_str = "700C" if mode_bps == 700 else str(mode_bps)
         return [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             mode_str,
             str(raw_input),
             str(output),
@@ -72,4 +72,4 @@ class Codec2Codec(SubprocessCodec):
             mode_str = "700C" if mode_bps == 700 else str(mode_bps)
         else:
             mode_str = "1300"  # default mode
-        return [str(self._decoder_path()), mode_str, str(encoded), str(raw_output)]
+        return [str(self._decoder_file()), mode_str, str(encoded), str(raw_output)]

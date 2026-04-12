@@ -81,9 +81,9 @@ def _compile_and_link(
         )
 
     obj_files = [str(source_dir / f.replace(".c", ".o")) for f in c_files]
-    exe = source_dir / output_name
+    exe_file = source_dir / output_name
     run_build_command(
-        [compiler] + obj_files + [*math_lib_flag(), "-o", str(exe)],
+        [compiler] + obj_files + [*math_lib_flag(), "-o", str(exe_file)],
         codec_name=codec_name,
     )
 
@@ -94,15 +94,15 @@ def _download_itu_zip(url: str, zip_name: str, build_dir: Path) -> Path:
     if source_dir.is_dir():
         return source_dir
 
-    zip_path = build_dir / zip_name
-    zip_path.parent.mkdir(parents=True, exist_ok=True)
-    if not zip_path.is_file():
-        download_file(url, zip_path)
+    zip_file = build_dir / zip_name
+    zip_file.parent.mkdir(parents=True, exist_ok=True)
+    if not zip_file.is_file():
+        download_file(url, zip_file)
 
     extract_dir = build_dir / "extract"
     extract_dir.mkdir(parents=True, exist_ok=True)
 
-    with zipfile.ZipFile(zip_path, "r") as z:
+    with zipfile.ZipFile(zip_file, "r") as z:
         z.extractall(extract_dir)
 
     return source_dir
@@ -170,10 +170,10 @@ class _STLProvider(SetupProvider):
             cwd=cmake_build_dir,
         )
 
-        exe_src = cmake_build_dir / "bin" / exe_name(self.ENCODER_NAME)
-        if not exe_src.is_file():
+        exe_file = cmake_build_dir / "bin" / exe_name(self.ENCODER_NAME)
+        if not exe_file.is_file():
             raise BuildError(self.codec_name, f"Built executable '{self.ENCODER_NAME}' not found")
-        shutil.copy2(str(exe_src), str(self._bin_dir / exe_name(self.ENCODER_NAME)))
+        shutil.copy2(str(exe_file), str(self._bin_dir / exe_name(self.ENCODER_NAME)))
 
         return self._bin_dir
 
@@ -248,23 +248,23 @@ class G723Provider(SetupProvider):
         if source_dir.is_dir():
             return source_dir
 
-        zip_path = self.build_dir / "g723.1.zip"
-        zip_path.parent.mkdir(parents=True, exist_ok=True)
-        if not zip_path.is_file():
-            download_file(self.SOURCE_URL, zip_path)
+        zip_file = self.build_dir / "g723.1.zip"
+        zip_file.parent.mkdir(parents=True, exist_ok=True)
+        if not zip_file.is_file():
+            download_file(self.SOURCE_URL, zip_file)
 
         extract_dir = self.build_dir / "extract"
         extract_dir.mkdir(parents=True, exist_ok=True)
 
-        with zipfile.ZipFile(zip_path, "r") as z:
+        with zipfile.ZipFile(zip_file, "r") as z:
             z.extractall(extract_dir)
 
-        src = _find_source_dir(extract_dir, "CODER.C")
-        if src is None:
+        source_dir_found = _find_source_dir(extract_dir, "CODER.C")
+        if source_dir_found is None:
             raise BuildError(self.codec_name, "Could not find source directory in ZIP")
 
         source_dir.mkdir(parents=True, exist_ok=True)
-        for item in src.iterdir():
+        for item in source_dir_found.iterdir():
             shutil.move(str(item), str(source_dir / item.name))
 
         _patch_typedef_gcc(source_dir)
@@ -357,23 +357,23 @@ class G729Provider(SetupProvider):
         if source_dir.is_dir():
             return source_dir
 
-        zip_path = self.build_dir / "g729.zip"
-        zip_path.parent.mkdir(parents=True, exist_ok=True)
-        if not zip_path.is_file():
-            download_file(self.SOURCE_URL, zip_path)
+        zip_file = self.build_dir / "g729.zip"
+        zip_file.parent.mkdir(parents=True, exist_ok=True)
+        if not zip_file.is_file():
+            download_file(self.SOURCE_URL, zip_file)
 
         extract_dir = self.build_dir / "extract"
         extract_dir.mkdir(parents=True, exist_ok=True)
 
-        with zipfile.ZipFile(zip_path, "r") as z:
+        with zipfile.ZipFile(zip_file, "r") as z:
             z.extractall(extract_dir)
 
-        src = _find_source_dir(extract_dir, "CODER.C")
-        if src is None:
+        source_dir_found = _find_source_dir(extract_dir, "CODER.C")
+        if source_dir_found is None:
             raise BuildError(self.codec_name, "Could not find source directory in ZIP")
 
         source_dir.mkdir(parents=True, exist_ok=True)
-        for item in src.iterdir():
+        for item in source_dir_found.iterdir():
             shutil.move(str(item), str(source_dir / item.name))
 
         return source_dir
@@ -394,10 +394,10 @@ class G729Provider(SetupProvider):
             )
 
         for bin_name in ("coder", "decoder"):
-            src = source_dir / exe_name(bin_name)
-            if not src.is_file():
+            src_file = source_dir / exe_name(bin_name)
+            if not src_file.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
+            shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 
@@ -450,15 +450,15 @@ class G729_1Provider(SetupProvider):
         if source_dir.is_dir():
             return source_dir
 
-        zip_path = self.build_dir / "g7291.zip"
-        zip_path.parent.mkdir(parents=True, exist_ok=True)
-        if not zip_path.is_file():
-            download_file(self.SOURCE_URL, zip_path)
+        zip_file = self.build_dir / "g7291.zip"
+        zip_file.parent.mkdir(parents=True, exist_ok=True)
+        if not zip_file.is_file():
+            download_file(self.SOURCE_URL, zip_file)
 
         extract_dir = self.build_dir / "extract"
         extract_dir.mkdir(parents=True, exist_ok=True)
 
-        with zipfile.ZipFile(zip_path, "r") as z:
+        with zipfile.ZipFile(zip_file, "r") as z:
             z.extractall(extract_dir)
 
         # Find the workspace directory (contains Makefile.gcc)
@@ -488,10 +488,10 @@ class G729_1Provider(SetupProvider):
         )
 
         for bin_name in ("encoder", "decoder"):
-            src = workspace / exe_name(bin_name)
-            if not src.is_file():
+            src_file = workspace / exe_name(bin_name)
+            if not src_file.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
+            shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 

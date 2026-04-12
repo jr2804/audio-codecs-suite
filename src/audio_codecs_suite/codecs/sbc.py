@@ -71,29 +71,29 @@ class SBCCodec(CodecProtocol):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: SBCEncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode a WAV file to SBC bitstream (WAV in, .sbc out).
 
         Use ``opts.msbc=True`` for mSBC (HFP speech) mode.
         Without that flag, standard SBC parameters are used.
         """
-        if not self._encoder_path().is_file():
+        if not self._encoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
         self.validate_bitrate(opts.bitrate)
 
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "Input file not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "Input file not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}.sbc"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}.sbc"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         bitpool = _bitrate_to_bitpool(opts.bitrate)
-        cmd = [str(self._encoder_path()), str(input_path), str(output_path)]
+        cmd = [str(self._encoder_file()), str(input_file), str(output_file)]
 
         if opts.msbc:
             # mSBC HFP mode: same binary, but with fixed HFP parameters
@@ -106,49 +106,49 @@ class SBCCodec(CodecProtocol):
 
         run_codec_command(cmd, operation="encoding", codec_name=self.name)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} encoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: SBCDecodeOptions | None = None,
     ) -> Path:
         """Decode an SBC bitstream back to WAV (bitstream in, WAV out)."""
-        if not self._decoder_path().is_file():
+        if not self._decoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        if not encoded_path.is_file():
-            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+        if not encoded_file.is_file():
+            raise AudioFormatError(str(encoded_file), "Encoded file not found")
 
         opts = opts or SBCDecodeOptions()
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{encoded_file.stem}_decoded.wav"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
-        cmd = [str(self._decoder_path()), str(encoded_path), str(output_path)]
+        cmd = [str(self._decoder_file()), str(encoded_file), str(output_file)]
 
         run_codec_command(cmd, operation="decoding", codec_name=self.name)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} decoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @override
-    def _encoder_path(self) -> Path:
+    def _encoder_file(self) -> Path:
         return self._bin_dir / "esbc"
 
     @override
-    def _decoder_path(self) -> Path:
+    def _decoder_file(self) -> Path:
         return self._bin_dir / "dsbc"
 
 

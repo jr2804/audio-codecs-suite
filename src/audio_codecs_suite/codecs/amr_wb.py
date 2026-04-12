@@ -65,7 +65,7 @@ class AMRWBCodec(SubprocessCodec):
     ) -> list[str]:
         """Build AMR-WB encode command: encoder MODE input.raw output.amr."""
         mode = _BITRATE_TO_MODE[opts.bitrate]
-        return [str(self._encoder_path()), str(mode), str(raw_input), str(output)]
+        return [str(self._encoder_file()), str(mode), str(raw_input), str(output)]
 
     @override
     def decode_args(
@@ -76,4 +76,4 @@ class AMRWBCodec(SubprocessCodec):
         opts: AMRWBDecodeOptions | None = None,
     ) -> list[str]:
         """Build AMR-WB decode command: decoder input.amr output.raw."""
-        return [str(self._decoder_path()), str(encoded), str(raw_output)]
+        return [str(self._decoder_file()), str(encoded), str(raw_output)]

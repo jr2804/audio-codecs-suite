@@ -105,7 +105,7 @@ def _show_licenses(codec_name: str | None, show_all: bool, config: CodecConfig) 
 
 @app.command()
 def evaluate(
-    input_path: args.InputPath,
+    input_file: args.InputPath,
     codec_name: str = typer.Argument(help="Codec name"),
     bitrate: args.Bitrate = ...,
     output_dir: args.OutputDir = None,
@@ -119,9 +119,9 @@ def evaluate(
     config = CodecConfig(cache_dir=cache_dir) if cache_dir else CodecConfig()
     pipeline = Pipeline(config=config)
 
-    if input_path.is_dir():
+    if input_file.is_dir():
         results = pipeline.run_batch(
-            input_dir=input_path,
+            input_dir=input_file,
             codec_name=codec_name,
             bitrate=bitrate,
             output_dir=output_dir,
@@ -129,16 +129,16 @@ def evaluate(
         )
         console.print(f"[green]Processed {len(results)} files[/green]")
         for result in results:
-            console.print(f"  {result.input_path.name} → {result.decoded_path}")
+            console.print(f"  {result.input_file.name} → {result.decoded_file}")
     else:
         result = pipeline.run(
-            input_path=input_path,
+            input_file=input_file,
             codec_name=codec_name,
             bitrate=bitrate,
             output_dir=output_dir,
         )
-        console.print(f"[green]Encoded:[/green] {result.encoded_path}")
-        console.print(f"[green]Decoded:[/green] {result.decoded_path}")
+        console.print(f"[green]Encoded:[/green] {result.encoded_file}")
+        console.print(f"[green]Decoded:[/green] {result.decoded_file}")
 
 
 @app.command()

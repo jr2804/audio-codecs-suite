@@ -43,7 +43,7 @@ class G729Codec(SubprocessCodec):
         output: Path,
     ) -> list[str]:
         return [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             str(raw_input),
             str(output),
         ]
@@ -56,4 +56,4 @@ class G729Codec(SubprocessCodec):
         *,
         opts: G729DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), str(encoded), str(raw_output)]
+        return [str(self._decoder_file()), str(encoded), str(raw_output)]

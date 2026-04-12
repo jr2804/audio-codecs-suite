@@ -53,7 +53,7 @@ class G726Codec(SubprocessCodec):
             raise ValueError(msg)
         # g726demo: A load <rate> input output (A-law, log→ADPCM)
         return [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             "A",
             "load",
             str(rate),
@@ -71,7 +71,7 @@ class G726Codec(SubprocessCodec):
         # g726demo: A adlo <rate> input output (A-law, ADPCM→log)
         # Use default rate 4 (32 kbps) for decode — rate is embedded in stream
         return [
-            str(self._decoder_path()),
+            str(self._decoder_file()),
             "A",
             "adlo",
             "4",

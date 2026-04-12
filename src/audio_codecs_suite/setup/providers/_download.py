@@ -51,13 +51,13 @@ def _download_niquests(url: str, dest: Path) -> None:
 
 def _download_curl(url: str, dest: Path) -> None:
     """Download using curl as fallback."""
-    curl_path = shutil.which("curl")
-    if curl_path is None:
+    curl_file = shutil.which("curl")
+    if curl_file is None:
         raise BuildError("download", f"Cannot download {url}: no downloader available")
 
     try:
         result = subprocess.run(  # noqa: S603
-            [curl_path, "-fsSL", "-o", str(dest), url],
+            [curl_file, "-fsSL", "-o", str(dest), url],
             capture_output=True,
             text=True,
             timeout=120,

@@ -152,7 +152,7 @@ class CodecProtocol(ABC):
         Returns:
             True if both encoder and decoder executables are found.
         """
-        return self._encoder_path().is_file() and self._decoder_path().is_file()
+        return self._encoder_file().is_file() and self._decoder_file().is_file()
 
     # ── Channel range lookup ─────────────────────────────────────────────
 
@@ -203,16 +203,16 @@ class CodecProtocol(ABC):
     @abstractmethod
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: EncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode an audio file using the codec's reference encoder.
 
         Args:
-            input_path: Path to the input audio file.
+            input_file: Path to the input audio file.
             opts: Encode options (bitrate, DTX, bandwidth, etc.).
-            output_path: Optional output path. If None, uses temp dir.
+            output_file: Optional output file. If None, uses temp dir.
 
         Returns:
             Path to the encoded output file.
@@ -226,16 +226,16 @@ class CodecProtocol(ABC):
     @abstractmethod
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: DecodeOptions | None = None,
     ) -> Path:
         """Decode an encoded file back to WAV.
 
         Args:
-            encoded_path: Path to the encoded file.
-            output_path: Optional output path. If None, uses temp dir.
+            encoded_file: Path to the encoded file.
+            output_file: Optional output file. If None, uses temp dir.
             opts: Decode options. If None, uses codec defaults.
 
         Returns:
@@ -277,9 +277,9 @@ class CodecProtocol(ABC):
             raise ValueError(msg)
 
     @abstractmethod
-    def _encoder_path(self) -> Path:
+    def _encoder_file(self) -> Path:
         """Return the path to the encoder executable."""
 
     @abstractmethod
-    def _decoder_path(self) -> Path:
+    def _decoder_file(self) -> Path:
         """Return the path to the decoder executable."""

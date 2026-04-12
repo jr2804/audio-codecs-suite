@@ -118,7 +118,7 @@ class EVSCodec(SubprocessCodec):
         bps = _KBPS_TO_BPS[opts.bitrate]
         khz = _SR_TO_KHZ.get(opts.sample_rate or self.sample_rate, 16)
 
-        cmd = [str(self._encoder_path())]
+        cmd = [str(self._encoder_file())]
 
         # Options (must come before positional args)
         if opts.dtx:
@@ -160,7 +160,7 @@ class EVSCodec(SubprocessCodec):
         opts = opts or EVSDecodeOptions()
         khz = _SR_TO_KHZ.get(opts.sample_rate or self.sample_rate, 16)
 
-        cmd = [str(self._decoder_path())]
+        cmd = [str(self._decoder_file())]
 
         # Options (must come before positional args)
         if opts.bitstream_format == "mime":

@@ -74,12 +74,12 @@ class SetupProvider(ABC):
         """Return the codec's license text for display."""
 
     @property
-    def encoder_path(self) -> Path:
+    def encoder_file(self) -> Path:
         """Path to the built encoder executable."""
         return self._bin_dir / exe_name(self.encoder_name)
 
     @property
-    def decoder_path(self) -> Path:
+    def decoder_file(self) -> Path:
         """Path to the built decoder executable."""
         return self._bin_dir / exe_name(self.decoder_name)
 
@@ -89,7 +89,7 @@ class SetupProvider(ABC):
         Returns:
             True if both encoder and decoder exist (with .exe on Windows).
         """
-        return self.encoder_path.is_file() and self.decoder_path.is_file()
+        return self.encoder_file.is_file() and self.decoder_file.is_file()
 
     @property
     @abstractmethod

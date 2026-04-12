@@ -44,7 +44,7 @@ class G729_1Codec(SubprocessCodec):
         output: Path,
     ) -> list[str]:
         return [
-            str(self._encoder_path()),
+            str(self._encoder_file()),
             f"-r{int(opts.bitrate * 1000)}",
             str(raw_input),
             str(output),
@@ -58,4 +58,4 @@ class G729_1Codec(SubprocessCodec):
         *,
         opts: G729_1DecodeOptions | None = None,
     ) -> list[str]:
-        return [str(self._decoder_path()), str(encoded), str(raw_output)]
+        return [str(self._decoder_file()), str(encoded), str(raw_output)]

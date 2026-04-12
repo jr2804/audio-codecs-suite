@@ -136,12 +136,12 @@ class OpusProvider(SetupProvider):
         run_build_command(["make", "-j"], codec_name=self.codec_name, cwd=source_dir)
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = source_dir / "programs" / bin_name / exe_name(bin_name)
-            if not src.is_file():
-                src = source_dir / exe_name(bin_name)
-            if not src.is_file():
+            src_file = source_dir / "programs" / bin_name / exe_name(bin_name)
+            if not src_file.is_file():
+                src_file = source_dir / exe_name(bin_name)
+            if not src_file.is_file():
                 raise BuildError(self.codec_name, f"Built '{bin_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
+            shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 
@@ -163,18 +163,18 @@ class OpusProvider(SetupProvider):
         if brew_prefix is None:
             return None
 
-        brew_bin = Path(brew_prefix).parent
+        brew_bin_dir = Path(brew_prefix).parent
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = brew_bin / exe_name(bin_name)
-            if src.is_file():
-                shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
+            src_file = brew_bin_dir / exe_name(bin_name)
+            if src_file.is_file():
+                shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         # Copy shared libraries
         lib_dir = self.build_dir / "lib"
         lib_dir.mkdir(parents=True, exist_ok=True)
-        brew_lib = brew_bin.parent / "lib"
+        brew_lib = brew_bin_dir.parent / "lib"
         for lib_pattern in ["libopusenc.so*", "libopus.so*", "libFLAC.so*", "libogg.so*"]:
             for lib_file in brew_lib.glob(lib_pattern):
                 if lib_file.is_file() and ".so" in lib_file.name:
@@ -189,10 +189,10 @@ class OpusProvider(SetupProvider):
         archive_dir.mkdir(parents=True, exist_ok=True)
 
         with tempfile.TemporaryDirectory() as tmp:
-            zip_path = Path(tmp) / "opus-tools.zip"
-            download_file(url, zip_path)
+            zip_file = Path(tmp) / "opus-tools.zip"
+            download_file(url, zip_file)
 
-            with zipfile.ZipFile(zip_path) as zf:
+            with zipfile.ZipFile(zip_file) as zf:
                 zf.extractall(archive_dir)  # noqa: S202
 
         # Find and copy extracted tools to bin dir
@@ -215,10 +215,10 @@ class OpusProvider(SetupProvider):
             return source_dir
 
         with tempfile.TemporaryDirectory() as tmp:
-            tar_path = Path(tmp) / "opus.tar.gz"
-            download_file(self.SOURCE_URL, tar_path)
+            tar_file = Path(tmp) / "opus.tar.gz"
+            download_file(self.SOURCE_URL, tar_file)
 
-            with tarfile.open(tar_path) as tf:
+            with tarfile.open(tar_file) as tf:
                 members = [m for m in tf.getmembers() if m.isdir() and m.name.startswith("opus-")]
                 if not members:
                     raise BuildError(

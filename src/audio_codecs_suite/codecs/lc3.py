@@ -61,28 +61,28 @@ class LC3Codec(CodecProtocol):
     @override
     def encode(
         self,
-        input_path: Path,
+        input_file: Path,
         opts: LC3EncodeOptions,
-        output_path: Path | None = None,
+        output_file: Path | None = None,
     ) -> Path:
         """Encode a WAV file to LC3 bitstream (WAV in, .lc3 out)."""
-        if not self._encoder_path().is_file():
+        if not self._encoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
         self.validate_bitrate(opts.bitrate)
 
-        if not input_path.is_file():
-            raise AudioFormatError(str(input_path), "Input file not found")
+        if not input_file.is_file():
+            raise AudioFormatError(str(input_file), "Input file not found")
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{input_path.stem}.lc3"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{input_file.stem}.lc3"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         bps = int(opts.bitrate * 1000)
         cmd = [
-            str(self._encoder_path()),
-            str(input_path),
-            str(output_path),
+            str(self._encoder_file()),
+            str(input_file),
+            str(output_file),
             "-b",
             str(bps),
         ]
@@ -105,37 +105,37 @@ class LC3Codec(CodecProtocol):
             msg = f"{self.name} encoding failed (exit {result.returncode}): {result.stderr}"
             raise CodecError(msg)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} encoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     @override
     def decode(
         self,
-        encoded_path: Path,
-        output_path: Path | None = None,
+        encoded_file: Path,
+        output_file: Path | None = None,
         *,
         opts: LC3DecodeOptions | None = None,
     ) -> Path:
         """Decode an LC3 bitstream back to WAV (bitstream in, WAV out)."""
-        if not self._decoder_path().is_file():
+        if not self._decoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        if not encoded_path.is_file():
-            raise AudioFormatError(str(encoded_path), "Encoded file not found")
+        if not encoded_file.is_file():
+            raise AudioFormatError(str(encoded_file), "Encoded file not found")
 
         opts = opts or LC3DecodeOptions()
 
-        if output_path is None:
-            output_path = self._config.temp_dir / f"{encoded_path.stem}_decoded.wav"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_file is None:
+            output_file = self._config.temp_dir / f"{encoded_file.stem}_decoded.wav"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = [
-            str(self._decoder_path()),
-            str(encoded_path),
-            str(output_path),
+            str(self._decoder_file()),
+            str(encoded_file),
+            str(output_file),
         ]
 
         env = self._subprocess_env()
@@ -156,11 +156,11 @@ class LC3Codec(CodecProtocol):
             msg = f"{self.name} decoding failed (exit {result.returncode}): {result.stderr}"
             raise CodecError(msg)
 
-        if not output_path.is_file():
+        if not output_file.is_file():
             msg = f"{self.name} decoding produced no output"
             raise CodecError(msg)
 
-        return output_path
+        return output_file
 
     def _subprocess_env(self) -> dict[str, str] | None:
         """Return env with LD_LIBRARY_PATH set if the shared lib exists."""
@@ -171,9 +171,9 @@ class LC3Codec(CodecProtocol):
         return None
 
     @override
-    def _encoder_path(self) -> Path:
+    def _encoder_file(self) -> Path:
         return self._bin_dir / "elc3"
 
     @override
-    def _decoder_path(self) -> Path:
+    def _decoder_file(self) -> Path:
         return self._bin_dir / "dlc3"

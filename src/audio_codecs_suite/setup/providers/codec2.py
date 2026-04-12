@@ -84,10 +84,10 @@ class Codec2Provider(SetupProvider):
         )
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = build_dir / "src" / exe_name(bin_name)
-            if not src.is_file():
+            src_file = build_dir / "src" / exe_name(bin_name)
+            if not src_file.is_file():
                 raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
-            shutil.copy2(str(src), str(self._bin_dir / exe_name(bin_name)))
+            shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
 

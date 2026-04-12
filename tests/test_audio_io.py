@@ -57,12 +57,12 @@ class TestReadAudioInfo:
         assert info.subtype == "PCM_16"
         assert info.duration == pytest.approx(0.5, abs=0.01)
 
-    def test_missing_file(self, tmp_path: Path) -> None:
+    def test_missing_file(self, tmp_dir: Path) -> None:
         with pytest.raises(AudioFormatError, match="File not found"):
-            read_audio_info(tmp_path / "nonexistent.wav")
+            read_audio_info(tmp_dir / "nonexistent.wav")
 
-    def test_invalid_file(self, tmp_path: Path) -> None:
-        bad = tmp_path / "bad.wav"
+    def test_invalid_file(self, tmp_dir: Path) -> None:
+        bad = tmp_dir / "bad.wav"
         bad.write_text("not a wav")
         with pytest.raises(AudioFormatError):
             read_audio_info(bad)
@@ -87,36 +87,36 @@ class TestReadAudio:
         data = read_audio(wav_16k, target_sr=8000)
         assert data.sample_rate == 8000
 
-    def test_read_missing_file(self, tmp_path: Path) -> None:
+    def test_read_missing_file(self, tmp_dir: Path) -> None:
         with pytest.raises(AudioFormatError, match="File not found"):
-            read_audio(tmp_path / "nonexistent.wav")
+            read_audio(tmp_dir / "nonexistent.wav")
 
 
 class TestReadRawPcm:
     """Tests for read_raw_pcm."""
 
-    def test_read_mono_int16(self, tmp_path: Path) -> None:
+    def test_read_mono_int16(self, tmp_dir: Path) -> None:
         samples = np.array([100, -200, 300, -400], dtype=np.int16)
-        pcm_path = tmp_path / "mono.raw"
-        samples.tofile(str(pcm_path))
+        pcm_file = tmp_dir / "mono.raw"
+        samples.tofile(str(pcm_file))
 
-        data = read_raw_pcm(pcm_path, sample_rate=16000, channels=1, dtype="int16")
+        data = read_raw_pcm(pcm_file, sample_rate=16000, channels=1, dtype="int16")
         assert data.channels == 1
         assert data.sample_rate == 16000
         assert len(data.samples) == 4
 
-    def test_read_stereo_int16(self, tmp_path: Path) -> None:
+    def test_read_stereo_int16(self, tmp_dir: Path) -> None:
         samples = np.array([100, 200, 300, 400, 500, 600], dtype=np.int16)
-        pcm_path = tmp_path / "stereo.raw"
-        samples.tofile(str(pcm_path))
+        pcm_file = tmp_dir / "stereo.raw"
+        samples.tofile(str(pcm_file))
 
-        data = read_raw_pcm(pcm_path, sample_rate=16000, channels=2, dtype="int16")
+        data = read_raw_pcm(pcm_file, sample_rate=16000, channels=2, dtype="int16")
         assert data.channels == 2
         assert data.samples.shape == (3, 2)
 
-    def test_read_missing_file(self, tmp_path: Path) -> None:
+    def test_read_missing_file(self, tmp_dir: Path) -> None:
         with pytest.raises(AudioFormatError, match="File not found"):
-            read_raw_pcm(tmp_path / "nonexistent.raw", sample_rate=16000)
+            read_raw_pcm(tmp_dir / "nonexistent.raw", sample_rate=16000)
 
 
 class TestResample:
@@ -160,27 +160,27 @@ class TestToInt16:
 class TestWriteAudio:
     """Tests for write_audio."""
 
-    def test_write_and_read_roundtrip(self, tmp_path: Path) -> None:
+    def test_write_and_read_roundtrip(self, tmp_dir: Path) -> None:
         sr = 8000
         samples = np.sin(2 * np.pi * 440 * np.linspace(0, 1, sr, endpoint=False)).astype(np.float64)
-        path = write_audio(tmp_path / "out.wav", samples, sr)
+        path = write_audio(tmp_dir / "out.wav", samples, sr)
 
         assert path.exists()
         data = read_audio(path)
         assert data.sample_rate == sr
         np.testing.assert_allclose(data.samples, samples, atol=1e-4)
 
-    def test_creates_parent_dirs(self, tmp_path: Path) -> None:
+    def test_creates_parent_dirs(self, tmp_dir: Path) -> None:
         samples = np.zeros(100, dtype=np.float64)
-        path = write_audio(tmp_path / "nested" / "dir" / "out.wav", samples, 8000)
+        path = write_audio(tmp_dir / "nested" / "dir" / "out.wav", samples, 8000)
         assert path.exists()
 
 
 class TestGenerateTestWav:
     """Tests for generate_test_wav."""
 
-    def test_generates_valid_wav(self, tmp_path: Path) -> None:
-        path = generate_test_wav(tmp_path / "test.wav", frequency=1000, duration=0.1, sample_rate=8000)
+    def test_generates_valid_wav(self, tmp_dir: Path) -> None:
+        path = generate_test_wav(tmp_dir / "test.wav", frequency=1000, duration=0.1, sample_rate=8000)
         assert path.exists()
         info = read_audio_info(path)
         assert info.sample_rate == 8000

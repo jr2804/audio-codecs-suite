@@ -15,9 +15,9 @@ from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNot
 
 
 @pytest.fixture
-def sbc(tmp_path: Path) -> SBCCodec:
+def sbc(tmp_dir: Path) -> SBCCodec:
     """SBC codec with fake bin directory."""
-    config = CodecConfig(cache_dir=tmp_path / "cache")
+    config = CodecConfig(cache_dir=tmp_dir / "cache")
     codec = SBCCodec(config=config)
     # Create fake encoder/decoder
     codec._bin_dir.mkdir(parents=True, exist_ok=True)
@@ -27,9 +27,9 @@ def sbc(tmp_path: Path) -> SBCCodec:
 
 
 @pytest.fixture
-def wav_file(tmp_path: Path) -> Path:
+def wav_file(tmp_dir: Path) -> Path:
     """Minimal WAV file."""
-    wav = tmp_path / "test.wav"
+    wav = tmp_dir / "test.wav"
     with wave.open(str(wav), "w") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -49,25 +49,25 @@ class TestSBCBitpoolMapping:
 
 
 class TestSBCEncode:
-    def test_encode_not_installed(self, tmp_path: Path) -> None:
-        codec = SBCCodec(config=CodecConfig(cache_dir=tmp_path / "cache"))
+    def test_encode_not_installed(self, tmp_dir: Path) -> None:
+        codec = SBCCodec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
         with pytest.raises(CodecNotInstalledError):
-            codec.encode(tmp_path / "x.wav", SBCEncodeOptions(bitrate=128.0))
+            codec.encode(tmp_dir / "x.wav", SBCEncodeOptions(bitrate=128.0))
 
     def test_encode_input_not_found(self, sbc: SBCCodec) -> None:
         with pytest.raises(AudioFormatError):
             sbc.encode(Path("/nonexistent.wav"), SBCEncodeOptions(bitrate=128.0))
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_encode_standard(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_path: Path) -> None:
-        out = tmp_path / "out.sbc"
+    def test_encode_standard(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_dir: Path) -> None:
+        out = tmp_dir / "out.sbc"
 
         def _side_effect(cmd: list[str], **kw) -> None:
             # cmd[-1] is output path for sbc (2nd positional arg)
             Path(cmd[2]).write_bytes(b"\x00" * 100)
 
         mock_run.side_effect = _side_effect
-        result = sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0), output_path=out)
+        result = sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0), output_file=out)
         assert result == out
         mock_run.assert_called_once()
         cmd = mock_run.call_args[0][0]
@@ -75,14 +75,14 @@ class TestSBCEncode:
         assert "-b" in cmd
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_encode_msbc(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_path: Path) -> None:
-        out = tmp_path / "out.sbc"
+    def test_encode_msbc(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_dir: Path) -> None:
+        out = tmp_dir / "out.sbc"
 
         def _side_effect(cmd: list[str], **kw) -> None:
             Path(cmd[2]).write_bytes(b"\x00" * 100)
 
         mock_run.side_effect = _side_effect
-        result = sbc.encode(wav_file, SBCEncodeOptions(bitrate=64.0, msbc=True), output_path=out)
+        result = sbc.encode(wav_file, SBCEncodeOptions(bitrate=64.0, msbc=True), output_file=out)
         assert result == out
         cmd = mock_run.call_args[0][0]
         assert "-B" in cmd  # blocks
@@ -90,20 +90,20 @@ class TestSBCEncode:
         assert "-b" in cmd  # bitpool
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_encode_with_sample_rate(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_path: Path) -> None:
-        out = tmp_path / "out.sbc"
+    def test_encode_with_sample_rate(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_dir: Path) -> None:
+        out = tmp_dir / "out.sbc"
 
         def _side_effect(cmd: list[str], **kw) -> None:
             Path(cmd[2]).write_bytes(b"\x00" * 100)
 
         mock_run.side_effect = _side_effect
         # sample_rate in options is informational; encoder reads it from WAV header
-        sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0, sample_rate=48000), output_path=out)
+        sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0, sample_rate=48000), output_file=out)
         cmd = mock_run.call_args[0][0]
         assert "-b" in cmd  # bitpool always present
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_encode_auto_output_path(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path) -> None:
+    def test_encode_auto_output_file(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path) -> None:
         def _side_effect(cmd: list[str], **kw) -> None:
             Path(cmd[2]).write_bytes(b"\x00" * 100)
 
@@ -112,16 +112,16 @@ class TestSBCEncode:
         assert result.suffix == ".sbc"
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_encode_no_output_raises(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_path: Path) -> None:
+    def test_encode_no_output_raises(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_dir: Path) -> None:
         mock_run.return_value = None  # subprocess runs but no output created
 
         with pytest.raises(CodecError, match="no output"):
-            sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0), output_path=tmp_path / "missing.sbc")
+            sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0), output_file=tmp_dir / "missing.sbc")
 
 
 class TestSBCDecode:
-    def test_decode_not_installed(self, tmp_path: Path) -> None:
-        codec = SBCCodec(config=CodecConfig(cache_dir=tmp_path / "cache"))
+    def test_decode_not_installed(self, tmp_dir: Path) -> None:
+        codec = SBCCodec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
         with pytest.raises(CodecNotInstalledError):
             codec.decode(Path("/x.sbc"))
 
@@ -130,21 +130,21 @@ class TestSBCDecode:
             sbc.decode(Path("/nonexistent.sbc"))
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_decode_success(self, mock_run: MagicMock, sbc: SBCCodec, tmp_path: Path) -> None:
-        sbc_file = tmp_path / "test.sbc"
+    def test_decode_success(self, mock_run: MagicMock, sbc: SBCCodec, tmp_dir: Path) -> None:
+        sbc_file = tmp_dir / "test.sbc"
         sbc_file.write_bytes(b"\x00" * 100)
-        out = tmp_path / "decoded.wav"
+        out = tmp_dir / "decoded.wav"
 
         def _side_effect(cmd: list[str], **kw) -> None:
             Path(cmd[2]).write_bytes(b"\x00" * 100)
 
         mock_run.side_effect = _side_effect
-        result = sbc.decode(sbc_file, output_path=out)
+        result = sbc.decode(sbc_file, output_file=out)
         assert result == out
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_decode_auto_output_path(self, mock_run: MagicMock, sbc: SBCCodec, tmp_path: Path) -> None:
-        sbc_file = tmp_path / "test.sbc"
+    def test_decode_auto_output_file(self, mock_run: MagicMock, sbc: SBCCodec, tmp_dir: Path) -> None:
+        sbc_file = tmp_dir / "test.sbc"
         sbc_file.write_bytes(b"\x00" * 100)
 
         def _side_effect(cmd: list[str], **kw) -> None:
@@ -155,13 +155,13 @@ class TestSBCDecode:
         assert result.suffix == ".wav"
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
-    def test_decode_no_output_raises(self, mock_run: MagicMock, sbc: SBCCodec, tmp_path: Path) -> None:
-        sbc_file = tmp_path / "test.sbc"
+    def test_decode_no_output_raises(self, mock_run: MagicMock, sbc: SBCCodec, tmp_dir: Path) -> None:
+        sbc_file = tmp_dir / "test.sbc"
         sbc_file.write_bytes(b"\x00" * 100)
         mock_run.return_value = None
 
         with pytest.raises(CodecError, match="no output"):
-            sbc.decode(sbc_file, output_path=tmp_path / "missing.wav")
+            sbc.decode(sbc_file, output_file=tmp_dir / "missing.wav")
 
 
 class TestSBCProperties:
