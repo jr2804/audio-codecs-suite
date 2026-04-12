@@ -19,6 +19,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar, override
 
+import soundfile as sf
+
 from audio_codecs_suite.core.codec import ChannelRange, FormatMode
 from audio_codecs_suite.core.options import MP3DecodeOptions, MP3EncodeOptions
 from audio_codecs_suite.core.registry import registry
@@ -96,6 +98,20 @@ class MP3Codec(SubprocessCodec):
         return 44100
 
     @override
+    def encode(
+        self,
+        input_path: Path,
+        opts: MP3EncodeOptions,
+        output_path: Path | None = None,
+    ) -> Path:
+        """Encode WAV to MP3 — override to track channel count for correct LAME mode."""
+        # Read channel count from input to set correct LAME mode
+        info = sf.info(str(input_path))
+        self._encode_channels = info.channels  # type: ignore[assignment]
+
+        return super().encode(input_path, opts, output_path)  # type: ignore[arg-type]
+
+    @override
     def encode_args(
         self,
         opts: MP3EncodeOptions,
@@ -106,7 +122,12 @@ class MP3Codec(SubprocessCodec):
 
         LAME reads raw signed 16-bit little-endian PCM from stdin
         when input is '-'. The -r flag tells LAME to treat input as raw PCM.
+        The mode is set based on actual channel count from the input.
         """
+        # Determine LAME mode from actual channel count, not user-specified mode
+        actual_channels = getattr(self, "_encode_channels", 1)
+        lame_mode = "m" if actual_channels == 1 else opts.mode
+
         cmd = [
             str(self._encoder_path()),
             "--quiet",
@@ -122,7 +143,7 @@ class MP3Codec(SubprocessCodec):
             "-q",
             str(opts.quality),
             "-m",
-            opts.mode,
+            lame_mode,
             str(raw_input),
             str(output),
         ]

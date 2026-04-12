@@ -179,8 +179,11 @@ class G7221Codec(SubprocessCodec):
             return 32000
         return 16000
 
+    def _get_target_sr(self, opts: G7221EncodeOptions) -> int:  # type: ignore[override]
+        """Return target sample rate based on bandwidth mode."""
+        return self.sample_rate_for_opts(opts)
+
     @override
     def _decode_sample_rate(self, opts: G7221DecodeOptions) -> int:  # type: ignore[override]
-        """Return decode sample rate based on sidecar bandwidth."""
-        # Will be called with default opts — need to determine from encoded
-        return 16000  # overridden per-call in decode via sidecar
+        """Return decode sample rate — always 16kHz (overridden per-call in decode via sidecar)."""
+        return 16000

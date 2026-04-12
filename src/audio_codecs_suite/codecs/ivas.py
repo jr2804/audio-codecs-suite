@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 from typing import ClassVar, override
 
+import soundfile as sf
+
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import (
     ChannelRange,
@@ -31,6 +33,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
+from audio_codecs_suite.io.audio import resample, to_int16
 from audio_codecs_suite.setup.platform import detect_platform
 
 # ── IVAS format → channel count mapping ──────────────────────────────────
@@ -238,7 +241,7 @@ class IVASCodec(CodecProtocol):
 
     name: ClassVar[str] = "ivas"
     supported_sample_rates: ClassVar[tuple[int, ...]] = (8000, 16000, 32000, 48000)
-    default_bitrate: ClassVar[float | None] = 13200.0
+    default_bitrate: ClassVar[float | None] = 13.2
     default_extension: ClassVar[str] = ".ivas"
     EncodeOptions = IVASEncodeOptions
     DecodeOptions = IVASDecodeOptions
@@ -347,8 +350,30 @@ class IVASCodec(CodecProtocol):
             output_path = self._config.temp_dir / f"{input_path.stem}.ivas"
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        cmd = self._build_encode_cmd(input_path, output_path, opts)
-        self._run(cmd, "encoding")
+        # Resample if input doesn't match target sample rate
+        target_sr = opts.sample_rate or 48000
+        encode_input = input_path
+        try:
+            info = sf.info(str(input_path))
+        except Exception:
+            # Not a valid audio file (e.g. mock in tests) — skip resample
+            info = None
+        if info is not None and (info.samplerate != target_sr or info.subtype != "PCM_16"):
+            samples, sr = sf.read(str(input_path), always_2d=False, dtype="float64")
+            samples_2d = samples.reshape(-1, 1) if samples.ndim == 1 else samples
+            if int(sr) != target_sr:
+                samples_2d = resample(samples_2d, int(sr), target_sr)
+            pcm_int16 = to_int16(samples_2d)
+            tmp_wav = output_path.with_suffix(".input.wav")
+            sf.write(str(tmp_wav), pcm_int16, target_sr, subtype="PCM_16")
+            encode_input = tmp_wav
+
+        try:
+            cmd = self._build_encode_cmd(encode_input, output_path, opts)
+            self._run(cmd, "encoding")
+        finally:
+            if encode_input != input_path:
+                encode_input.unlink(missing_ok=True)
 
         if not output_path.is_file():
             msg = f"{self.name} encoding produced no output"

@@ -34,9 +34,11 @@ from audio_codecs_suite.codecs.g723 import G723Codec
 from audio_codecs_suite.codecs.g726 import G726Codec
 from audio_codecs_suite.codecs.g729 import G729Codec
 from audio_codecs_suite.codecs.g729_1 import G729_1Codec
+from audio_codecs_suite.codecs.g7221 import G7221Codec
 from audio_codecs_suite.codecs.ivas import IVASCodec
 from audio_codecs_suite.codecs.lc3 import LC3Codec
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
+from audio_codecs_suite.codecs.mp3 import MP3Codec
 from audio_codecs_suite.codecs.opus import OpusCodec
 from audio_codecs_suite.codecs.sbc import SBCCodec
 from audio_codecs_suite.core.codec import ChannelRange, MetadataRequirement
@@ -48,10 +50,12 @@ from audio_codecs_suite.core.options import (
     G726EncodeOptions,
     G729_1EncodeOptions,
     G729EncodeOptions,
+    G7221EncodeOptions,
     IVASDecodeOptions,
     IVASEncodeOptions,
     LC3EncodeOptions,
     LC3PlusEncodeOptions,
+    MP3EncodeOptions,
     OpusEncodeOptions,
     SBCEncodeOptions,
 )
@@ -140,12 +144,15 @@ def _get_codec(name: str) -> type:
         "codec2": Codec2Codec,
         "evs": EVSCodec,
         "g722": G722Codec,
+        "g7221": G7221Codec,
         "g723": G723Codec,
         "g726": G726Codec,
         "g729": G729Codec,
         "g7291": G729_1Codec,
+        "ivas": IVASCodec,
         "lc3": LC3Codec,
         "lc3plus": LC3PlusCodec,
+        "mp3": MP3Codec,
         "opus": OpusCodec,
         "sbc": SBCCodec,
     }
@@ -160,12 +167,15 @@ _CODEC_NAMES = (
     "codec2",
     "evs",
     "g722",
+    "g7221",
     "g723",
     "g726",
     "g729",
     "g7291",
+    "ivas",
     "lc3",
     "lc3plus",
+    "mp3",
     "opus",
     "sbc",
 )
@@ -210,6 +220,14 @@ def test_all_bitrates_roundtrip(tmp_path: Path, codec_name: str) -> None:
         skip_bitrates = {128.0}  # 128kbps too high for 8kHz (first sample rate)
     elif codec_name == "sbc":
         skip_bitrates = {345.0}  # 345kbps (bitpool 128) invalid at 16kHz
+    elif codec_name == "g7221":
+        skip_bitrates = {48.0}  # 48kbps only valid for 14kHz Annex C
+    elif codec_name == "mp3":
+        skip_bitrates = set()  # All MP3 bitrates valid
+    elif codec_name == "ivas":
+        # IVAS mono (default format): only EVS primary bitrates 5.9–24.4 valid
+        # Higher bitrates require multi-channel formats; 5.9 needs DTX
+        skip_bitrates = {5.9, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0, 160.0, 192.0, 256.0, 384.0, 512.0}
 
     sr = codec.supported_sample_rates[0]
     input_path = _generate_test_signal(tmp_path / "in", sr)
@@ -248,6 +266,12 @@ def test_multi_sample_rate_roundtrip(tmp_path: Path, codec_name: str) -> None:
     skip_rates: set[int] = set()
     if codec_name == "lc3plus":
         skip_rates = {96000}  # 96kHz not supported by reference implementation
+    elif codec_name == "g7221":
+        skip_rates = {32000}  # 32kHz only works with Annex C (14kHz) — needs explicit bandwidth
+    elif codec_name == "mp3":
+        skip_rates = {11025, 12000, 22050, 24000, 32000}  # Only test 8/16/44.1/48 kHz
+    elif codec_name == "ivas":
+        skip_rates = set()  # IVAS supports all its listed sample rates in mono mode
 
     for sr in codec.supported_sample_rates:
         if sr in skip_rates:
@@ -858,3 +882,99 @@ def test_opus_rejects_invalid_channels(tmp_path: Path) -> None:
     assert not codec.supports_channel_count(0)
     assert not codec.supports_channel_count(256)
     assert codec.supports_channel_count(255)
+
+
+# ── G.722.1: 7 kHz and 14 kHz Annex C modes ───────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("bandwidth", "bitrate"),
+    [
+        (7000, 24.0),
+        (7000, 32.0),
+        (14000, 24.0),
+        (14000, 32.0),
+        (14000, 48.0),
+    ],
+)
+def test_g7221_all_modes(tmp_path: Path, bandwidth: int, bitrate: float) -> None:
+    """G.722.1: roundtrip at each bandwidth × bitrate combo."""
+    codec = G7221Codec()
+    if not codec.is_installed:
+        pytest.skip("g7221 not installed")
+
+    sr = 16000 if bandwidth == 7000 else 32000
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = G7221EncodeOptions(bitrate=bitrate, bandwidth=bandwidth)
+    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{bandwidth}_{bitrate}.pak")
+    assert encoded.is_file(), f"Encode failed at bandwidth={bandwidth}, bitrate={bitrate}"
+
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+# ── MP3: bitrate, mode, sample rate combos ─────────────────────────────────
+
+
+@pytest.mark.parametrize("bitrate", [128.0, 192.0, 256.0, 320.0])
+def test_mp3_all_common_bitrates(tmp_path: Path, bitrate: float) -> None:
+    """MP3: roundtrip at common encoding bitrates."""
+    codec = MP3Codec()
+    if not codec.is_installed:
+        pytest.skip("mp3 not installed")
+
+    sr = 44100
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = MP3EncodeOptions(bitrate=bitrate)
+    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{bitrate}.mp3")
+    assert encoded.is_file(), f"MP3 encode failed at {bitrate} kbps"
+
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+@pytest.mark.parametrize("mode", ["j", "s", "m"])
+def test_mp3_channel_modes(tmp_path: Path, mode: str) -> None:
+    """MP3: roundtrip in joint-stereo, stereo, and mono modes."""
+    codec = MP3Codec()
+    if not codec.is_installed:
+        pytest.skip("mp3 not installed")
+
+    sr = 44100
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = MP3EncodeOptions(bitrate=128.0, mode=mode)
+    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{mode}.mp3")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+@pytest.mark.parametrize(
+    "sr",
+    [8000, 16000, 44100, 48000],
+)
+def test_mp3_sample_rate_roundtrip(tmp_path: Path, sr: int) -> None:
+    """MP3: roundtrip at representative sample rates."""
+    codec = MP3Codec()
+    if not codec.is_installed:
+        pytest.skip("mp3 not installed")
+
+    input_path = _generate_test_signal(tmp_path / "in", sr)
+    opts = MP3EncodeOptions(bitrate=128.0, sample_rate=sr)
+    encoded = codec.encode(input_path, opts, tmp_path / f"encoded_{sr}.mp3")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
+
+
+@pytest.mark.parametrize("channels", [1, 2])
+def test_mp3_multichannel_roundtrip(tmp_path: Path, channels: int) -> None:
+    """MP3: roundtrip with mono and stereo input."""
+    codec = MP3Codec()
+    if not codec.is_installed:
+        pytest.skip("mp3 not installed")
+
+    sr = 44100
+    input_path = _generate_test_signal(tmp_path / "in", sr, channels=channels)
+    opts = MP3EncodeOptions(bitrate=128.0)
+    encoded = codec.encode(input_path, opts, tmp_path / "encoded.mp3")
+    decoded = codec.decode(encoded, tmp_path / "decoded.wav")
+    _assert_valid_roundtrip(input_path, decoded)
