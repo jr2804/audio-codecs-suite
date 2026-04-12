@@ -27,8 +27,11 @@ from audio_codecs_suite.setup.providers import (
     G726Provider,
     G729_1Provider,
     G729Provider,
+    G7221Provider,
+    IVASProvider,
     LC3PlusProvider,
     LC3Provider,
+    MP3Provider,
     OpusProvider,
     SBCProvider,
 )
@@ -251,17 +254,20 @@ class TestSetupManager:
         all_providers = [
             AMRProvider,
             AMRWBProvider,
-            EVSProvider,
-            G722Provider,
-            LC3PlusProvider,
-            LC3Provider,
-            OpusProvider,
-            SBCProvider,
             Codec2Provider,
+            EVSProvider,
+            G7221Provider,
+            G722Provider,
             G723Provider,
             G726Provider,
-            G729Provider,
             G729_1Provider,
+            G729Provider,
+            IVASProvider,
+            LC3PlusProvider,
+            LC3Provider,
+            MP3Provider,
+            OpusProvider,
+            SBCProvider,
         ]
         mocks = []
         for prov in all_providers:
@@ -293,19 +299,24 @@ class TestSetupManager:
         # Mock all non-AMR providers to be unavailable so they skip quickly
         other_providers = [
             AMRWBProvider,
-            EVSProvider,
-            G722Provider,
-            LC3PlusProvider,
-            LC3Provider,
-            OpusProvider,
-            SBCProvider,
             Codec2Provider,
+            EVSProvider,
+            G7221Provider,
+            G722Provider,
             G723Provider,
             G726Provider,
-            G729Provider,
             G729_1Provider,
+            G729Provider,
+            IVASProvider,
+            LC3PlusProvider,
+            LC3Provider,
+            MP3Provider,
+            OpusProvider,
+            SBCProvider,
         ]
         mocks = [patch.object(prov, "is_available", return_value=False) for prov in other_providers]
+        # OpusProvider has a brew fallback that bypasses is_available
+        mocks.append(patch.object(OpusProvider, "_try_brew_opus", return_value=None))
 
         with contextlib.ExitStack() as stack:
             for m in mocks:
