@@ -10,18 +10,19 @@ Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate 
 |-------|----------|-----|-----------|---------|-------------|
 | **AMR** | TS 26.104 | 3GPP | NB | 4.75–12.2 kbps | 8 kHz |
 | **AMR-WB** | TS 26.204 | 3GPP | WB | 6.6–23.85 kbps | 16 kHz |
-| **AMBE/IMBE** | DVSI proprietary | DVSI | NB | 2.4–4.4 kbps (speech) | 8 kHz |
 | **Codec 2** | — | Open-source | NB | 0.7–3.2 kbps | 8 kHz |
 | **EVS** | TS 26.443 | 3GPP | NB/WB/SWB/FB | 5.9–128 kbps | 8–48 kHz |
 | **G.722** | G.722 | ITU-T | WB | 48/56/64 kbps | 16 kHz |
+| **G.722.1** | G.722.1 / Annex C | ITU-T | WB/SWB | 24/32 kbps + 14kHz modes | 16/32 kHz |
 | **G.723.1** | G.723.1 | ITU-T | NB | 5.3/6.3 kbps | 8 kHz |
-| **G.726** | G.726 | ITU-T | WB | 16–40 kbps | 16 kHz |
+| **G.726** | G.726 | ITU-T | NB | 16–40 kbps | 8 kHz |
 | **G.729** | G.729 Annex A | ITU-T | NB | 8 kbps | 8 kHz |
-| **G.729.1** | G.729.1 | ITU-T | NB | 8–32 kbps | 8 kHz |
+| **G.729.1** | G.729.1 | ITU-T | NB/WB | 8–32 kbps | 8/16 kHz |
+| **IVAS** | TS 26.258 | 3GPP | NB–FB, immersive | 5.9–512 kbps | 8–48 kHz |
 | **LC3** | Bluetooth SIG | ETSI | NB/WB/SWB/FB | 16–320 kbps | 8–48 kHz |
 | **LC3plus** | TS 103 634 | ETSI | NB/WB/SWB/FB | 16–160 kbps | 8–96 kHz |
+| **MP3** | MPEG-1/2 Layer III | ISO/IEC | NB–FB | 32–320 kbps | 8–48 kHz |
 | **Opus** | RFC 6716 | IETF | NB–FB | 6–320 kbps | 8–48 kHz |
-| **IVAS** | TS 26.258 | 3GPP | NB–FB, immersive | 5.9–512 kbps | 8–48 kHz |
 | **SBC/mSBC** | Bluetooth SIG | BT SIG | NB/WB | 64–345 kbps | 8–48 kHz |
 
 ## Quickstart

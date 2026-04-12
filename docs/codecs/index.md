@@ -9,25 +9,28 @@ This section covers each codec: its history, standardization, technical characte
 - [AMR-WB (Adaptive Multi-Rate Wideband)](amr_wb.md)
 - [EVS (Enhanced Voice Services)](evs.md)
 - [G.722](g722.md)
+- [G.722.1 (Siren7/Siren14)](g7221.md)
 - [IVAS (Immersive Voice and Audio Services)](ivas.md)
 - [LC3plus](lc3plus.md)
+- [MP3 (MPEG-1/2 Audio Layer III)](mp3.md)
 
 ## Quick comparison
 
 | Codec | Year | SDO | Audio Bandwidth | Bitrate Options | Native SR |
 |-------|------|-----|-----------------|-----------------|-----------|
-| AMBE/IMBE | 1997 | DVSI | NB | 4 (2400–4400 bps speech) | 8 kHz |
 | AMR | 1999 | 3GPP | NB | 9 (4.75–12.2 kbps) | 8 kHz |
 | AMR-WB | 2001 | 3GPP | WB | 9 (6.6–23.85 kbps) | 16 kHz |
 | Codec 2 | 2012 | Open-source | NB | 7 (700–3200 bps) | 8 kHz |
 | EVS | 2014 | 3GPP | NB/WB/SWB/FB | 21+ (5.9–128 kbps) | 8–48 kHz |
 | G.722 | 1988 | ITU-T | WB | 3 (48/56/64 kbps) | 16 kHz |
+| G.722.1 | 1999 | ITU-T | WB/SWB | 2+7 (24/32 kbps + Annex C) | 16/32 kHz |
 | G.723.1 | 1996 | ITU-T | NB | 2 (5.3/6.3 kbps) | 8 kHz |
-| G.726 | 1990 | ITU-T | WB | 4 (16–40 kbps) | 8 kHz |
+| G.726 | 1990 | ITU-T | NB | 4 (16–40 kbps) | 8 kHz |
 | G.729 | 1996 | ITU-T | NB | 1 (8 kbps) | 8 kHz |
 | G.729.1 | 2006 | ITU-T | NB/WB | 12 (8–32 kbps) | 8/16 kHz |
 | LC3 | 2020 | Bluetooth SIG | NB/WB/SWB/FB | 10+ (16–320 kbps) | 8–48 kHz |
 | LC3plus | 2020 | ETSI | NB/WB/SWB/FB | 7+ (16–160 kbps) | 8–96 kHz |
+| MP3 | 1993 | ISO/IEC | NB–FB | 10 (32–320 kbps) | 8–48 kHz |
 | Opus | 2012 | IETF | NB–FB | 6–510 kbps | 8–48 kHz |
 | IVAS | 2022 | 3GPP | NB–FB, immersive | 5.9–512 kbps (format-dependent) | 8–48 kHz |
 | SBC/mSBC | 2004 | Bluetooth SIG | NB/WB | 64–345 kbps | 8–48 kHz |
@@ -39,31 +42,38 @@ This section covers each codec: its history, standardization, technical characte
 
 ### Build & runtime status (Linux x86_64 verified)
 
-| Codec | Linux | macOS | Windows | Build System | Pre-built | Runtime |
-|-------|:-----:|:-----:|:-------:|:------------:|:---------:|:-------:|
-| AMBE/IMBE | ✅ | ✅¹ | 🔧 | `cmake` | No | ✅ |
-| AMR | ✅ | ✅¹ | 🔧 | `make` (GCC) | No | ✅ |
-| AMR-WB | ✅ | ✅¹ | 🔧 | `make` (GCC) | No | ✅ |
-| Codec 2 | ✅ | ✅¹ | 🔧 | `cmake` | No | ✅ |
-| EVS | ✅ | ✅¹ | 🔧 | `make` (GCC) | No | ✅ |
-| G.722 | ⚠️ | ✅¹ | 🔧 | `make` | No | ⚠️ Wrapper issue |
-| G.723.1 | ❌ | ❌ | ❌ | — | No | ❌ Source issues |
-| G.726 | ⚠️ | ✅¹ | 🔧 | `cmake` (STL) | No | ⚠️ Wrapper issue |
-| G.729 | ❌ | ❌ | ❌ | — | No | ❌ Source issues |
-| G.729.1 | ❌ | ❌ | ❌ | — | No | ❌ Source issues |
-| LC3 | ⚠️ | ✅¹ | 🔧 | `make` | No | ⚠️ Shared lib path |
-| LC3plus | ⚠️ | ✅¹ | 🔧 | `make` | No | ⚠️ Under investigation |
-| IVAS | ✅ | ✅¹ | 🔧 | `make` (GCC) | No | ✅ |
-| Opus | 🔧 | 🔧 | 📦 | `autotools` / pre-built | Windows only | 🔧 Needs opus-tools |
-| SBC/mSBC | ✅ | ✅¹ | 🔧 | `make` | No | ✅ (16–48 kHz) |
+| Codec | Executables | Linux | macOS | Windows | Build System | Pre-built |
+|-------|-------------|:-----:|:-----:|:-------:|:------------:|:---------:|
+| AMR | `encoder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| AMR-WB | `encoder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| Codec 2 | `c2enc`, `c2dec` | ✅ | ✅¹ | ✅² | `cmake` | No |
+| EVS | `EVS_cod`, `EVS_dec` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| G.722 | `g722_encoder`, `g722_decoder` | ✅ | ✅¹ | MSYS2 | `make` | No |
+| G.722.1 | `g7221_encoder`, `g7221_decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| G.723.1 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| G.726 | `g726demo` | ✅ | ✅¹ | MSYS2 | `cmake` | No |
+| G.729 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| G.729.1 | `encoder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| IVAS | `IVAS_cod`, `IVAS_dec` + 4 utils | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| LC3 | `elc3`, `dlc3` | ✅ | ✅¹ | ✅² | `make` | No |
+| LC3plus | `LC3plus` | ✅ | ✅¹ | ✅² | `make` | No |
+| **MP3** | `lame`, `mpg123` | ✅ | ✅ | 📦 | `configure/make` | ✅ Win |
+| **Opus** | `opusenc`, `opusdec` | ✅ | ✅¹ | 📦 | `autotools` | ✅ Win |
+| SBC/mSBC | `esbc`, `dsbc` | ✅ | ✅¹ | MSYS2 | `make` | No |
 
-✅ Builds & runs · ⚠️ Builds but has runtime/wrapper issues · 🔧 Needs extra deps · 📦 Pre-built · ❌ Not working
+**Legend:** ✅ Builds & runs · 📦 Pre-built binaries (no compiler needed) · MSYS2 = Requires MSYS2/MinGW on Windows · ✅¹ Not yet tested · ✅² cmake/MinGW build
 
-¹ Not yet tested on these platforms.
+### Pre-built binaries
 
-### Pre-built binary availability
+The following codecs have official Windows binaries available — no compiler required:
 
-Only **Opus on Windows** has pre-built binaries (`opusenc`/`opusdec` from Mozilla). All other codecs compile from official SDO reference sources on the user's machine. The `PREBUILT_URLS` infrastructure exists in every provider but is only populated for Opus/Windows.
+| Codec | Binaries | Source | Auto-download |
+|-------|----------|--------|:------------:|
+| **Opus** | `opusenc.exe`, `opusdec.exe` | Mozilla opus-tools | ✅ Yes |
+| **MP3 (LAME)** | `lame.exe` | SourceForge / Rarewares | ❌ Manual |
+| **MP3 (mpg123)** | `mpg123.exe` | mpg123.de official builds | ❌ Manual |
+
+All other codecs are ANSI C source code distributed by their respective SDOs (3GPP, ITU-T, ETSI, Bluetooth SIG) and must be compiled. On Windows, this requires [MSYS2/MinGW](../setup.md#windows).
 
 ## General usage patterns
 
