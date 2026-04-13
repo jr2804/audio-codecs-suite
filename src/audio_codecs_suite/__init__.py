@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from audio_codecs_suite import __about__
-from audio_codecs_suite.core import options
 from audio_codecs_suite.core.codec import CodecProtocol as Codec
 from audio_codecs_suite.core.registry import registry
-from audio_codecs_suite.pipeline import TranscodePipeline, TranscodeStep
+from audio_codecs_suite.transcode import TranscodePipeline, TranscodeStep
 
 # Import codecs and setup to trigger registration
 import audio_codecs_suite.codecs  # noqa: F401
@@ -22,5 +21,4 @@ __all__ = [
     "registry",
     "TranscodePipeline",
     "TranscodeStep",
-    *options.__all__,  # noqa: F405
 ]
