@@ -1,26 +1,7 @@
-# mise configuration
-# Task definitions are in conf.d/*.toml files (automatically loaded by mise)
+# mise project-local config for audio-codecs-suite
+# https://mise.jdx.dev
+
 [tools]
-# basic frameworks that should always be available
-node = "latest"
-bun = "latest"
+python = "3.14"
 
-# Linter/formatter/type checker tools
-"ruff" = "latest"
-"ty" = "latest"
-"pipx:mdformat" = {version = "latest", uvx = "true", uvx_args = "--with mdformat-frontmatter"}
-"pipx:undersort" = "latest"
-"pipx:codespell" = "latest"
-
-# CLI tools rg and tree-cli -> use `rg --files | tree-cli --fromfile` to get a nice tree view of the project files
-ripgrep = "latest"
-"github:peteretelej/tree" = { version = "latest", rename_exe = "tree-cli" }
-
-"pipx:sloppylint" = "latest"
-"pipx:ai-slop-detector[all]" = "latest"
-
-[settings.npm]
-package_manager = "bun"
-
-[settings.pipx]
-uvx = true
+"github:brechtsanders/winlibs_mingw" = { version = "latest", asset_pattern = "*x86_64-posix-seh*.zip" }
