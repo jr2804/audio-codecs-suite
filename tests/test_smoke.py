@@ -226,7 +226,7 @@ def test_all_bitrates_roundtrip(tmp_dir: Path, codec_name: str) -> None:
         # EVS at 8kHz (NB) only supports 5.9-24.4 kbps; higher rates need wider bandwidth
         skip_bitrates = {5.9, 32.0, 48.0, 64.0, 96.0, 128.0}
     elif codec_name == "lc3plus":
-        skip_bitrates = {128.0}  # 128kbps too high for 8kHz (first sample rate)
+        skip_bitrates = {128.0}  # 128kbps too high for 8kHz (first sample rate in supported_sample_rates)
     elif codec_name == "sbc":
         skip_bitrates = {345.0}  # 345kbps (bitpool 128) invalid at 16kHz
     elif codec_name == "g7221":
@@ -273,14 +273,8 @@ def test_multi_sample_rate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
 
     # Some sample rates may not work with the default bitrate
     skip_rates: set[int] = set()
-    if codec_name == "lc3plus":
-        skip_rates = {96000}  # 96kHz not supported by reference implementation
-    elif codec_name == "g7221":
-        skip_rates = {32000}  # 32kHz only works with Annex C (14kHz) — needs explicit bandwidth
-    elif codec_name == "mp3":
-        skip_rates = {11025, 12000, 22050, 24000, 32000}  # Only test 8/16/44.1/48 kHz
-    elif codec_name == "ivas":
-        skip_rates = set()  # IVAS supports all its listed sample rates in mono mode
+    # MP3: test all supported rates (lame supports all)
+    # IVAS: test all supported rates in mono mode
 
     for sr in codec.supported_sample_rates:
         if sr in skip_rates:

@@ -50,7 +50,6 @@ class LC3PlusCodec(CodecProtocol):
         32000,
         44100,
         48000,
-        96000,
     )
     EncodeOptions = LC3PlusEncodeOptions
     DecodeOptions = LC3PlusDecodeOptions
