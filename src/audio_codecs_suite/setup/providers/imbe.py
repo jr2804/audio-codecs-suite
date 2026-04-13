@@ -5,6 +5,8 @@ Clones two repos from GitHub and builds them with ``make``:
 - ``g4klx/AMBETools`` → ``wav2ambe`` (encoder) + ``ambe2wav`` (decoder)
 
 Requires ``g++``, ``make``, and ``libsndfile`` development headers.
+
+Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.core.runners import run_build_command
+from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name
 
@@ -29,6 +32,7 @@ class IMBEProvider(SetupProvider):
     via the g4klx/AMBETools CLI wrapper.  GPLv2 licensed.
 
     Requires g++, make, and libsndfile-dev.
+    On Windows: use MSYS2/MinGW64 environment with g++, make, and libsndfile.
     """
 
     codec_name = "imbe"
@@ -99,15 +103,21 @@ class IMBEProvider(SetupProvider):
                 cwd=ambe_dir,
             )
 
-        # Copy binaries to install dir
-        shutil.copy2(
-            ambe_dir / "WAV2AMBE" / exe_name("wav2ambe"),
-            self._bin_dir / exe_name("wav2ambe"),
-        )
-        shutil.copy2(
-            ambe_dir / "AMBE2WAV" / exe_name("ambe2wav"),
-            self._bin_dir / exe_name("ambe2wav"),
-        )
+        # Copy binaries to install dir (with platform-correct naming)
+        for sub_dir, bin_name in [
+            ("WAV2AMBE", "wav2ambe"),
+            ("AMBE2WAV", "ambe2wav"),
+        ]:
+            src = ambe_dir / sub_dir / exe_name(bin_name)
+            if not src.is_file():
+                # Fallback: try without .exe (some MinGW setups produce no extension)
+                src = ambe_dir / sub_dir / bin_name
+            dst = self._bin_dir / exe_name(bin_name)
+            if src.is_file():
+                shutil.copy2(str(src), str(dst))
+            else:
+                msg = f"Build output not found: {ambe_dir / sub_dir / bin_name}"
+                raise BuildError(self.codec_name, msg)
 
         return self._bin_dir
 

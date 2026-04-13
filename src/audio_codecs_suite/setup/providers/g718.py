@@ -5,6 +5,8 @@ applies patches for modern GCC compatibility, and builds encoder/decoder executa
 
 We build only Part 3 (SWB Annex B), which is a superset supporting NB (8 kHz),
 WB (16 kHz), and SWB (32 kHz) modes.
+
+Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name
+from audio_codecs_suite.setup.platform import exe_name, math_lib_flag
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin.asp?lang=e&id=T-REC-G.718-201101-I!Cor3!SOFT-ZST-E&type=items"
 
@@ -30,6 +32,9 @@ class G718Provider(SetupProvider):
     Source: ITU-T software package (V1.6 Part 3, SWB Annex B)
     Supports NB (8 kHz), WB (16 kHz), SWB (32 kHz).
     Bitrates: 8–48 kbps depending on mode.
+
+    Build requirements: gcc, make.
+    On Windows: use MSYS2/MinGW64 environment with gcc and make.
     """
 
     codec_name = "g718"
@@ -91,10 +96,42 @@ class G718Provider(SetupProvider):
             msg = f"Makefile not found: {makefile}"
             raise BuildError(self.codec_name, msg)
 
-        # Patch makefile for modern GCC
+        self._patch_makefile(makefile)
+
+        # Create required directories
+        bin_gcc = source_dir / "bin_gcc"
+        build_dir = workspace_dir / "build"
+        bin_gcc.mkdir(parents=True, exist_ok=True)
+        build_dir.mkdir(parents=True, exist_ok=True)
+
+        run_build_command(
+            ["make"],
+            codec_name=self.codec_name,
+            cwd=workspace_dir,
+        )
+
+        # Copy binaries from bin_gcc/
+        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
+            # On Windows/MinGW, output may have .exe extension
+            src = bin_gcc / exe_name(bin_name)
+            if not src.is_file():
+                src = bin_gcc / bin_name  # fallback: no extension
+            dst = self._bin_dir / exe_name(bin_name)
+            if src.is_file():
+                shutil.copy2(str(src), str(dst))
+            else:
+                msg = f"Build output not found: {bin_gcc / bin_name}"
+                raise BuildError(self.codec_name, msg)
+
+        return self._bin_dir
+
+    @staticmethod
+    def _patch_makefile(makefile: Path) -> None:
+        """Patch ITU makefile for modern GCC and cross-platform build."""
         text = makefile.read_text()
 
         # Replace brace expansion in CFLAGS_INC with explicit -I paths
+        # (brace expansion is a bash feature, not available in Windows make)
         text = re.sub(
             r"CFLAGS_INC\s*[+?]?=\s*.*",
             (
@@ -117,31 +154,19 @@ class G718Provider(SetupProvider):
             "-Wall -fcommon",
         )
 
+        # Add platform-correct math library flag (-lm on Unix, nothing on Windows)
+        math_flags = " ".join(math_lib_flag())
+        if "-lm" in text:
+            text = text.replace("-lm", math_flags)
+        elif math_flags:
+            # Append math flag to link line if present
+            text = re.sub(
+                r"(-lm)",
+                math_flags,
+                text,
+            )
+
         makefile.write_text(text)
-
-        # Create required directories
-        bin_gcc = source_dir / "bin_gcc"
-        build_dir = workspace_dir / "build"
-        bin_gcc.mkdir(parents=True, exist_ok=True)
-        build_dir.mkdir(parents=True, exist_ok=True)
-
-        run_build_command(
-            ["make"],
-            codec_name=self.codec_name,
-            cwd=workspace_dir,
-        )
-
-        # Copy binaries from bin_gcc/
-        for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src = bin_gcc / bin_name
-            dst = self._bin_dir / exe_name(bin_name)
-            if src.is_file():
-                shutil.copy2(str(src), str(dst))
-            else:
-                msg = f"Build output not found: {src}"
-                raise BuildError(self.codec_name, msg)
-
-        return self._bin_dir
 
     @override
     def license_text(self) -> str:
