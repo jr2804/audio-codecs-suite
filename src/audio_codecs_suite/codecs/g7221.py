@@ -88,18 +88,6 @@ class G7221Codec(SubprocessCodec):
     )
 
     @override
-    def encode(
-        self,
-        input_file: Path,
-        opts: G7221EncodeOptions,
-        output_file: Path | None = None,
-    ) -> Path:
-        """Encode and write sidecar metadata."""
-        result = super().encode(input_file, opts, output_file)  # type: ignore[arg-type]
-        _write_sidecar(result, opts.bitrate, opts.bandwidth)
-        return result
-
-    @override
     def encode_args(
         self,
         opts: G7221EncodeOptions,
@@ -209,10 +197,8 @@ class G7221Codec(SubprocessCodec):
         target_sr = self._get_target_sr(opts)
         samples, sr = sf.read(str(input_file), always_2d=False, dtype="float64")
         if int(sr) != target_sr:
-            raise ValueError(
-                f"G.722.1 with bandwidth={opts.bandwidth} requires {target_sr} Hz input, got {sr} Hz"
-            )
-        
+            raise ValueError(f"G.722.1 with bandwidth={opts.bandwidth} requires {target_sr} Hz input, got {sr} Hz")
+
         result = super().encode(input_file, opts, output_file)  # type: ignore[arg-type]
         _write_sidecar(result, opts.bitrate, opts.bandwidth)
         return result

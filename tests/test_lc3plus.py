@@ -41,7 +41,6 @@ class TestLC3PlusCodecRegistration:
             32000,
             44100,
             48000,
-
         )
 
 
