@@ -167,23 +167,22 @@ class G7221Codec(SubprocessCodec):
             return 32000
         return 16000
 
+    @override
     def _get_target_sr(self, opts: G7221EncodeOptions) -> int:  # type: ignore[override]
-        """Return target sample rate based on bandwidth mode."""
-        return self.sample_rate_for_opts(opts)
+        """Return target sample rate based on bandwidth mode.
+
+        G.722.1 has two modes with different native sample rates:
+        - bandwidth=7000 (7 kHz WB) → 16 kHz
+        - bandwidth=14000 (14 kHz Annex C) → 32 kHz
+        """
+        if opts.bandwidth == 14000:
+            return 32000
+        return 16000
 
     @override
     def _decode_sample_rate(self, opts: G7221DecodeOptions) -> int:  # type: ignore[override]
         """Return decode sample rate — always 16kHz (overridden per-call in decode via sidecar)."""
         return 16000
-
-    @override
-    def _get_target_sr(self, opts: G7221EncodeOptions) -> int:
-        """Return target sample rate based on bandwidth."""
-        if opts.bandwidth == 7000:
-            return 16000
-        elif opts.bandwidth == 14000:
-            return 32000
-        raise ValueError(f"Invalid bandwidth {opts.bandwidth}, must be 7000 or 14000")
 
     @override
     def encode(
@@ -192,13 +191,12 @@ class G7221Codec(SubprocessCodec):
         opts: G7221EncodeOptions,
         output_file: Path | None = None,
     ) -> Path:
-        """Encode with sample rate validation."""
-        # Validate bandwidth/sample rate match
-        target_sr = self._get_target_sr(opts)
-        samples, sr = sf.read(str(input_file), always_2d=False, dtype="float64")
-        if int(sr) != target_sr:
-            raise ValueError(f"G.722.1 with bandwidth={opts.bandwidth} requires {target_sr} Hz input, got {sr} Hz")
+        """Encode and write sidecar metadata.
 
+        Input is automatically resampled to the target sample rate
+        (16 kHz for 7 kHz mode, 32 kHz for Annex C) by the base class.
+        A warning is logged if resampling is applied.
+        """
         result = super().encode(input_file, opts, output_file)  # type: ignore[arg-type]
         _write_sidecar(result, opts.bitrate, opts.bandwidth)
         return result

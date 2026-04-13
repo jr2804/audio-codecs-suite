@@ -10,6 +10,7 @@ Handles the full encode/decode pipeline:
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -32,6 +33,8 @@ from audio_codecs_suite.exceptions import (
 )
 from audio_codecs_suite.io.audio import resample, to_int16
 from audio_codecs_suite.setup.platform import detect_platform, exe_name
+
+logger = logging.getLogger(__name__)
 
 # Map codec name → default decode options for codecs with no configurable decode params
 _DEFAULT_DECODE_OPTS: dict[str, DecodeOptions] = {
@@ -150,6 +153,12 @@ class SubprocessCodec(CodecProtocol):
         samples_2d = samples.reshape(-1, 1) if samples.ndim == 1 else samples
 
         if target_sr != int(sr):
+            logger.warning(
+                "%s: input sample rate %d Hz does not match target %d Hz, resampling via soxr (non-standard)",
+                self.name,
+                int(sr),
+                target_sr,
+            )
             samples_2d = resample(samples_2d, int(sr), target_sr)
 
         pcm_int16 = to_int16(samples_2d)
