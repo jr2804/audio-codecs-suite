@@ -143,9 +143,31 @@ audio-codecs setup g718
 audio-codecs setup g7291
 ```
 
-#### Option B: MSYS2/MinGW (full codec support)
+#### Option B: winlibs MinGW (recommended, standalone)
 
-To compile all codecs from source on Windows:
+The [winlibs](https://winlibs.com/) project provides a self-contained MinGW/GNU toolchain — no MSYS2 installation needed. Includes GCC 15.2, GNU Make, CMake, and all other tools needed to build every codec.
+
+If you use [mise](https://mise.jdx.dev), it's a one-liner:
+
+```bash
+mise setup-mingw
+```
+
+Or install manually:
+
+1. Download `winlibs-x86_64-posix-seh-gcc-...-ucrt-...zip` from [winlibs releases](https://github.com/brechtsanders/winlibs_mingw/releases)
+2. Extract to a permanent location (e.g., `C:\mingw`)
+3. Add the `mingw64\bin` directory to your `PATH`
+
+Then run setup from any terminal (PowerShell, CMD, etc.):
+
+```powershell
+audio-codecs setup --all
+```
+
+#### Option C: MSYS2/MinGW (alternative)
+
+To compile all codecs from source using MSYS2:
 
 1. Install [MSYS2](https://www.msys2.org/)
 2. Open the **MSYS2 UCRT64** terminal and install build tools:
@@ -173,7 +195,7 @@ audio-codecs setup --all
 
 The 3GPP reference code (`makefile.gcc` used by AMR, AMR-WB, EVS, IVAS) compiles under MinGW without modification — it is standard ANSI C.
 
-#### Option C: WSL (Windows Subsystem for Linux)
+#### Option D: WSL (Windows Subsystem for Linux)
 
 If you have WSL installed, the Linux instructions apply directly inside the WSL environment. Binaries built under WSL are Linux ELF executables and are stored under the WSL filesystem's cache directory.
 
