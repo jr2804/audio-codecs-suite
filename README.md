@@ -31,8 +31,8 @@ Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate 
 # Install
 pip install audio-codecs-suite
 
-# Set up a codec (download + build reference implementation)
-audio-codecs setup amr --all          # all codecs
+# Set up codec(s) (download + build reference implementation)
+audio-codecs setup --setup-all        # all codecs
 audio-codecs setup amr                # single codec
 
 # Encode and decode
