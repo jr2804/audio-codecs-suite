@@ -92,7 +92,7 @@ class G718Codec(SubprocessCodec):
             str(self._encoder_file()),
             "-quiet",
             "-maxBR",
-            str(int(opts.bitrate)),
+            str(int(opts.bitrate * 1000)),
             str(sr_khz),
             str(raw_input),
             str(output),

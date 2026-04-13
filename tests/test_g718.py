@@ -72,7 +72,7 @@ class TestG718EncodeArgs:
         assert str(codec._encoder_file()) in cmd[0]
         assert "-quiet" in cmd
         assert "-maxBR" in cmd
-        assert "32" in cmd  # bitrate
+        assert "32000" in cmd  # bitrate
         assert "16" in cmd  # sr_khz
         assert str(Path("/in.raw")) in cmd
         assert str(Path("/out.g718")) in cmd
@@ -80,13 +80,13 @@ class TestG718EncodeArgs:
     def test_24kbps_8khz(self, codec: G718Codec) -> None:
         opts = G718EncodeOptions(bitrate=24.0, sample_rate=8000)
         cmd = codec.encode_args(opts, Path("/in.raw"), Path("/out.g718"))
-        assert "24" in cmd  # bitrate
+        assert "24000" in cmd  # bitrate
         assert "8" in cmd  # sr_khz
 
     def test_48kbps_32khz(self, codec: G718Codec) -> None:
         opts = G718EncodeOptions(bitrate=48.0, sample_rate=32000)
         cmd = codec.encode_args(opts, Path("/in.raw"), Path("/out.g718"))
-        assert "48" in cmd  # bitrate
+        assert "48000" in cmd  # bitrate
         assert "32" in cmd  # sr_khz
 
 

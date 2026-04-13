@@ -32,7 +32,7 @@ class IMBEProvider(SetupProvider):
     """
 
     codec_name = "imbe"
-    required_tools = frozenset({"make", "g++"})
+    required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "TIA-102.BABA-1 (P25 IMBE Vocoder)"
     source_version: ClassVar[str] = "g4klx/imbe_vocoder + AMBETools (20230907)"
 

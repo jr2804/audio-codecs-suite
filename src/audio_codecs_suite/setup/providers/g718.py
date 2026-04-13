@@ -33,7 +33,7 @@ class G718Provider(SetupProvider):
     """
 
     codec_name = "g718"
-    required_tools = frozenset({"make", "gcc"})
+    required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.718 (2011-01) incl. Annex B"
     source_version: ClassVar[str] = "V1.6 Part 3 SWB Annex B (2010-07)"
 
@@ -96,24 +96,26 @@ class G718Provider(SetupProvider):
 
         # Replace brace expansion in CFLAGS_INC with explicit -I paths
         text = re.sub(
-            r"CFLAGS_INC\s*[+?]?=\s*\{[^}]+\}",
-            "CFLAGS_INC = -I../src -I../src/vad -I../src/codec -I../src/tables",
+            r"CFLAGS_INC\s*[+?]?=\s*.*",
+            (
+                "CFLAGS_INC ="
+                " -I../src/lib_enc_fx"
+                " -I../src/lib_dec_fx"
+                " -I../src/lib_com_fx"
+                " -I../src/music_enh_lib_fx"
+                " -I../src/SWB_fx"
+                " -I../src/basic_math"
+                " -I../src/basic_op"
+            ),
             text,
+            count=1,
         )
 
-        # Remove -pedantic -ansi -std=c9x from WARN
-        text = re.sub(r"-pedantic", "", text)
-        text = re.sub(r"-ansi", "", text)
-        text = re.sub(r"-std=c9x", "", text)
-
-        # Add -fcommon
-        if "-fcommon" not in text:
-            text = re.sub(
-                r"(WARN\s*[+?]?=\s*)",
-                r"\1-fcommon ",
-                text,
-                count=1,
-            )
+        # Replace strict C99 flags with -fcommon for modern GCC
+        text = text.replace(
+            "-Wall -pedantic -ansi -std=c9x",
+            "-Wall -fcommon",
+        )
 
         makefile.write_text(text)
 

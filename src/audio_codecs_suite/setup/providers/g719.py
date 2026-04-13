@@ -30,7 +30,7 @@ class G719Provider(SetupProvider):
     """
 
     codec_name = "g719"
-    required_tools = frozenset({"make", "gcc"})
+    required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.719 (2008-06)"
     source_version: ClassVar[str] = "Fix-point Release 1.0a (2008-06)"
 
