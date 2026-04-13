@@ -1,19 +1,30 @@
 """Per-codec download and build recipes for MP3 (LAME encoder + mpg123 decoder).
 
-Downloads, configures, and builds LAME (encoder) and mpg123 (decoder)
-from source. Both use standard autotools build chains.
+Downloads pre-built Windows binaries when available, otherwise builds
+LAME (encoder) and mpg123 (decoder) from source.
+
+Windows pre-built binaries:
+  - mpg123: Downloaded from mpg123.de (official win64 build)
+  - LAME: Requires system PATH installation (winget/choco/scoop)
+
+Source builds use standard autotools (configure/make).
 """
 
 from __future__ import annotations
 
+import platform
 import shutil
 import tarfile
+import tempfile
+import zipfile
 from pathlib import Path
 from typing import ClassVar, override
 
 from audio_codecs_suite.core.runners import run_build_command
+from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import build_job_count, exe_name
+from audio_codecs_suite.setup.providers._download import download_file
 
 _LAME_VERSION = "3.100"
 _MPG123_VERSION = "1.32.10"
@@ -38,6 +49,11 @@ class MP3Provider(SetupProvider):
     ENCODER_NAME = "lame"
     DECODER_NAME = "mpg123"
 
+    # Pre-built Windows binary URLs
+    _MPG123_WIN64_URL = f"https://www.mpg123.de/download/win64/{_MPG123_VERSION}/mpg123-{_MPG123_VERSION}-x86-64.zip"
+
+    # LAME has no stable direct-download URL for Windows binaries.
+    # Users should install via winget/choco/scoop or ensure lame.exe is on PATH.
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     @property
@@ -47,6 +63,114 @@ class MP3Provider(SetupProvider):
     @property
     def decoder_name(self) -> str:
         return self.DECODER_NAME
+
+    @override
+    def setup(self) -> Path:
+        """MP3 setup: try pre-built binaries on Windows, then build from source."""
+        if self.is_installed():
+            return self.build_dir / "bin"
+
+        system = platform.system().lower()
+
+        # Windows: try pre-built binaries first
+        if system == "windows":
+            prebuilt = self._try_prebuilt_windows()
+            if prebuilt is not None:
+                return prebuilt
+
+        # Build from source (Linux/macOS, or Windows with MinGW)
+        if not self.is_available():
+            raise BuildError(
+                self.codec_name,
+                "Prerequisites not met. On Windows, install LAME and mpg123 via winget/choco/scoop, or set up MSYS2/MinGW for source builds.",
+            )
+
+        self.build_dir.mkdir(parents=True, exist_ok=True)
+
+        try:
+            source_dir = self.download()
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Download failed: {exc}") from exc
+
+        try:
+            return self.build(source_dir)
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
+
+    def _try_prebuilt_windows(self) -> Path | None:
+        """Download pre-built mpg123 for Windows; check for lame on PATH."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        # Check if lame is already on PATH
+        lame_on_path = shutil.which("lame") or shutil.which("lame.exe")
+        if lame_on_path is not None:
+            shutil.copy2(str(lame_on_path), str(self._bin_dir / exe_name("lame")))
+
+        # Check if mpg123 is already on PATH
+        mpg123_on_path = shutil.which("mpg123") or shutil.which("mpg123.exe")
+        if mpg123_on_path is not None:
+            shutil.copy2(str(mpg123_on_path), str(self._bin_dir / exe_name("mpg123")))
+
+        # Download pre-built mpg123 if not already available
+        if not (self._bin_dir / exe_name("mpg123")).is_file():
+            try:
+                mpg123_dir = self._download_mpg123_prebuilt()
+                if mpg123_dir is not None:
+                    mpg123_bin = self._find_exe_in_dir(mpg123_dir, "mpg123")
+                    if mpg123_bin is not None:
+                        shutil.copy2(str(mpg123_bin), str(self._bin_dir / exe_name("mpg123")))
+            except BuildError:
+                pass  # Fall through to check if we have enough
+
+        if self.is_installed():
+            return self._bin_dir
+
+        # If we have at least one binary, report what's missing
+        has_lame = (self._bin_dir / exe_name("lame")).is_file()
+        has_mpg123 = (self._bin_dir / exe_name("mpg123")).is_file()
+        if has_lame and not has_mpg123:
+            return None  # Let source build handle mpg123
+        if has_mpg123 and not has_lame:
+            return None  # Need to build or find lame
+
+        return None
+
+    def _download_mpg123_prebuilt(self) -> Path | None:
+        """Download and extract pre-built mpg123 for Windows."""
+        prebuilt_dir = self.build_dir / "prebuilt-mpg123"
+        if prebuilt_dir.is_dir():
+            return prebuilt_dir
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                zip_file = Path(tmp) / "mpg123.zip"
+                download_file(self._MPG123_WIN64_URL, zip_file)
+
+                prebuilt_dir.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(zip_file) as zf:
+                    zf.extractall(prebuilt_dir)  # noqa: S202
+
+            return prebuilt_dir
+        except Exception:
+            return None
+
+    @staticmethod
+    def _find_exe_in_dir(directory: Path, name: str) -> Path | None:
+        """Find an executable by name (with or without .exe) in a directory tree."""
+        for candidate in [directory / f"{name}.exe", directory / name]:
+            if candidate.is_file():
+                return candidate
+        # Search recursively
+        for match in directory.rglob(f"{name}.exe"):
+            return match
+        for match in directory.rglob(name):
+            if match.is_file():
+                return match
+        return None
 
     @override
     def download(self) -> Path:

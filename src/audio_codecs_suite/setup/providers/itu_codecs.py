@@ -7,6 +7,7 @@ codec's SDO reference implementation from source.
 from __future__ import annotations
 
 import os
+import platform
 import shutil
 import zipfile
 from pathlib import Path
@@ -442,6 +443,57 @@ class G729_1Provider(SetupProvider):
     @property
     def decoder_name(self) -> str:
         return self.DECODER_NAME
+
+    @override
+    def setup(self) -> Path:
+        """G.729.1 setup: try pre-built binaries on Windows, then build from source."""
+        if self.is_installed():
+            return self.build_dir / "bin"
+
+        # Download + extract
+        self.build_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            source_dir = self.download()
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Download failed: {exc}") from exc
+
+        # On Windows: try pre-built binaries from the Release/ directory
+        if platform.system().lower() == "windows":
+            prebuilt = self._try_prebuilt(source_dir)
+            if prebuilt is not None:
+                return prebuilt
+
+        # Build from source
+        if not self.is_available():
+            raise BuildError(self.codec_name, "Prerequisites not met")
+
+        try:
+            return self.build(source_dir)
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
+
+    def _try_prebuilt(self, source_dir: Path) -> Path | None:
+        """Check for pre-built Windows binaries in the extracted archive."""
+        # The ITU-T ZIP contains pre-built .exe files under
+        # G.729.1_Fixed_point_V1.1.A/Release/
+        extract_dir = self.build_dir / "extract"
+        for release_dir in extract_dir.rglob("Release"):
+            enc = release_dir / "encoder.exe"
+            dec = release_dir / "decoder.exe"
+            if enc.is_file() and dec.is_file():
+                # Check it's the fixed-point version (not floating-point)
+                parent_name = release_dir.parent.name.lower()
+                if "fixed" in parent_name or "fixed_point" in parent_name or "fixed-point" in parent_name:
+                    self._bin_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(str(enc), str(self._bin_dir / exe_name("encoder")))
+                    shutil.copy2(str(dec), str(self._bin_dir / exe_name("decoder")))
+                    if self.is_installed():
+                        return self._bin_dir
+        return None
 
     @override
     def download(self) -> Path:

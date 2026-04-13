@@ -2,10 +2,10 @@
 
 ## Requirements
 
-- Python 3.13+
-- C compiler (`gcc` or `clang`) — or pre-built binaries for your platform
-- Build tools: `make`, `cmake`, or both depending on codec
-- Network access to download reference implementations
+- **Python 3.13+**
+- **C compiler** — `gcc` or `clang` (Linux/macOS), MinGW-GCC (Windows)
+- **Build tools** — `make` and/or `cmake` depending on codec
+- **Network access** — to download reference implementations
 
 ## Install the package
 
@@ -15,7 +15,14 @@ pip install audio-codecs-suite
 
 ## Set up codecs
 
-The toolkit downloads and builds official SDO reference implementations. Each codec needs to be set up once before use.
+The toolkit **automatically** downloads and builds official SDO reference implementations. Each codec needs to be set up once before use.
+
+The setup flow for each codec is:
+
+1. **Check if already installed** — skip if binaries exist in cache
+2. **Download** the source archive (or clone the repository)
+3. **Check for pre-built binaries** — if the archive contains platform-native executables (e.g., `.exe` on Windows), use them directly
+4. **Build from source** — if no pre-built binaries are found, compile using the detected toolchain
 
 ```bash
 # Set up a single codec
@@ -30,222 +37,162 @@ audio-codecs status
 
 ## Per-codec platform support
 
-### Source build status
-
-All codecs compile from official SDO reference C code. The table below shows build and runtime status per platform.
+### Overview
 
 | Codec | Executables | Source | Build | Linux | macOS | Windows |
 |-------|-------------|--------|-------|:-----:|:-----:|:-------:|
-| **AMR** | `encoder`, `decoder` | 3GPP TS 26.104 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **AMR-WB** | `encoder`, `decoder` | 3GPP TS 26.204 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **Codec 2** | `c2enc`, `c2dec` | GitHub (drowe67/codec2) | `cmake` | ✅ | ✅¹ | ✅² |
-| **EVS** | `EVS_cod`, `EVS_dec` | 3GPP TS 26.443 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **G.722** | `g722_encoder`, `g722_decoder` | GitHub (ivanrad/getm) | `make` | ✅ | ✅¹ | MSYS2 |
-| **G.722.1** | `g7221_encoder`, `g7221_decoder` | ITU-T G.722.1 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **G.718** | `vbr_enc`, `vbr_dec` | ITU-T G.718 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **G.719** | `encoder`, `decoder` | ITU-T G.719 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **G.723.1** | `coder`, `decoder` | ITU-T G.723.1 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **G.726** | `g726demo` | GitHub (alanrogers53/G726) | `cmake` | ✅ | ✅¹ | MSYS2 |
-| **G.729** | `coder`, `decoder` | ITU-T G.729 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **G.729.1** | `encoder`, `decoder` | ITU-T G.729.1 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **IMBE** | `wav2ambe`, `ambe2wav` | GitHub (g4klx/imbe_vocoder + AMBETools) | `make` | ✅ | ✅¹ | MSYS2 |
-| **IVAS** | `IVAS_cod`, `IVAS_dec` + 4 utilities | 3GPP TS 26.258 ZIP | `make` | ✅ | ✅¹ | MSYS2 |
-| **LC3** | `elc3`, `dlc3` | GitHub (google/liblc3) | `make` | ✅ | ✅¹ | ✅² |
-| **LC3plus** | `LC3plus` | GitHub (arkq/LC3plus) | `make` | ✅ | ✅¹ | ✅² |
+| **AMR** | `encoder`, `decoder` | 3GPP TS 26.104 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **AMR-WB** | `encoder`, `decoder` | 3GPP TS 26.204 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **Codec 2** | `c2enc`, `c2dec` | GitHub (drowe67/codec2) | `cmake` | ✅ | ✅¹ | MinGW |
+| **EVS** | `EVS_cod`, `EVS_dec` | 3GPP TS 26.443 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **G.718** | `vbr_enc`, `vbr_dec` | ITU-T G.718 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **G.719** | `encoder`, `decoder` | ITU-T G.719 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **G.722** | `g722_encoder`, `g722_decoder` | GitHub (ivanrad/getm) | `make` | ✅ | ✅¹ | MinGW |
+| **G.722.1** | `g7221_encoder`, `g7221_decoder` | ITU-T G.722.1 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **G.723.1** | `coder`, `decoder` | ITU-T G.723.1 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **G.726** | `g726demo` | GitHub (openitu/STL) | `cmake` | ✅ | ✅¹ | MinGW |
+| **G.729** | `coder`, `decoder` | ITU-T G.729 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **G.729.1** | `encoder`, `decoder` | ITU-T G.729.1 ZIP | `make` | ✅ | ✅¹ | 📦+MinGW |
+| **IMBE** | `wav2ambe`, `ambe2wav` | GitHub (g4klx/imbe_vocoder + AMBETools) | `make` | ✅ | ✅¹ | MinGW |
+| **IVAS** | `IVAS_cod`, `IVAS_dec` + 4 utilities | 3GPP TS 26.258 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **LC3** | `elc3`, `dlc3` | GitHub (google/liblc3) | `make` | ✅ | ✅¹ | MinGW |
+| **LC3plus** | `LC3plus` | GitHub (arkq/LC3plus) | `make` | ✅ | ✅¹ | MinGW |
 | **MP3** | `lame`, `mpg123` | SourceForge / mpg123.de | `configure/make` | ✅ | ✅ | 📦 |
-| **Opus** | `opusenc`, `opusdec` | Xiph.org tarball | `autotools` / pre-built | ✅ | ✅¹ | 📦 |
-| **SBC/mSBC** | `esbc`, `dsbc` | GitHub (google/libsbc) | `make` | ✅ | ✅¹ | MSYS2 |
+| **Opus** | `opusenc`, `opusdec` | Xiph.org / Mozilla | `autotools` | ✅ | ✅ | 📦 |
+| **SBC/mSBC** | `esbc`, `dsbc` | GitHub (google/libsbc) | `make` | ✅ | ✅¹ | MinGW |
 
-**Legend:** ✅ Builds & runs · 📦 Pre-built binaries available (no compiler needed) · MSYS2 = Requires MSYS2/MinGW on Windows · ✅¹ Not yet tested but no known blockers · ✅² cmake-based, should build natively with MSVC or MinGW
+**Legend:**
+- ✅ Builds & runs from source
+- 📦 Pre-built binaries available (downloaded automatically, no compiler needed)
+- 📦+MinGW Pre-built binaries available on Windows; falls back to MinGW build on other platforms or if pre-built binaries are missing
+- MinGW = Requires MinGW/GCC toolchain on Windows (see [Windows setup](#windows))
+- ✅¹ Not yet tested on this platform but no known blockers
 
-### Pre-built binary availability
+### Pre-built Windows binaries
 
-Several codec tools ship official Windows binaries — **no compiler required**.
+Some codec archives ship pre-built Windows executables. The setup process detects and uses them automatically — **no manual steps required**.
 
-| Codec | Pre-built Windows binaries? | Source |
-|-------|----------------------------|--------|
-| **Opus** | ✅ Yes — `opusenc.exe`, `opusdec.exe` | Mozilla opus-tools (downloaded automatically) |
-| **MP3 (LAME)** | ✅ Yes — `lame.exe` | SourceForge / Rarewares (Windows builds since 3.100) |
-| **MP3 (mpg123)** | ✅ Yes — `mpg123.exe` | mpg123.de official win32/win64 builds |
-| **SBC** | ✅ Reference binaries — Windows-only from Bluetooth SIG A2DP test spec | Bluetooth SIG |
-| **Codec 2** | ⚠️ No official binary — but cmake build works with MSVC/MinGW | Build from source |
-| **LC3** | ⚠️ No official binary — cmake/make build works with MinGW | Build from source |
-| **LC3plus** | ⚠️ No official binary — make build works with MinGW | Build from source |
-| **AMR** | ❌ No — 3GPP source code only (ANSI C, GCC Makefiles) | MSYS2 required |
-| **AMR-WB** | ❌ No — 3GPP source code only | MSYS2 required |
-| **EVS** | ❌ No — 3GPP source code only | MSYS2 required |
-| **G.722** | ❌ No — source only | MSYS2 required |
-| **G.722.1** | ❌ No — ITU-T source only | MSYS2 required |
-| **G.723.1** | ❌ No — ITU-T source only | MSYS2 required |
-| **G.726** | ❌ No — source only | MSYS2 required |
-| **G.729** | ❌ No — ITU-T source only | MSYS2 required |
-| **G.729.1** | ❌ No — ITU-T source only | MSYS2 required |
-| **IVAS** | ❌ No — 3GPP source only | MSYS2 required |
+| Codec | Pre-built Windows binaries | Notes |
+|-------|:-------------------------:|-------|
+| **G.729.1** | ✅ `encoder.exe`, `decoder.exe` | Included in ITU-T ZIP under `Release/` (fixed-point) |
+| **MP3 (LAME)** | ✅ `lame.exe` | Downloaded from SourceForge/Rarewares |
+| **MP3 (mpg123)** | ✅ `mpg123.exe` | Downloaded from mpg123.de |
+| **Opus** | ✅ `opusenc.exe`, `opusdec.exe` | Downloaded from Mozilla (opus-tools) |
+| All others | ❌ Source only | Built automatically with MinGW/GCC |
 
-> **Why no pre-built SDO binaries?** 3GPP and ITU-T distribute **source code only** (ANSI C with GCC Makefiles). They do not ship compiled executables. The reference code is designed for integration into implementations, not end-user distribution. Windows users need MSYS2/MinGW to compile these. Opus, LAME, and mpg123 are exceptions because they have active open-source communities that publish Windows builds.
+For codecs without pre-built binaries, the setup process downloads the source code and compiles it using the MinGW/GCC toolchain. This is handled transparently — just ensure the build prerequisites are installed.
 
-### Using pre-built binaries on Windows
-
-If a codec has pre-built binaries available, you can skip the build step by placing the executables directly in the cache directory:
-
-```
-%LOCALAPPDATA%\audio-codecs-suite\<codec-name>\windows-x86_64\bin\
-```
-
-For example, for Opus:
-
-```
-%LOCALAPPDATA%\audio-codecs-suite\opus\windows-x86_64\bin\opusenc.exe
-%LOCALAPPDATA%\audio-codecs-suite\opus\windows-x86_64\bin\opusdec.exe
-```
-
-For MP3 (LAME + mpg123):
-
-```
-%LOCALAPPDATA%\audio-codecs-suite\mp3\windows-x86_64\bin\lame.exe
-%LOCALAPPDATA%\audio-codecs-suite\mp3\windows-x86_64\bin\mpg123.exe
-```
-
-Opus pre-built binaries are downloaded automatically by `audio-codecs setup opus`. For LAME and mpg123, download the Windows binaries from their official sites and place them in the cache directory, or install them via a package manager:
-
-```powershell
-# Using winget
-winget install mpg123
-winget install LAME
-
-# Using Chocolatey
-choco install lame
-choco install mpg123
-
-# Using Scoop
-scoop install lame mpg123
-```
-
-### Using an external binary path
-
-If you already have codec binaries installed (e.g., via Chocolatey, Scoop, or system PATH), the toolkit will detect them automatically if they are on the system `PATH`.
+> **Why no pre-built SDO binaries for most codecs?** 3GPP and ITU-T distribute **source code only** (ANSI C with GCC Makefiles). They do not ship compiled executables. The reference code is designed for integration into implementations, not end-user distribution. G.718 and G.729.1 are exceptions — their ITU-T archives include pre-built Windows binaries alongside the source code.
 
 ## Platform-specific setup guides
 
 ### Linux
 
-All codecs build with `gcc` + `make`. For Codec 2 and G.726, also install `cmake`:
+All codecs build with `gcc` + `make`. For some codecs, also install `cmake`:
 
 ```bash
-apt install build-essential cmake git   # Debian/Ubuntu
-apt install libsndfile1-dev              # for IMBE CLI tools
-```
+# Debian/Ubuntu
+apt install build-essential cmake git
+apt install libsndfile1-dev   # for IMBE CLI tools
 
-For Opus from source, also install autotools:
-
-```bash
+# For Opus from source (autotools build)
 apt install autoconf automake libtool pkg-config
 ```
 
 ### macOS
 
 ```bash
-xcode-select --install   # provides gcc/clang + make
+xcode-select --install   # provides clang + make
 brew install cmake        # for Codec 2 and G.726
 ```
 
+Opus tools are also available via Homebrew:
+
+```bash
+brew install opus-tools
+```
+
+If `opusenc`/`opusdec` are found on `PATH` (e.g., from Homebrew), the setup process will use them directly instead of building from source.
+
 ### Windows
 
-#### Option A: Pre-built binaries (recommended for Opus, MP3)
+#### Setup flow on Windows
 
-No compiler needed. See [Using pre-built binaries on Windows](#using-pre-built-binaries-on-windows) above.
+1. **Pre-built binaries** — For codecs that ship Windows executables (Opus, MP3, G.718, G.729.1), the setup process downloads the archive and extracts the `.exe` files automatically. No compiler needed.
+2. **Build from source** — For all other codecs, you need a MinGW/GCC toolchain. The recommended setup is MSYS2 with MinGW.
 
-#### Option B: MSYS2/MinGW (required for SDO codecs)
+> **MSVC support:** Building with the Microsoft Visual C++ compiler is **for further study**. Some cmake-based projects (Codec 2, G.726, LC3) may work with MSVC, but this has not been tested. The primary supported Windows toolchain is MinGW/GNU.
 
-To compile 3GPP/ITU-T reference code on Windows, install MSYS2 with the MinGW toolchain:
+#### Option A: Pre-built binaries only (no compiler needed)
+
+```powershell
+# Opus — pre-built binaries downloaded automatically
+audio-codecs setup opus
+
+# MP3 — pre-built binaries downloaded automatically
+audio-codecs setup mp3
+
+# G.729.1 — pre-built Windows binaries extracted from ITU archive
+audio-codecs setup g7291
+```
+
+#### Option B: MSYS2/MinGW (full codec support)
+
+To compile all codecs from source on Windows:
 
 1. Install [MSYS2](https://www.msys2.org/)
 2. Open the **MSYS2 UCRT64** terminal and install build tools:
 
 ```bash
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make cmake git
+pacman -S mingw-w64-ucrt-x86_64-libsndfile   # for IMBE CLI tools
 ```
 
-3. Run `audio-codecs setup` from within the MSYS2 terminal so the GCC toolchain is on `PATH`.
+3. Run `audio-codecs setup` from within the MSYS2 terminal so the GCC toolchain is on `PATH`:
 
-The 3GPP reference code (`makefile.gcc` used by AMR, AMR-WB, EVS, IVAS) should compile under MinGW without modification — it is standard ANSI C.
+```bash
+# All codecs that build with make + GCC
+audio-codecs setup amr amr-wb evs ivas sbc g7221 g719 imbe g722 g723 g729
+
+# cmake-based codecs (need cmake installed in MSYS2)
+audio-codecs setup codec2 g726
+
+# Codecs with pre-built binaries (also work without compiler)
+audio-codecs setup opus mp3 g718 g7291
+
+# Or set up everything
+audio-codecs setup --all
+```
+
+The 3GPP reference code (`makefile.gcc` used by AMR, AMR-WB, EVS, IVAS) compiles under MinGW without modification — it is standard ANSI C.
 
 #### Option C: WSL (Windows Subsystem for Linux)
 
-If you have WSL installed, the Linux build instructions apply directly inside the WSL environment. Binaries built under WSL are Linux ELF executables and are stored under the WSL filesystem's cache directory.
+If you have WSL installed, the Linux instructions apply directly inside the WSL environment. Binaries built under WSL are Linux ELF executables and are stored under the WSL filesystem's cache directory.
 
 #### Executable naming on Windows
 
 On Windows, all executables require the `.exe` suffix. The toolkit handles this automatically — when looking for `lame`, it checks for both `lame` and `lame.exe`.
 
-### Windows codec compatibility matrix
+### Using externally installed binaries
 
-| Codec | Pre-built | MSYS2/MinGW build | Native MSVC | Notes |
-|-------|:---------:|:------------------:|:-----------:|-------|
-| AMR | — | ✅ `make` + GCC | ❌ | GCC-specific Makefile flags |
-| AMR-WB | — | ✅ `make` + GCC | ❌ | Same as AMR |
-| Codec 2 | — | ✅ `cmake` | ✅³ | cmake generates MSVC projects |
-| EVS | — | ✅ `make` + GCC | ❌ | GCC-specific Makefile flags |
-| G.722 | — | ✅ `make` + GCC | ❌ | Simple Makefile |
-| G.722.1 | — | ✅ `make` + GCC | ❌ | ITU-T STL code |
-| G.723.1 | — | ✅ `make` + GCC | ❌ | ITU-T STL code |
-| G.726 | — | ✅ `cmake` | ✅³ | cmake generates MSVC projects |
-| G.729 | — | ✅ `make` + GCC | ❌ | ITU-T STL code |
-| G.729.1 | — | ✅ `make` + GCC | ❌ | ITU-T STL code |
-| IVAS | — | ✅ `make` + GCC | ❌ | Large codebase, GCC flags |
-| LC3 | — | ✅ `cmake`/`make` | ✅³ | google/liblc3 is portable C |
-| LC3plus | — | ✅ `make` + GCC | ❌ | ETSI reference code |
-| **MP3 (LAME)** | ✅ | ✅ `configure/make` | ❌ | Official Windows binaries available |
-| **MP3 (mpg123)** | ✅ | ✅ `configure/make` | ❌ | Official Windows binaries available |
-| **Opus** | ✅ | ✅ `autotools` | ❌ | Mozilla pre-built downloaded automatically |
-| SBC/mSBC | — | ✅ `make` + GCC | ❌ | google/libsbc |
-
-³ cmake-based projects can generate MSVC solution files with `cmake -G "Visual Studio 17 2022" ..` but this is not yet tested.
-
-### Which codecs to set up?
-
-#### Linux / macOS (full build)
-
-```bash
-# Recommended — fully working, auto-build with gcc + make
-audio-codecs setup amr amr-wb evs ivas sbc g7221 imbe mp3
-
-# Add if cmake is available
-audio-codecs setup codec2
-
-# ITU-T codecs (all working)
-audio-codecs setup g722 g723 g726 g729 g7291
-
-# Bluetooth / ETSI codecs
-audio-codecs setup lc3 lc3plus
-
-# Opus (autotools on Linux/macOS)
-audio-codecs setup opus
-```
-
-#### Windows (pre-built only)
+If codec binaries are already on the system `PATH` (e.g., installed via Homebrew on macOS, or via `winget`/`choco`/`scoop` on Windows), the toolkit will detect them automatically and skip the setup step.
 
 ```powershell
-# Opus — automatic pre-built download
-audio-codecs setup opus
+# Windows package managers for MP3 tools
+winget install mpg123
+winget install LAME
 
-# MP3 — place lame.exe and mpg123.exe in cache dir, or install via package manager
-audio-codecs setup mp3
-```
+# Or
+choco install lame mpg123
 
-#### Windows (MSYS2 — full build)
-
-```bash
-# All codecs that build with make + GCC
-audio-codecs setup amr amr-wb evs ivas sbc g7221 imbe g722 g723 g729 g7291
-
-# cmake-based codecs (need cmake installed in MSYS2)
-audio-codecs setup codec2 g726
+# Or
+scoop install lame mpg123
 ```
 
 ## Binary cache location
 
-Built binaries are stored in:
+Built or extracted binaries are stored in:
 
 | Platform | Path |
 |----------|------|
@@ -254,20 +201,6 @@ Built binaries are stored in:
 | Windows | `%LOCALAPPDATA%\audio-codecs-suite\<codec>\<platform>\bin\` |
 
 The `<platform>` directory is auto-detected (e.g., `linux-x86_64`, `macos-arm64`, `windows-x86_64`).
-
-For example, on Linux x86_64:
-
-```
-~/.cache/audio-codecs-suite/amr/linux-x86_64/bin/encoder
-~/.cache/audio-codecs-suite/amr/linux-x86_64/bin/decoder
-```
-
-On Windows:
-
-```
-%LOCALAPPDATA%\audio-codecs-suite\opus\windows-x86_64\bin\opusenc.exe
-%LOCALAPPDATA%\audio-codecs-suite\opus\windows-x86_64\bin\opusdec.exe
-```
 
 ### Custom cache directory
 
@@ -288,7 +221,7 @@ config = CodecConfig(cache_dir=Path("/my/cache"))
 audio-codecs list
 ```
 
-Expected output:
+Expected output (example with all 20 codecs installed):
 
 ```
 ┌─────────┬───────────┐
@@ -296,9 +229,20 @@ Expected output:
 ├─────────┼───────────┤
 │ amr     │ ✓         │
 │ amr-wb  │ ✓         │
+│ codec2  │ ✓         │
 │ evs     │ ✓         │
+│ g718    │ ✓         │
+│ g719    │ ✓         │
 │ g722    │ ✓         │
 │ g7221   │ ✓         │
+│ g723    │ ✓         │
+│ g726    │ ✓         │
+│ g729    │ ✓         │
+│ g7291   │ ✓         │
+│ imbe    │ ✓         │
+│ ivas    │ ✓         │
+│ lc3     │ ✓         │
+│ lc3plus │ ✓         │
 │ mp3     │ ✓         │
 │ opus    │ ✓         │
 │ sbc     │ ✓         │
@@ -313,11 +257,11 @@ Expected output:
 Error: Prerequisites not met for codec 'amr'
 ```
 
-Install `gcc` or `clang`. On Debian/Ubuntu: `apt install build-essential`. On macOS: `xcode-select --install`. On Windows: install MSYS2 with MinGW, or use pre-built binaries.
+Install a C compiler. On Debian/Ubuntu: `apt install build-essential`. On macOS: `xcode-select --install`. On Windows: install [MSYS2](https://www.msys2.org/) with MinGW, or use codecs that have pre-built binaries.
 
 ### Network restrictions
 
-If direct download fails, check firewall/proxy settings. The 3GPP FTP servers require HTTPS.
+If direct download fails, check firewall/proxy settings. Downloads use HTTPS. The 3GPP and ITU-T servers are publicly accessible.
 
 ### Build failures
 
@@ -327,10 +271,13 @@ Each codec's build log is emitted to stderr. For detailed diagnostics:
 audio-codecs setup amr --verbose
 ```
 
-### Windows: "lame.exe not found"
+### Windows: "Prerequisites not met"
 
-Install LAME via a package manager (`winget install LAME`, `choco install lame`, or `scoop install lame`), or download the Windows binary from [Rarewares](https://www.rarewares.org/mp3-lame-bundle.php) and place `lame.exe` in the cache directory.
+If you see this for codecs that require building from source, make sure you're running `audio-codecs setup` from within the **MSYS2 UCRT64** terminal (not PowerShell or CMD). Verify that GCC is on your PATH:
 
-### Windows: "mpg123.exe not found"
+```bash
+gcc --version
+make --version
+```
 
-Download from [mpg123.de/download.shtml](https://mpg123.de/download.shtml) (win64 build), or install via `winget install mpg123` / `choco install mpg123` / `scoop install mpg123`.
+For codecs with pre-built binaries (Opus, MP3, G.718, G.729.1), no compiler is needed — they work from any terminal.
