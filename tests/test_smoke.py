@@ -273,9 +273,9 @@ def test_multi_sample_rate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
 
     # Some sample rates may not work with the default bitrate
     skip_rates: set[int] = set()
-    # MP3: test all supported rates (lame supports all)
-    # IVAS: test all supported rates in mono mode
-    # G.722.1: auto-resamples to target rate based on bandwidth
+    if codec_name == "g7221":
+        # 32kHz only valid with bandwidth=14000 (Annex C); default encode uses bandwidth=7000
+        skip_rates = {32000}
 
     for sr in codec.supported_sample_rates:
         if sr in skip_rates:
