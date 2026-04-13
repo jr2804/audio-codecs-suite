@@ -45,7 +45,7 @@ audio-codecs status
 | **AMR-WB** | `encoder`, `decoder` | 3GPP TS 26.204 ZIP | `make` | ✅ | ✅¹ | MinGW |
 | **Codec 2** | `c2enc`, `c2dec` | GitHub (drowe67/codec2) | `cmake` | ✅ | ✅¹ | MinGW |
 | **EVS** | `EVS_cod`, `EVS_dec` | 3GPP TS 26.443 ZIP | `make` | ✅ | ✅¹ | MinGW |
-| **G.718** | `vbr_enc`, `vbr_dec` | ITU-T G.718 ZIP | `make` | ✅ | ✅¹ | MinGW |
+| **G.718** | `vbr_enc`, `vbr_dec` | ITU-T G.718 ZIP | `make` | ✅ | ✅¹ | 📦*+MinGW |
 | **G.719** | `encoder`, `decoder` | ITU-T G.719 ZIP | `make` | ✅ | ✅¹ | MinGW |
 | **G.722** | `g722_encoder`, `g722_decoder` | GitHub (ivanrad/getm) | `make` | ✅ | ✅¹ | MinGW |
 | **G.722.1** | `g7221_encoder`, `g7221_decoder` | ITU-T G.722.1 ZIP | `make` | ✅ | ✅¹ | MinGW |
@@ -74,6 +74,7 @@ Some codec archives ship pre-built Windows executables. The setup process detect
 
 | Codec | Pre-built Windows binaries | Notes |
 |-------|:-------------------------:|-------|
+| **G.718** | ✅ `vbr_enc.exe`, `vbr_dec.exe` | Included in ITU-T ZIP Part 1 (`bin_gcc/` or `bin_msvc/`) — NB + WB only* |
 | **G.729.1** | ✅ `encoder.exe`, `decoder.exe` | Included in ITU-T ZIP under `Release/` (fixed-point) |
 | **MP3 (LAME)** | ✅ `lame.exe` | Downloaded from SourceForge/Rarewares |
 | **MP3 (mpg123)** | ✅ `mpg123.exe` | Downloaded from mpg123.de |
@@ -81,6 +82,8 @@ Some codec archives ship pre-built Windows executables. The setup process detect
 | All others | ❌ Source only | Built automatically with MinGW/GCC |
 
 For codecs without pre-built binaries, the setup process downloads the source code and compiles it using the MinGW/GCC toolchain. This is handled transparently — just ensure the build prerequisites are installed.
+
+\* **G.718 caveat:** The pre-built Part 1 binaries support NB (8 kHz) and WB (16 kHz) modes only. SWB (32 kHz / Annex B) requires building Part 3 from source with MinGW/GCC. When no compiler is available, the setup process uses the Part 1 binaries as a fallback — NB and WB modes will work, but 32 kHz encoding will fail with an error.
 
 > **Why no pre-built SDO binaries for most codecs?** 3GPP and ITU-T distribute **source code only** (ANSI C with GCC Makefiles). They do not ship compiled executables. The reference code is designed for integration into implementations, not end-user distribution. G.718 and G.729.1 are exceptions — their ITU-T archives include pre-built Windows binaries alongside the source code.
 
@@ -133,6 +136,10 @@ audio-codecs setup opus
 audio-codecs setup mp3
 
 # G.729.1 — pre-built Windows binaries extracted from ITU archive
+audio-codecs setup g7291
+
+# G.718 — pre-built Part 1 binaries (NB + WB only; SWB needs MinGW build)
+audio-codecs setup g718
 audio-codecs setup g7291
 ```
 

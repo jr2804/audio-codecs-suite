@@ -6,11 +6,17 @@ applies patches for modern GCC compatibility, and builds encoder/decoder executa
 We build only Part 3 (SWB Annex B), which is a superset supporting NB (8 kHz),
 WB (16 kHz), and SWB (32 kHz) modes.
 
+On Windows, the ITU archive includes pre-built Part 1 binaries (NB + WB only)
+under both ``bin_gcc/`` and ``bin_msvc/``. These are used as a fallback when
+no compiler is available — NB (8 kHz) and WB (16 kHz) modes work, but
+SWB (32 kHz) requires building Part 3 from source.
+
 Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
 """
 
 from __future__ import annotations
 
+import platform
 import re
 import shutil
 import zipfile
@@ -24,6 +30,10 @@ from audio_codecs_suite.setup.platform import exe_name, math_lib_flag
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin.asp?lang=e&id=T-REC-G.718-201101-I!Cor3!SOFT-ZST-E&type=items"
 
+# Directory names inside the ITU ZIP
+_PART1_DIR = "G.718_V1.6_Part1_fixed_point_MB_26072010"
+_PART3_DIR = "G.718_V1.6_Part3_swb_mono_AnnexB_26072010"
+
 
 @register_provider
 class G718Provider(SetupProvider):
@@ -32,6 +42,10 @@ class G718Provider(SetupProvider):
     Source: ITU-T software package (V1.6 Part 3, SWB Annex B)
     Supports NB (8 kHz), WB (16 kHz), SWB (32 kHz).
     Bitrates: 8–48 kbps depending on mode.
+
+    On Windows, pre-built Part 1 binaries (NB + WB) are used as fallback
+    when no compiler is available. SWB (32 kHz) requires building Part 3
+    from source with MinGW/GCC.
 
     Build requirements: gcc, make.
     On Windows: use MSYS2/MinGW64 environment with gcc and make.
@@ -59,11 +73,75 @@ class G718Provider(SetupProvider):
         return self.DECODER_NAME
 
     @override
+    def setup(self) -> Path:
+        """G.718 setup: try pre-built Windows binaries, then build Part 3."""
+        if self.is_installed():
+            return self.build_dir / "bin"
+
+        # Download + extract (always needed — either for pre-built or source)
+        self.build_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            source_dir = self.download()
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Download failed: {exc}") from exc
+
+        # On Windows: try pre-built Part 1 binaries (NB + WB only)
+        if platform.system().lower() == "windows":
+            prebuilt = self._try_prebuilt_part1()
+            if prebuilt is not None:
+                return prebuilt
+
+        # Build Part 3 from source (full NB + WB + SWB support)
+        if not self.is_available():
+            raise BuildError(self.codec_name, "Prerequisites not met")
+
+        try:
+            return self.build(source_dir)
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
+
+    def _try_prebuilt_part1(self) -> Path | None:
+        """Check for pre-built Part 1 binaries in the extracted archive.
+
+        The ITU ZIP contains pre-built Windows .exe files under
+        Part1/bin_gcc/ and Part1/bin_msvc/. Both are usable regardless
+        of which compiler produced them.
+
+        Note: Part 1 binaries only support NB (8 kHz) and WB (16 kHz).
+        SWB (32 kHz) requires building Part 3 from source.
+        """
+        source_dir = self.build_dir / "src"
+        soft_dir = source_dir / "Soft"
+        part1_dir = soft_dir / _PART1_DIR
+
+        if not part1_dir.is_dir():
+            return None
+
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        # Try bin_gcc first, then bin_msvc
+        for bin_subdir in ("bin_gcc", "bin_msvc"):
+            bin_dir = part1_dir / bin_subdir
+            enc = bin_dir / "vbr_enc.exe"
+            dec = bin_dir / "vbr_dec.exe"
+            if enc.is_file() and dec.is_file():
+                shutil.copy2(str(enc), str(self._bin_dir / exe_name("vbr_enc")))
+                shutil.copy2(str(dec), str(self._bin_dir / exe_name("vbr_dec")))
+                if self.is_installed():
+                    return self._bin_dir
+
+        return None
+
+    @override
     def download(self) -> Path:
         """Download the ITU-T G.718 software package."""
         source_dir = self.build_dir / "src"
         soft_dir = source_dir / "Soft"
-        part3_dir = soft_dir / "G.718_V1.6_Part3_swb_mono_AnnexB_26072010"
+        part3_dir = soft_dir / _PART3_DIR
         if part3_dir.is_dir():
             return part3_dir
 
