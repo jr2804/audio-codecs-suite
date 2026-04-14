@@ -7,15 +7,24 @@ This section covers each codec: its history, standardization, technical characte
 - [AMBE/IMBE (Multi-Band Excitation)](ambe.md)
 - [AMR (Adaptive Multi-Rate)](amr.md)
 - [AMR-WB (Adaptive Multi-Rate Wideband)](amr_wb.md)
+- [Codec 2](codec2.md)
 - [EVS (Enhanced Voice Services)](evs.md)
-- [G.722](g722.md)
 - [G.718 (Frame Error Robust)](g718.md)
 - [G.719 (Fullband Audio)](g719.md)
+- [G.722](g722.md)
 - [G.722.1 (Siren7/Siren14)](g7221.md)
+- [G.723.1](g723.md)
+- [G.726 (ADPCM)](g726.md)
+- [G.729 (CS-ACELP)](g729.md)
+- [G.729.1 (Embedded Variable-Bitrate)](g7291.md)
 - [IMBE (P25 Vocoder)](imbe.md)
 - [IVAS (Immersive Voice and Audio Services)](ivas.md)
+- [LC3 (Low Complexity Communications Codec)](lc3.md)
 - [LC3plus](lc3plus.md)
 - [MP3 (MPEG-1/2 Audio Layer III)](mp3.md)
+- [Opus](opus.md)
+- [Passthrough](passthrough.md)
+- [SBC/mSBC (Bluetooth Sub-Band Codec)](sbc.md)
 
 ## Quick comparison
 
@@ -56,12 +65,12 @@ This section covers each codec: its history, standardization, technical characte
 | EVS | `EVS_cod`, `EVS_dec` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.722 | `g722_encoder`, `g722_decoder` | ✅ | ✅¹ | MSYS2 | `make` | No |
 | G.722.1 | `g7221_encoder`, `g7221_decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
-| **G.718** | `vbr_enc`, `vbr_dec` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| **G.718** | `vbr_enc`, `vbr_dec` | ✅ | ✅¹ | 📦*+MinGW | `make` (GCC) | ✅ Win* |
 | **G.719** | `encoder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.723.1 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.726 | `g726demo` | ✅ | ✅¹ | MSYS2 | `cmake` | No |
 | G.729 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
-| G.729.1 | `encoder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| G.729.1 | `encoder`, `decoder` | ✅ | ✅¹ | 📦+MinGW | `make` (GCC) | ✅ Win |
 | **IMBE** | `wav2ambe`, `ambe2wav` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | IVAS | `IVAS_cod`, `IVAS_dec` + 4 utils | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | LC3 | `elc3`, `dlc3` | ✅ | ✅¹ | ✅² | `make` | No |
@@ -78,11 +87,15 @@ The following codecs have official Windows binaries available — no compiler re
 
 | Codec | Binaries | Source | Auto-download |
 |-------|----------|--------|:------------:|
+| **G.718** | `vbr_enc.exe`, `vbr_dec.exe` | ITU-T ZIP Part 1 (`bin_gcc/` or `bin_msvc/`) | ✅ Yes |
+| **G.729.1** | `encoder.exe`, `decoder.exe` | ITU-T ZIP (`Release/`) | ✅ Yes |
 | **Opus** | `opusenc.exe`, `opusdec.exe` | Mozilla opus-tools | ✅ Yes |
-| **MP3 (LAME)** | `lame.exe` | SourceForge / Rarewares | ❌ Manual |
-| **MP3 (mpg123)** | `mpg123.exe` | mpg123.de official builds | ❌ Manual |
+| **MP3 (mpg123)** | `mpg123.exe` | mpg123.de official builds | ✅ Yes |
+| **MP3 (LAME)** | `lame.exe` | PATH / package manager | ❌ Manual |
 
-All other codecs are ANSI C source code distributed by their respective SDOs (3GPP, ITU-T, ETSI, Bluetooth SIG) and must be compiled. On Windows, this requires [MSYS2/MinGW](../setup.md#windows).
+All other codecs are ANSI C source code distributed by their respective SDOs (3GPP, ITU-T, ETSI, Bluetooth SIG) and must be compiled. On Windows, this requires the [winlibs MinGW toolchain](../setup.md#windows) or MSYS2.
+
+**G.718 pre-built caveat:** Part 1 binaries support NB (8 kHz) + WB (16 kHz) only. SWB (32 kHz / Annex B) requires building Part 3 from source with MinGW.
 
 ## General usage patterns
 
