@@ -53,7 +53,7 @@ audio-codecs status
 | **G.726** | `g726demo` | GitHub (openitu/STL) | `cmake` | ✅ | ✅¹ | MinGW |
 | **G.729** | `coder`, `decoder` | ITU-T G.729 ZIP | `make` | ✅ | ✅¹ | MinGW |
 | **G.729.1** | `encoder`, `decoder` | ITU-T G.729.1 ZIP | `make` | ✅ | ✅¹ | 📦+MinGW |
-| **IMBE** | `wav2ambe`, `ambe2wav` | GitHub (g4klx/imbe_vocoder + AMBETools) | `make` | ✅ | ✅¹ | MinGW |
+| **IMBE** | `wav2ambe`, `ambe2wav` | GitHub (g4klx/imbe_vocoder + AMBETools) | `make` | ✅ | ✅¹ | MinGW² |
 | **IVAS** | `IVAS_cod`, `IVAS_dec` + 4 utilities | 3GPP TS 26.258 ZIP | `make` | ✅ | ✅¹ | MinGW |
 | **LC3** | `elc3`, `dlc3` | GitHub (google/liblc3) | `make` | ✅ | ✅¹ | MinGW |
 | **LC3plus** | `LC3plus` | GitHub (arkq/LC3plus) | `make` | ✅ | ✅¹ | MinGW |
@@ -67,6 +67,7 @@ audio-codecs status
 - 📦+MinGW Pre-built binaries available on Windows; falls back to MinGW build on other platforms or if pre-built binaries are missing
 - MinGW = Requires MinGW/GCC toolchain on Windows (see [Windows setup](#windows))
 - ✅¹ Not yet tested on this platform but no known blockers
+- MinGW² = Also requires `libsndfile` development headers (see [IMBE section](#imbe-build-dependency))
 
 ### Pre-built Windows binaries
 
@@ -310,3 +311,16 @@ make --version
 ```
 
 For codecs with pre-built binaries (Opus, MP3, G.718, G.729.1), no compiler is needed — they work from any terminal.
+
+### IMBE build dependency
+
+IMBE (via g4klx/AMBETools) requires the **libsndfile** development headers at build time. This is the only codec with a library dependency beyond the standard C library.
+
+| Platform | Install command |
+|----------|----------------|
+| **Linux (Debian/Ubuntu)** | `sudo apt install libsndfile1-dev` |
+| **Linux (Fedora/RHEL)** | `sudo dnf install libsndfile-devel` |
+| **Linux (Arch)** | `sudo pacman -S libsndfile` |
+| **macOS** | `brew install libsndfile` |
+| **Windows (MSYS2)** | `pacman -S mingw-w64-ucrt-x86_64-libsndfile` |
+| **Windows (winlibs)** | Not included — use MSYS2 or install separately |

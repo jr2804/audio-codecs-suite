@@ -129,5 +129,5 @@ class TestDetectBuildTools:
     def test_only_valid_tools(self) -> None:
         """Return value should only contain valid tool names."""
         tools = detect_build_tools()
-        valid = {"make", "cmake", "nmake"}
+        valid = {"make", "cmake", "nmake", "g++", "gcc"}
         assert all(t in valid for t in tools)

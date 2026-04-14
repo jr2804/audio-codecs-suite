@@ -71,7 +71,7 @@ This section covers each codec: its history, standardization, technical characte
 | G.726 | `g726demo` | ✅ | ✅¹ | MSYS2 | `cmake` | No |
 | G.729 | `coder`, `decoder` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | G.729.1 | `encoder`, `decoder` | ✅ | ✅¹ | 📦+MinGW | `make` (GCC) | ✅ Win |
-| **IMBE** | `wav2ambe`, `ambe2wav` | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
+| **IMBE** | `wav2ambe`, `ambe2wav` | ✅ | ✅¹ | MSYS2² | `make` (GCC) | No |
 | IVAS | `IVAS_cod`, `IVAS_dec` + 4 utils | ✅ | ✅¹ | MSYS2 | `make` (GCC) | No |
 | LC3 | `elc3`, `dlc3` | ✅ | ✅¹ | ✅² | `make` | No |
 | LC3plus | `LC3plus` | ✅ | ✅¹ | ✅² | `make` | No |
@@ -79,7 +79,7 @@ This section covers each codec: its history, standardization, technical characte
 | **Opus** | `opusenc`, `opusdec` | ✅ | ✅¹ | 📦 | `autotools` | ✅ Win |
 | SBC/mSBC | `esbc`, `dsbc` | ✅ | ✅¹ | MSYS2 | `make` | No |
 
-**Legend:** ✅ Builds & runs · 📦 Pre-built binaries (no compiler needed) · MSYS2 = Requires MSYS2/MinGW on Windows · ✅¹ Not yet tested · ✅² cmake/MinGW build
+**Legend:** ✅ Builds & runs · 📦 Pre-built binaries (no compiler needed) · MSYS2 = Requires MSYS2/MinGW on Windows · MSYS2² = Also requires libsndfile dev headers · ✅¹ Not yet tested · ✅² cmake/MinGW build
 
 ### Pre-built binaries
 

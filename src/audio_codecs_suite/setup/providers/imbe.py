@@ -6,6 +6,11 @@ Clones two repos from GitHub and builds them with ``make``:
 
 Requires ``g++``, ``make``, and ``libsndfile`` development headers.
 
+On Linux: ``apt install libsndfile1-dev`` (or equivalent for your distro).
+On macOS: ``brew install libsndfile``.
+On Windows (MSYS2): ``pacman -S mingw-w64-ucrt-x86_64-libsndfile``.
+On Windows (winlibs): libsndfile is not included — use MSYS2 or install separately.
+
 Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
 """
 
@@ -23,6 +28,20 @@ from audio_codecs_suite.setup.platform import exe_name
 _IMBE_VOCODER_REPO = "https://github.com/g4klx/imbe_vocoder.git"
 _AMBETOOLS_REPO = "https://github.com/g4klx/AMBETools.git"
 
+# Standard include paths to search for sndfile.h
+_INCLUDE_SEARCH_PATHS = [
+    "/usr/include",
+    "/usr/local/include",
+    "/opt/homebrew/include",
+    "/mingw64/include",
+    "/ucrt64/include",
+]
+
+
+def _has_sndfile_header() -> bool:
+    """Check if sndfile.h is available in standard include paths."""
+    return any(Path(path, "sndfile.h").is_file() for path in _INCLUDE_SEARCH_PATHS)
+
 
 @register_provider
 class IMBEProvider(SetupProvider):
@@ -36,7 +55,7 @@ class IMBEProvider(SetupProvider):
     """
 
     codec_name = "imbe"
-    required_tools = frozenset({"make"})
+    required_tools = frozenset({"make", "g++"})
     standard_version: ClassVar[str] = "TIA-102.BABA-1 (P25 IMBE Vocoder)"
     source_version: ClassVar[str] = "g4klx/imbe_vocoder + AMBETools (20230907)"
 
@@ -50,6 +69,14 @@ class IMBEProvider(SetupProvider):
     @property
     def decoder_name(self) -> str:
         return self.DECODER_NAME
+
+    @override
+    def is_available(self) -> bool:
+        """Check for g++, make, and libsndfile headers."""
+        if not super().is_available():
+            return False
+        # Check for sndfile.h (required by AMBETools WAVFileReader/Writer)
+        return _has_sndfile_header()
 
     @override
     def download(self) -> Path:

@@ -91,12 +91,13 @@ def detect_compiler() -> str | None:
 def detect_build_tools() -> list[str]:
     """Detect available build tools.
 
+    Checks for make, cmake, nmake, and C/C++ compilers.
     On Windows/MSYS2, also checks for mingw32-make.
 
     Returns:
-        Subset of ['make', 'cmake', 'nmake'] that are available.
+        Subset of ['make', 'cmake', 'nmake', 'g++', 'gcc'] that are available.
     """
-    tools = [tool for tool in ("make", "cmake", "nmake") if shutil.which(tool)]
+    tools = [tool for tool in ("make", "cmake", "nmake", "g++", "gcc") if shutil.which(tool)]
 
     # On Windows, mingw32-make may be the available make variant
     if "make" not in tools and shutil.which("mingw32-make"):
