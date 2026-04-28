@@ -19,6 +19,30 @@ mise lint         # ruff check
 mise format       # ruff format
 mise type-check   # ty check
 mise format-md    # mdformat for Markdown files
+
+# Build individual codecs
+mise run build-amr       # AMR
+mise run build-amr-wb    # AMR-WB
+mise run build-evs       # EVS
+mise run build-g722      # G.722
+mise run build-g722-1    # G.722.1
+mise run build-g723      # G.723.1
+mise run build-g726      # G.726
+mise run build-g729      # G.729
+mise run build-g729-1    # G.729.1
+mise run build-g718      # G.718
+mise run build-g719      # G.719
+mise run build-lc3       # LC3
+mise run build-lc3plus   # LC3plus
+mise run build-opus      # Opus
+mise run build-sbc       # SBC/mSBC
+mise run build-ivas      # IVAS
+mise run build-imbe      # IMBE
+mise run build-mp3      # MP3
+mise run build-codec2    # Codec2
+
+mise run build-all       # Build ALL codecs (depends on all above)
+mise run status          # Show which codecs are installed
 ```
 
 **Order for clean PR:** `mise format -> mise lint -> mise type-check -> mise test`
@@ -57,7 +81,7 @@ Codecs auto-register via `import audio_codecs_suite.codecs` in `__init__.py`. Ea
 - Reference binaries live in `~/.cache/audio-codecs-suite/<codec>/` — never in the repo
 - Multi-channel audio is preserved (no mono mixdown)
 - Auto-resampling to codec native rate via `soxr`
-- All 14 codecs supported: AMR, AMR-WB, Codec2, EVS, G.722, G.723.1, G.726, G.729, G.729.1, LC3, LC3plus, Opus, SBC/mSBC
+- All 19 codecs supported: AMR, AMR-WB, EVS, G.722, G.722.1, G.723.1, G.726, G.729, G.729.1, G.718, G.719, LC3, LC3plus, Opus, SBC/mSBC, IVAS, IMBE, MP3, Codec2
 
 ## Build System
 
