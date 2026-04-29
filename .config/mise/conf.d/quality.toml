@@ -15,8 +15,11 @@ depends = [
 ]
 
 [tasks.clean]
-description = "Clean build artifacts"
-run = ["rm -rf build dist *.egg-info .pytest_cache .coverage htmlcov docs/_build"]
+description = "Clean build artifacts and codec cache"
+run = [
+    "rm -rf build dist *.egg-info .pytest_cache .coverage htmlcov docs/_build",
+    "rm -rf ~/.cache/audio-codecs-suite",
+]
 
 [tasks.cytoscnpy]
 description = "Run cytoscnpy analysis"

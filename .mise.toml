@@ -182,8 +182,9 @@ description = "Build SBC/mSBC codec (google/libsbc)"
 run = "uv run audio-codecs setup sbc"
 
 [tasks.build-all]
-description = "Build all codec reference implementations"
+description = "Clean cache then build all codec reference implementations"
 depends = [
+    "clean",
     "build-amr",
     "build-amr-wb",
     "build-codec2",
