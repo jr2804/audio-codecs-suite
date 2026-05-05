@@ -17,7 +17,7 @@ mise up           # Update all mise tools / dev dependencies to latest versions 
 mise test         # pytest with coverage (100% requirement)
 mise lint         # ruff check
 mise format       # ruff format
-mise type-check   # ty check
+mise typecheck    # ty type checker (106 expected diagnostics)
 mise format-md    # mdformat for Markdown files
 
 # Build individual codecs
@@ -45,7 +45,7 @@ mise run build-all       # Build ALL codecs (depends on all above)
 mise run status          # Show which codecs are installed
 ```
 
-**Order for clean PR:** `mise format -> mise lint -> mise type-check -> mise test`
+**Order for clean PR:** `mise format -> mise lint -> mise typecheck -> mise test`
 
 ## Key Conventions
 
@@ -92,11 +92,7 @@ Codecs auto-register via `import audio_codecs_suite.codecs` in `__init__.py`. Ea
 ## Quality assurance
 
 - For any Python code, guidelines from skill `python-ultimate` must be followed.
-- When updating `AGENTS.md`, apply skill `agent-rules` to ensure the new content adheres to the defined structure and conventions for agent documentation.
-- Code quality checks should be performed on a regular basis, in particular when committing code or creating a pull request. The following commands and skills should be used:
-  - `mise lint` to check for linting issues
-  - `mise type-check` to check for relevant/critical type errors
-  - `mise cytoscnpy` to run the cytoscnpy analysis for code quality, anti-pattern detection, and refactoring suggestions
-  - `mise sloppylint` to run SloppyLint for detecting common anti-patterns and code smells
-  - `mise slop-detect` to run AI slop detector analysis for identifying and addressing sloppiness in the codebase
-  - skills `stop-slop`, `code-deuplication`, and `deslopify` should be applied to detect commonly used anti-patterns and code duplication, and to refactor code to be more maintainable.
+- Code quality checks should be performed on a regular basis, in particular when committing code or creating a pull request:
+  - `mise lint` — ruff format + ruff check (fast)
+  - `mise typecheck` — `ty check src tests` (type annotation verification; 106 expected diagnostics for LSP-compliant overrides, not bugs)
+  - `mise test` — pytest (full suite)
