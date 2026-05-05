@@ -18,18 +18,86 @@ from audio_codecs_suite.core.options import (
     AMREncodeOptions,
     AMRWBDecodeOptions,
     AMRWBEncodeOptions,
+    Codec2DecodeOptions,
+    Codec2EncodeOptions,
     EVSDecodeOptions,
     EVSEncodeOptions,
+    G718DecodeOptions,
+    G718EncodeOptions,
+    G719DecodeOptions,
+    G719EncodeOptions,
     G722DecodeOptions,
     G722EncodeOptions,
+    G723DecodeOptions,
+    G723EncodeOptions,
+    G726DecodeOptions,
+    G726EncodeOptions,
+    G729_1DecodeOptions,
+    G729_1EncodeOptions,
+    G729DecodeOptions,
+    G729EncodeOptions,
+    G7221DecodeOptions,
+    G7221EncodeOptions,
+    IMBEDecodeOptions,
+    IMBEEncodeOptions,
+    IVASDecodeOptions,
+    IVASEncodeOptions,
+    LC3DecodeOptions,
+    LC3EncodeOptions,
     LC3PlusDecodeOptions,
     LC3PlusEncodeOptions,
+    MP3DecodeOptions,
+    MP3EncodeOptions,
+    OpusDecodeOptions,
+    OpusEncodeOptions,
+    SBCDecodeOptions,
+    SBCEncodeOptions,
 )
 
 # Type alias: per-codec option types are frozen dataclasses
-EncodeOptions = AMREncodeOptions | AMRWBEncodeOptions | EVSEncodeOptions | G722EncodeOptions | LC3PlusEncodeOptions
+EncodeOptions = (
+    AMREncodeOptions
+    | AMRWBEncodeOptions
+    | Codec2EncodeOptions
+    | EVSEncodeOptions
+    | G718EncodeOptions
+    | G719EncodeOptions
+    | G722EncodeOptions
+    | G7221EncodeOptions
+    | G723EncodeOptions
+    | G726EncodeOptions
+    | G729EncodeOptions
+    | G729_1EncodeOptions
+    | IMBEEncodeOptions
+    | IVASEncodeOptions
+    | LC3EncodeOptions
+    | LC3PlusEncodeOptions
+    | MP3EncodeOptions
+    | OpusEncodeOptions
+    | SBCEncodeOptions
+)
 
-DecodeOptions = AMRDecodeOptions | AMRWBDecodeOptions | EVSDecodeOptions | G722DecodeOptions | LC3PlusDecodeOptions
+DecodeOptions = (
+    AMRDecodeOptions
+    | AMRWBDecodeOptions
+    | Codec2DecodeOptions
+    | EVSDecodeOptions
+    | G718DecodeOptions
+    | G719DecodeOptions
+    | G722DecodeOptions
+    | G7221DecodeOptions
+    | G723DecodeOptions
+    | G726DecodeOptions
+    | G729DecodeOptions
+    | G729_1DecodeOptions
+    | IMBEDecodeOptions
+    | IVASDecodeOptions
+    | LC3DecodeOptions
+    | LC3PlusDecodeOptions
+    | MP3DecodeOptions
+    | OpusDecodeOptions
+    | SBCDecodeOptions
+)
 
 
 # ── Channel constraints ──────────────────────────────────────────────────

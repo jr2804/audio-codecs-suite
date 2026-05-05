@@ -154,7 +154,8 @@ class TestCodecSpecificRoundtrips:
         wav = tmp_path / "test_evs.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
         for bitrate in EVSCodec.supported_bitrates:
-            encoded = evs.encode(wav, EVSEncodeOptions(bitrate=bitrate, sample_rate=16000), tmp_path / f"evs_{bitrate}.evs")
+            dtx = bitrate == 5.9  # SC-VBR at 5.9 kbps requires DTX
+            encoded = evs.encode(wav, EVSEncodeOptions(bitrate=bitrate, sample_rate=16000, dtx=dtx), tmp_path / f"evs_{bitrate}.evs")
             assert encoded.is_file()
 
     def test_opus_bitrates_and_decode(self, tmp_path: Path) -> None:

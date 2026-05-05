@@ -79,6 +79,7 @@ class TestFormatMode:
 
     def test_custom_bitrates(self) -> None:
         fm = FormatMode("test", "Test", bitrates=(13.2, 16.4, 24.4))
+        assert fm.bitrates is not None
         assert len(fm.bitrates) == 3
 
 
