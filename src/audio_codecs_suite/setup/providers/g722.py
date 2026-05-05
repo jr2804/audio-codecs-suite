@@ -40,7 +40,7 @@ int main(int argc, char *argv[]) {
         uint8_t outbuf[640];
         size_t n;
         while ((n = fread(inbuf, sizeof(int16_t), 320, fin)) > 0) {
-            int out_n = g722_encode(enc, outbuf, (int)n, inbuf);
+            int out_n = g722_encode(enc, inbuf, (int)n, outbuf);
             fwrite(outbuf, 1, out_n, fout);
         }
         g722_encoder_destroy(enc);
@@ -51,7 +51,7 @@ int main(int argc, char *argv[]) {
         int16_t outbuf[640];
         size_t n;
         while ((n = fread(inbuf, 1, 320, fin)) > 0) {
-            int out_n = g722_decode(dec, outbuf, (int)n, inbuf);
+            int out_n = g722_decode(dec, inbuf, (int)n, outbuf);
             fwrite(outbuf, sizeof(int16_t), out_n, fout);
         }
         g722_decoder_destroy(dec);

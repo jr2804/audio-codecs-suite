@@ -96,7 +96,7 @@ class AMRWBProvider(SetupProvider):
 
         compiler = detect_compiler() or "gcc"
         run_build_command(
-            ["make", "-f", "makefile.gcc", f"CC={compiler}", "CFLAGS=-Wall -I. -O4 -fcommon"],
+            ["make", "-f", "makefile.gcc", f"CC={compiler}", "CFLAGS=-Wall -I. -O4 -fcommon -Wno-implicit-function-declaration"],
             codec_name=self.codec_name,
             cwd=source_dir,
         )

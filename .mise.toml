@@ -111,7 +111,7 @@ run = "uv run audio-codecs setup amr"
 
 [tasks.build-amr-wb]
 description = "Build AMR-WB codec (3GPP TS 26.204)"
-run = "uv run audio-codecs setup amr_wb"
+run = "uv run audio-codecs setup amr-wb"
 
 [tasks.build-codec2]
 description = "Build Codec2 codec (drowe67/codec2)"
@@ -151,7 +151,7 @@ run = "uv run audio-codecs setup g729"
 
 [tasks.build-g729-1]
 description = "Build G.729.1 codec (ITU-T G.729.1)"
-run = "uv run audio-codecs setup g729_1"
+run = "uv run audio-codecs setup g7291"
 
 [tasks.build-imbe]
 description = "Build IMBE codec (g4klx/imbe_vocoder)"

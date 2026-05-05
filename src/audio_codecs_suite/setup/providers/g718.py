@@ -27,6 +27,7 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, math_lib_flag
+from audio_codecs_suite.setup.providers._download import download_file
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin.asp?lang=e&id=T-REC-G.718-201101-I!Cor3!SOFT-ZST-E&type=items"
 
@@ -147,10 +148,7 @@ class G718Provider(SetupProvider):
 
         zip_file = self.build_dir / self.ZIP_FILENAME
         if not zip_file.is_file():
-            run_build_command(
-                ["curl", "-fsSL", "-o", str(zip_file), self.SOURCE_URL],
-                codec_name=self.codec_name,
-            )
+            download_file(self.SOURCE_URL, zip_file)
 
         source_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zip_file) as zf:

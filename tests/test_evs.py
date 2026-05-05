@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -176,6 +177,16 @@ class TestEVSEncodeErrors:
         with pytest.raises(CodecError, match="produced no output"):
             codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), output)
 
+    def test_invalid_max_bandwidth(self) -> None:
+        """Test that invalid max_bandwidth raises ValueError."""
+        codec = EVSCodec()
+        with pytest.raises(ValueError, match="Invalid max_bandwidth"):
+            codec.encode_args(
+                EVSEncodeOptions(bitrate=13.2, max_bandwidth="invalid"),
+                Path("/in.raw"),
+                Path("/out.evs"),
+            )
+
 
 class TestEVSDecodeErrors:
     """Tests for EVS decode error paths."""
@@ -239,3 +250,40 @@ class TestEVSDecodeErrors:
         opts = EVSDecodeOptions(sample_rate=22050)
         with pytest.raises(CodecError, match="produced no output"):
             codec.decode(encoded, tmp_dir / "out.wav", opts=opts)
+
+
+class TestEVSEncodeOptions:
+    """Tests for EVS encode option building edge cases."""
+
+    def test_dtx_with_sid_interval(self) -> None:
+        """Test DTX with SID interval option."""
+        codec = EVSCodec.__new__(EVSCodec)
+        with patch.object(codec, "_encoder_file", return_value=Path("/bin/EVS_cod")):
+            opts = EVSEncodeOptions(bitrate=13.2, dtx=True, dtx_sid_interval=100)
+            args = codec.encode_args(opts, Path("/in.raw"), Path("/out.evs"))
+            assert "-dtx" in args
+            assert "100" in args
+
+    def test_voip_mode(self) -> None:
+        """Test VoIP mode flag."""
+        codec = EVSCodec.__new__(EVSCodec)
+        with patch.object(codec, "_encoder_file", return_value=Path("/bin/EVS_cod")):
+            opts = EVSEncodeOptions(bitrate=13.2, voip_mode=True)
+            args = codec.encode_args(opts, Path("/in.raw"), Path("/out.evs"))
+            assert "-VOIP" in args
+
+    def test_decode_mime_format(self) -> None:
+        """Test MIME bitstream format option."""
+        codec = EVSCodec.__new__(EVSCodec)
+        with patch.object(codec, "_decoder_file", return_value=Path("/bin/EVS_dec")):
+            opts = EVSDecodeOptions(bitstream_format="mime")
+            args = codec.decode_args(Path("/in.evs"), Path("/out.raw"), opts=opts)
+            assert "-mime" in args
+
+    def test_decode_no_delay_compensation(self) -> None:
+        """Test disable delay compensation flag."""
+        codec = EVSCodec.__new__(EVSCodec)
+        with patch.object(codec, "_decoder_file", return_value=Path("/bin/EVS_dec")):
+            opts = EVSDecodeOptions(delay_compensation=False)
+            args = codec.decode_args(Path("/in.evs"), Path("/out.raw"), opts=opts)
+            assert "-no_delay_cmp" in args
