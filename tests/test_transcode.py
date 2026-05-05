@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
+import struct
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
+import soundfile as sf
 
 from audio_codecs_suite.transcode import TranscodePipeline
 
 
 @pytest.fixture
 def wav_file(tmp_path: Path) -> Path:
-    import soundfile as sf
     path = tmp_path / "input.wav"
     samples = np.zeros(16000, dtype=np.float64)
     sf.write(str(path), samples, 16000)
@@ -26,19 +27,18 @@ def _make_mock_codec(tmp_path: Path) -> MagicMock:
     mock.EncodeOptions = MagicMock(return_value=MagicMock())
     mock.DecodeOptions = MagicMock(return_value=MagicMock())
 
-    def fake_encode(in_path, opts, out_path=None):
+    def fake_encode(in_path: Path, opts: MagicMock, out_path: Path | None = None) -> Path:
         if out_path is None:
             out_path = tmp_path / "out.bin"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_bytes(b"encoded_data")
         return out_path
 
-    def fake_decode(in_path, out_path=None, opts=None):
+    def fake_decode(in_path: Path, out_path: Path | None = None, opts: MagicMock | None = None) -> Path:
         if out_path is None:
             out_path = tmp_path / "out.wav"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         # Write a minimal valid WAV header
-        import struct
         sample_rate = 16000
         data = np.zeros(1600, dtype=np.int16).tobytes()
         len(data) // 2
@@ -82,8 +82,9 @@ def test_transcode_pipeline(wav_file: Path, tmp_path: Path) -> None:
         )
         mock_codec = _make_mock_codec(tmp_path)
 
-        def get_side(_name):
+        def get_side(_name: str) -> MagicMock:
             return mock_codec
+
         mock_get.side_effect = get_side
 
         result = pipeline.transcode(wav_file, output_path)

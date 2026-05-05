@@ -6,6 +6,7 @@ codec's SDO reference implementation from source.
 
 from __future__ import annotations
 
+import os
 import platform
 import shutil
 import tarfile
@@ -20,23 +21,27 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name
 from audio_codecs_suite.setup.providers._download import download_file
 
+_HERE = Path(__file__).parent
+_PKGCONFIG_SHIM = str(_HERE / "_pkgconfig_shim.sh")
+
 
 @register_provider
 class OpusProvider(SetupProvider):
-    """Download pre-built opus-tools or build libopus from source.
-
-    Source: Xiph.org / Mozilla (pre-built opus-tools 0.2 with libopus 1.6.1)
-    URL: https://archive.mozilla.org/pub/opus/win32/opus-tools-0.2-opus-1.3.zip
+    """Download and build Opus codec tools from source.
 
     Opus is a general-purpose audio codec (not speech-specific) supporting
     multi-channel audio (the first multi-channel codec in this suite).
     The encoder (opusenc) reads WAV and outputs .opus files.
     The decoder (opusdec) reads .opus and outputs WAV.
+
+    Build strategy:
+      - libopus and libogg via CMake (both ship CMakeLists.txt)
+      - opus-tools via autotools with a pkg-config shim pointing at staging
     """
 
     codec_name = "opus"
     standard_version: ClassVar[str] = "IETF RFC 6716 (09/2012, updated by RFC 8253)"
-    source_version: ClassVar[str] = "Xiph libopus 1.6.1 (01/2026)"
+    source_version: ClassVar[str] = "Xiph libopus 1.6.1, libogg 1.3.5, opus-tools 0.2"
     required_tools: ClassVar[frozenset[str]] = frozenset()
 
     # Pre-built binaries for supported platforms
@@ -47,7 +52,11 @@ class OpusProvider(SetupProvider):
     ENCODER_NAME = "opusenc"
     DECODER_NAME = "opusdec"
 
-    SOURCE_URL = "https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz"
+    OSUOSL = "https://ftp.osuosl.org/pub/xiph/releases/opus"
+    MIRROR = "https://ftp.osuosl.org/pub/xiph/releases"
+    OPUS_URL = f"{OSUOSL}/opus-1.6.1.tar.gz"
+    OGG_URL = f"{MIRROR}/ogg/libogg-1.3.5.tar.gz"
+    TOOLS_URL = f"{OSUOSL}/opus-tools-0.2.tar.gz"
 
     @property
     def encoder_name(self) -> str:
@@ -60,13 +69,11 @@ class OpusProvider(SetupProvider):
     @override
     def setup(self) -> Path:
         """Opus setup: try brew pre-built first, then normal download+build."""
-        # Already installed?
         if self.is_installed():
             return self.build_dir / "bin"
 
         system = platform.system().lower()
 
-        # Windows: try pre-built archive
         if system == "windows":
             key = "windows"
             if key in self.PREBUILT_URLS:
@@ -74,13 +81,11 @@ class OpusProvider(SetupProvider):
                 if result is not None:
                     return result
 
-        # Linux: try brew-installed opus-tools
         if system == "linux":
             brew_dir = self._try_brew_opus()
             if brew_dir is not None:
                 return brew_dir
 
-        # Fall back to building from source
         if not self.is_available():
             raise BuildError(self.codec_name, "Prerequisites not met")
 
@@ -102,48 +107,186 @@ class OpusProvider(SetupProvider):
 
     @override
     def download(self) -> Path:
-        """Download libopus source tarball."""
-        return self._download_source()
+        """Download libopus, libogg, and opus-tools sources."""
+        # Extract all three — returns libopus src dir
+        self._extract_tarball(self.OPUS_URL)
+        self._extract_tarball(self.OGG_URL)
+        self._extract_tarball(self.TOOLS_URL)
+
+        src_dir = self.build_dir / "src"
+        for d in sorted(src_dir.iterdir()):
+            if d.is_dir() and d.name.startswith("opus-") and not d.name.startswith("opus-tools"):
+                return d
+        raise BuildError(self.codec_name, "libopus source directory not found after extraction")
 
     @override
     def build(self, source_dir: Path) -> Path:
-        """Build libopus encoder and decoder from source.
+        """Build libopus, libogg, and opus-tools from source.
 
-        Requires: autoconf, automake, libtool, pkg-config.
+        Strategy:
+          1. libopus via CMake → install to staging
+          2. libogg via CMake → install to staging
+          3. opus-tools via autotools (configure) with a pkg-config shim
         """
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
-        if shutil.which("autoconf") is None or shutil.which("automake") is None:
-            raise BuildError(
-                self.codec_name,
-                "autoconf/automake not found — cannot build libopus from source. Install autotools or use a platform with pre-built binaries.",
-            )
+        if shutil.which("make") is None:
+            raise BuildError(self.codec_name, "make not found — cannot build opus from source")
 
-        configure = source_dir / "configure"
-        if not configure.is_file():
-            run_build_command(
-                ["sh", "autogen.sh"],
-                codec_name=self.codec_name,
-                cwd=source_dir,
-            )
-        else:
-            run_build_command(
-                ["sh", str(configure), f"--prefix={self._bin_dir}"],
-                codec_name=self.codec_name,
-                cwd=source_dir,
-            )
+        cmake_bin = shutil.which("cmake")
+        if cmake_bin is None:
+            raise BuildError(self.codec_name, "cmake not found — cannot build opus from source")
 
-        run_build_command(["make", "-j"], codec_name=self.codec_name, cwd=source_dir)
+        staging = self.build_dir / "staging"
+        staging.mkdir(parents=True, exist_ok=True)
 
+        # 1. Build libopus via CMake
+        libopus_src = self._find_extracted_dir("opus-", exclude="opus-tools")
+        self._cmake_build(
+            libopus_src,
+            staging,
+            cmake_bin,
+            extra_defs={
+                "OPUS_BUILD_SHARED": "ON",
+                "OPUS_BUILD_TESTING": "OFF",
+                "OPUS_BUILD_PROGRAMS": "OFF",
+            },
+        )
+
+        # 2. Build libogg via CMake
+        libogg_src = self._find_extracted_dir("libogg-")
+        self._cmake_build(
+            libogg_src,
+            staging,
+            cmake_bin,
+            extra_defs={
+                "BUILD_TESTING": "OFF",
+                "BUILD_SHARED_LIBS": "ON",
+            },
+        )
+
+        # 3. Build opus-tools via autotools + pkg-config shim
+        tools_src = self._find_extracted_dir("opus-tools-")
+        self._build_opus_tools(tools_src, staging)
+
+        # 4. Copy binaries
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            src_file = source_dir / "programs" / bin_name / exe_name(bin_name)
-            if not src_file.is_file():
-                src_file = source_dir / exe_name(bin_name)
-            if not src_file.is_file():
-                raise BuildError(self.codec_name, f"Built '{bin_name}' not found")
-            shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
+            src = staging / "bin" / bin_name
+            if not src.is_file():
+                src = staging / "bin" / f"{bin_name}.exe"
+            if not src.is_file():
+                bin_candidates = list(tools_src.rglob(bin_name))
+                if bin_candidates:
+                    src = bin_candidates[0]
+            if not src.is_file():
+                raise BuildError(
+                    self.codec_name,
+                    f"Built '{bin_name}' not found in {staging / 'bin'}",
+                )
+            shutil.copy2(str(src), str(self._bin_dir / bin_name))
+
+        # 5. Copy shared libraries
+        lib_dir = self.build_dir / "lib"
+        lib_dir.mkdir(parents=True, exist_ok=True)
+        for so in staging.rglob("libopus*.so*"):
+            shutil.copy2(str(so), str(lib_dir / so.name))
+        for so in staging.rglob("libogg*.so*"):
+            shutil.copy2(str(so), str(lib_dir / so.name))
 
         return self._bin_dir
+
+    def _find_extracted_dir(self, prefix: str, exclude: str = "") -> Path:
+        """Find an extracted source directory by name prefix."""
+        src_dir = self.build_dir / "src"
+        for d in sorted(src_dir.iterdir()):
+            if d.is_dir() and d.name.startswith(prefix) and (not exclude or exclude not in d.name):
+                return d
+        raise BuildError(
+            self.codec_name,
+            f"Source directory starting with '{prefix}' not found in {src_dir}",
+        )
+
+    def _cmake_build(
+        self,
+        src_dir: Path,
+        prefix: Path,
+        cmake_bin: str,
+        extra_defs: dict[str, str] | None = None,
+    ) -> None:
+        """Run cmake + make + make install for a CMake-based project."""
+        build_sub = src_dir / "_build"
+        build_sub.mkdir(parents=True, exist_ok=True)
+
+        defs = {
+            "CMAKE_INSTALL_PREFIX": str(prefix),
+            "CMAKE_BUILD_TYPE": "Release",
+            "CMAKE_POLICY_VERSION_MINIMUM": "3.5",
+            **(extra_defs or {}),
+        }
+        defs_args = [f"-D{k}={v}" for k, v in defs.items()]
+
+        run_build_command(
+            [cmake_bin, str(src_dir), *defs_args],
+            codec_name=self.codec_name,
+            cwd=build_sub,
+            timeout=120,
+        )
+        nproc = str(os.cpu_count() or 1)
+        run_build_command(
+            ["make", "-j", nproc],
+            codec_name=self.codec_name,
+            cwd=build_sub,
+            timeout=300,
+        )
+        run_build_command(
+            ["make", "install"],
+            codec_name=self.codec_name,
+            cwd=build_sub,
+            timeout=120,
+        )
+
+    def _build_opus_tools(self, tools_src: Path, staging: Path) -> None:
+        """Build opus-tools via autotools configure+make, using a pkg-config shim."""
+        cfg = tools_src / "configure"
+        if not cfg.is_file():
+            raise BuildError(
+                self.codec_name,
+                f"No configure script found in {tools_src}",
+            )
+
+        old_pkg_config = os.environ.get("PKG_CONFIG")
+        old_staging = os.environ.get("OPUS_STAGING_DIR")
+        os.environ["PKG_CONFIG"] = _PKGCONFIG_SHIM
+        os.environ["OPUS_STAGING_DIR"] = str(staging)
+        try:
+            nproc = str(os.cpu_count() or 1)
+            run_build_command(
+                [str(cfg), f"--prefix={staging}", "--disable-doc", "--disable-oggtest"],
+                codec_name=self.codec_name,
+                cwd=tools_src,
+                timeout=120,
+            )
+            run_build_command(
+                ["make", "-j", nproc],
+                codec_name=self.codec_name,
+                cwd=tools_src,
+                timeout=300,
+            )
+            run_build_command(
+                ["make", "install"],
+                codec_name=self.codec_name,
+                cwd=tools_src,
+                timeout=120,
+            )
+        finally:
+            if old_pkg_config is not None:
+                os.environ["PKG_CONFIG"] = old_pkg_config
+            else:
+                os.environ.pop("PKG_CONFIG", None)
+            if old_staging is not None:
+                os.environ["OPUS_STAGING_DIR"] = old_staging
+            else:
+                os.environ.pop("OPUS_STAGING_DIR", None)
 
     @override
     def license_text(self) -> str:
@@ -158,7 +301,6 @@ class OpusProvider(SetupProvider):
         )
 
     def _try_brew_opus(self) -> Path | None:
-        """Copy brew-installed opus-tools and shared libs to cache."""
         brew_prefix = shutil.which("opusenc")
         if brew_prefix is None:
             return None
@@ -171,7 +313,6 @@ class OpusProvider(SetupProvider):
             if src_file.is_file():
                 shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
-        # Copy shared libraries
         lib_dir = self.build_dir / "lib"
         lib_dir.mkdir(parents=True, exist_ok=True)
         brew_lib = brew_bin_dir.parent / "lib"
@@ -183,7 +324,6 @@ class OpusProvider(SetupProvider):
         return self._bin_dir
 
     def _download_prebuilt(self, key: str) -> Path:
-        """Extract pre-built opus-tools and copy to bin dir."""
         url = self.PREBUILT_URLS[key]
         archive_dir = self.build_dir / "src"
         archive_dir.mkdir(parents=True, exist_ok=True)
@@ -191,49 +331,53 @@ class OpusProvider(SetupProvider):
         with tempfile.TemporaryDirectory() as tmp:
             zip_file = Path(tmp) / "opus-tools.zip"
             download_file(url, zip_file)
-
             with zipfile.ZipFile(zip_file) as zf:
-                zf.extractall(archive_dir)  # noqa: S202
+                zf.extractall(archive_dir)  # noqa: S202 — controlled build env
 
-        # Find and copy extracted tools to bin dir
         self._bin_dir.mkdir(parents=True, exist_ok=True)
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            # Pre-built archives contain .exe files
             found = list(archive_dir.rglob(f"{bin_name}.exe")) + list(archive_dir.rglob(bin_name))
             if found:
                 shutil.copy2(str(found[0]), str(self._bin_dir / exe_name(bin_name)))
 
         if self.is_installed():
             return self._bin_dir
-
         raise BuildError(self.codec_name, "opusenc not found in pre-built archive")
 
-    def _download_source(self) -> Path:
-        """Download and extract libopus source tarball."""
-        source_dir = self.build_dir / "src"
-        if source_dir.is_dir():
-            return source_dir
+    def _extract_tarball(self, url: str) -> Path:
+        """Download and extract a .tar.gz tarball into build_dir/src/."""
+        src_dir = self.build_dir / "src"
+        src_dir.mkdir(parents=True, exist_ok=True)
+
+        fname = url.rstrip("/").split("/")[-1]
+        prefix = fname.removesuffix(".tar.gz")
+        extracted = src_dir / prefix
+        if extracted.is_dir():
+            return extracted
 
         with tempfile.TemporaryDirectory() as tmp:
-            tar_file = Path(tmp) / "opus.tar.gz"
-            download_file(self.SOURCE_URL, tar_file)
-
+            tar_file = Path(tmp) / fname
+            download_file(url, tar_file)
             with tarfile.open(tar_file) as tf:
-                members = [m for m in tf.getmembers() if m.isdir() and m.name.startswith("opus-")]
-                if not members:
-                    raise BuildError(
-                        self.codec_name,
-                        f"Unexpected tar structure in {self.SOURCE_URL}",
-                    )
-                prefix = members[0].name
-                for m in tf.getmembers():
-                    if m.name.startswith(f"{prefix}/"):
-                        tf.extract(m, self.build_dir)
+                members = tf.getmembers()
+                top = None
+                for m in members:
+                    parts = m.name.split("/")
+                    if m.isdir() and len(parts) >= 1:
+                        top = parts[0]
+                        break
+                if not top:
+                    raise BuildError(self.codec_name, f"Unexpected tar structure in {url}")
+                target = src_dir / top
+                if target.exists():
+                    return target
+                for m in members:
+                    tf.extract(m, src_dir)
 
-        extracted = self.build_dir / prefix
+        extracted = src_dir / prefix
         if not extracted.is_dir():
             raise BuildError(
                 self.codec_name,
-                f"Source extraction failed: {extracted} not found",
+                f"Source extraction failed: {extracted} not found from {url}",
             )
         return extracted

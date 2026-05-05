@@ -51,6 +51,9 @@ testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 cache_dir = "tests/test-cache"
 addopts = "-v --tb=short"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
 
 [tool.pytest-cov]
 addopts = "--cov=audio_codecs_suite --cov-report=term-missing --cov-report=html --cov-report=xml"

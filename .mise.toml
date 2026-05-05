@@ -8,9 +8,9 @@ python = "3.14"  # matches project requires-python >= 3.13
 # Use MISE_ENV=linux|windows|macos to activate platform-specific settings.
 # Example: MISE_ENV=linux mise run build-amr
 #
-# Plattform-Check läuft direkt in den Python-Providern via
+# Platform detection runs directly inside the Python providers via
 # audio_codecs_suite.setup.platform (detect_compiler, detect_build_tools).
-# Mise Environments (mise.{env}.toml) werden nicht benötigt.
+# No mise environments (mise.{env}.toml) are needed.
 
 # ─── Tasks ──────────────────────────────────────────────────────────────────
 

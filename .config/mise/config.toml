@@ -6,3 +6,4 @@ python = "3.14"
 
 "github:brechtsanders/winlibs_mingw" = { version = "latest", asset_pattern = "*i686-posix-dwarf*.zip" }
 cmake = "latest"
+"npm:pkg-config" = "latest"

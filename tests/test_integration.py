@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from audio_codecs_suite.codecs.amr import AMRCodec
+from audio_codecs_suite.codecs.amr_wb import AMRWBCodec
 from audio_codecs_suite.codecs.codec2 import Codec2Codec
 from audio_codecs_suite.codecs.evs import EVSCodec
 from audio_codecs_suite.codecs.g718 import G718Codec
@@ -59,7 +60,7 @@ from audio_codecs_suite.io.audio import generate_test_wav, read_audio_info
 
 _CODEC_TABLE: list[dict] = [
     {"cls": AMRCodec, "opts_cls": AMREncodeOptions, "bitrate": 12.2, "sr": 8000},
-    {"cls": AMRWrapper, "opts_cls": AMRWBEncodeOptions, "bitrate": 15.85, "sr": 16000},
+    {"cls": AMRWBCodec, "opts_cls": AMRWBEncodeOptions, "bitrate": 15.85, "sr": 16000},
     {"cls": EVSCodec, "opts_cls": EVSEncodeOptions, "bitrate": 13.2, "sr": 16000, "kwargs": {"sample_rate": 16000}},
     {"cls": G722Codec, "opts_cls": G722EncodeOptions, "bitrate": 64.0, "sr": 16000},
     {"cls": G7221Codec, "opts_cls": G7221EncodeOptions, "bitrate": 32.0, "sr": 16000, "kwargs": {"bandwidth": 7000}},
@@ -153,8 +154,7 @@ class TestCodecSpecificRoundtrips:
         wav = tmp_path / "test_evs.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
         for bitrate in EVSCodec.supported_bitrates:
-            encoded = evs.encode(wav, EVSEncodeOptions(bitrate=bitrate, sample_rate=16000),
-                                 tmp_path / f"evs_{bitrate}.evs")
+            encoded = evs.encode(wav, EVSEncodeOptions(bitrate=bitrate, sample_rate=16000), tmp_path / f"evs_{bitrate}.evs")
             assert encoded.is_file()
 
     def test_opus_bitrates_and_decode(self, tmp_path: Path) -> None:
@@ -163,8 +163,7 @@ class TestCodecSpecificRoundtrips:
             pytest.skip("Opus not installed")
         wav = tmp_path / "test_opus.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
-        encoded = opus.encode(wav, OpusEncodeOptions(bitrate=64.0, sample_rate=48000),
-                              tmp_path / "test.opus")
+        encoded = opus.encode(wav, OpusEncodeOptions(bitrate=64.0, sample_rate=48000), tmp_path / "test.opus")
         assert encoded.is_file()
         decoded = opus.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
@@ -173,8 +172,7 @@ class TestCodecSpecificRoundtrips:
         pts = PassthroughCodec()
         wav = tmp_path / "test_pts.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
-        encoded = pts.encode(wav, pts.EncodeOptions(bitrate=0.0),
-                             tmp_path / "out.pts")
+        encoded = pts.encode(wav, pts.EncodeOptions(bitrate=0.0), tmp_path / "out.pts")
         assert encoded.is_file()
         decoded = pts.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
@@ -186,8 +184,7 @@ class TestCodecSpecificRoundtrips:
         wav = tmp_path / "test_g722.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
         for br in (48.0, 56.0, 64.0):
-            encoded = g722.encode(wav, G722EncodeOptions(bitrate=br),
-                                  tmp_path / f"g722_{br}.g722")
+            encoded = g722.encode(wav, G722EncodeOptions(bitrate=br), tmp_path / f"g722_{br}.g722")
             assert encoded.is_file()
 
     def test_g7221_two_bandwidths(self, tmp_path: Path) -> None:
@@ -197,16 +194,14 @@ class TestCodecSpecificRoundtrips:
         # 7 kHz mode at 16 kHz
         wav_16k = tmp_path / "test_g7221_7k.wav"
         generate_test_wav(wav_16k, duration=0.3, sample_rate=16000)
-        encoded = g7221.encode(wav_16k, G7221EncodeOptions(bitrate=24.0, bandwidth=7000),
-                               tmp_path / "g7221_7k.g7221")
+        encoded = g7221.encode(wav_16k, G7221EncodeOptions(bitrate=24.0, bandwidth=7000), tmp_path / "g7221_7k.g7221")
         assert encoded.is_file()
         decoded = g7221.decode(encoded, tmp_path / "decoded_7k.wav")
         assert decoded.is_file()
         # 14 kHz mode at 32 kHz
         wav_32k = tmp_path / "test_g7221_14k.wav"
         generate_test_wav(wav_32k, duration=0.3, sample_rate=32000)
-        encoded2 = g7221.encode(wav_32k, G7221EncodeOptions(bitrate=48.0, bandwidth=14000),
-                                tmp_path / "g7221_14k.g7221")
+        encoded2 = g7221.encode(wav_32k, G7221EncodeOptions(bitrate=48.0, bandwidth=14000), tmp_path / "g7221_14k.g7221")
         assert encoded2.is_file()
 
     def test_sbc_with_msbc(self, tmp_path: Path) -> None:
@@ -215,8 +210,7 @@ class TestCodecSpecificRoundtrips:
             pytest.skip("SBC not installed")
         wav = tmp_path / "test_sbc.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
-        encoded = sbc.encode(wav, SBCEncodeOptions(bitrate=64.0, msbc=True),
-                             tmp_path / "test.sbc")
+        encoded = sbc.encode(wav, SBCEncodeOptions(bitrate=64.0, msbc=True), tmp_path / "test.sbc")
         assert encoded.is_file()
 
     def test_codec2_multi_bitrate(self, tmp_path: Path) -> None:
@@ -226,8 +220,7 @@ class TestCodecSpecificRoundtrips:
         wav = tmp_path / "test_c2.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=8000)
         for br in (1.3, 2.4, 3.2):
-            encoded = c2.encode(wav, Codec2EncodeOptions(bitrate=br),
-                                tmp_path / f"c2_{br}.c2")
+            encoded = c2.encode(wav, Codec2EncodeOptions(bitrate=br), tmp_path / f"c2_{br}.c2")
             assert encoded.is_file()
             decoded = c2.decode(encoded, tmp_path / f"c2_{br}.wav", opts=c2.DecodeOptions(bitrate=br))
             assert decoded.is_file()
@@ -239,8 +232,7 @@ class TestCodecSpecificRoundtrips:
         wav = tmp_path / "test_amr.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=8000)
         for br in amr.supported_bitrates:
-            encoded = amr.encode(wav, AMREncodeOptions(bitrate=br),
-                                 tmp_path / f"amr_{br}.amr")
+            encoded = amr.encode(wav, AMREncodeOptions(bitrate=br), tmp_path / f"amr_{br}.amr")
             assert encoded.is_file()
 
     def test_lc3_roundtrip(self, tmp_path: Path) -> None:
@@ -249,8 +241,7 @@ class TestCodecSpecificRoundtrips:
             pytest.skip("LC3 not installed")
         wav = tmp_path / "test_lc3.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
-        encoded = lc3.encode(wav, LC3EncodeOptions(bitrate=96.0, sample_rate=48000),
-                             tmp_path / "test.lc3")
+        encoded = lc3.encode(wav, LC3EncodeOptions(bitrate=96.0, sample_rate=48000), tmp_path / "test.lc3")
         assert encoded.is_file()
         decoded = lc3.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
@@ -261,8 +252,7 @@ class TestCodecSpecificRoundtrips:
             pytest.skip("LC3plus not installed")
         wav = tmp_path / "test_lc3plus.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
-        encoded = lcp.encode(wav, LC3PlusEncodeOptions(bitrate=64.0, sample_rate=48000),
-                             tmp_path / "test.lc3plus")
+        encoded = lcp.encode(wav, LC3PlusEncodeOptions(bitrate=64.0, sample_rate=48000), tmp_path / "test.lc3plus")
         assert encoded.is_file()
         decoded = lcp.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
@@ -273,8 +263,7 @@ class TestCodecSpecificRoundtrips:
             pytest.skip("MP3 not installed")
         wav = tmp_path / "test_mp3.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=44100)
-        encoded = mp3.encode(wav, MP3EncodeOptions(bitrate=128.0, sample_rate=44100),
-                             tmp_path / "test.mp3")
+        encoded = mp3.encode(wav, MP3EncodeOptions(bitrate=128.0, sample_rate=44100), tmp_path / "test.mp3")
         assert encoded.is_file()
         decoded = mp3.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
@@ -285,8 +274,7 @@ class TestCodecSpecificRoundtrips:
             pytest.skip("G.719 not installed")
         wav = tmp_path / "test_g719.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
-        encoded = g719.encode(wav, G719EncodeOptions(bitrate=48.0),
-                              tmp_path / "test.g719")
+        encoded = g719.encode(wav, G719EncodeOptions(bitrate=48.0), tmp_path / "test.g719")
         assert encoded.is_file()
         decoded = g719.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
