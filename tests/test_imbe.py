@@ -112,63 +112,61 @@ class TestIMBEDecodeArgs:
 # ── Encode auto-output ───────────────────────────────────────────────────
 
 
-class TestIMBEEncodeAutoOutput:
-    def test_auto_output_extension(self, codec: IMBECodec, tmp_dir: Path) -> None:
-        """Auto-generated output should use .imbe extension."""
-        # Use tmp_dir to avoid clobbering real cached binaries
-        codec._bin_dir = tmp_dir  # type: ignore[assignment]
-        encoder = tmp_dir / "wav2ambe"
-        encoder.write_text("#!/bin/bash\ntouch $@")
-        encoder.chmod(0o755)
+def test_imbe_encode_auto_output_extension(codec: IMBECodec, tmp_dir: Path) -> None:
+    """Auto-generated output should use .imbe extension."""
+    # Use tmp_dir to avoid clobbering real cached binaries
+    codec._bin_dir = tmp_dir  # type: ignore[assignment]
+    encoder = tmp_dir / "wav2ambe"
+    encoder.write_text("#!/bin/bash\ntouch $@")
+    encoder.chmod(0o755)
 
-        input_file = tmp_dir / "test_speech.wav"
-        input_file.write_bytes(b"fake wav data")
+    input_file = tmp_dir / "test_speech.wav"
+    input_file.write_bytes(b"fake wav data")
 
-        mock_result = MagicMock(returncode=0)
+    mock_result = MagicMock(returncode=0)
 
-        def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
-            # Simulate writing output file
-            for arg in cmd:
-                if str(arg).endswith(".imbe"):
-                    Path(arg).write_bytes(b"\x00" * 18)
-            return mock_result
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        # Simulate writing output file
+        for arg in cmd:
+            if str(arg).endswith(".imbe"):
+                Path(arg).write_bytes(b"\x00" * 18)
+        return mock_result
 
-        with (
-            patch("subprocess.run", side_effect=fake_run),
-            patch("soundfile.info", side_effect=Exception("mock")),
-        ):
-            output = codec.encode(input_file, IMBEEncodeOptions())
-            assert output.suffix == ".imbe"
-            assert output.stem == "test_speech"
+    with (
+        patch("subprocess.run", side_effect=fake_run),
+        patch("soundfile.info", side_effect=Exception("mock")),
+    ):
+        output = codec.encode(input_file, IMBEEncodeOptions())
+        assert output.suffix == ".imbe"
+        assert output.stem == "test_speech"
 
 
 # ── Decode auto-output ───────────────────────────────────────────────────
 
 
-class TestIMBEDecodeAutoOutput:
-    def test_auto_output_extension(self, codec: IMBECodec, tmp_dir: Path) -> None:
-        """Auto-generated output should use .wav extension."""
-        # Use tmp_dir to avoid clobbering real cached binaries
-        codec._bin_dir = tmp_dir  # type: ignore[assignment]
-        decoder = tmp_dir / "ambe2wav"
-        decoder.write_text("#!/bin/bash\ntouch $@")
-        decoder.chmod(0o755)
+def test_imbe_decode_auto_output_extension(codec: IMBECodec, tmp_dir: Path) -> None:
+    """Auto-generated output should use .wav extension."""
+    # Use tmp_dir to avoid clobbering real cached binaries
+    codec._bin_dir = tmp_dir  # type: ignore[assignment]
+    decoder = tmp_dir / "ambe2wav"
+    decoder.write_text("#!/bin/bash\ntouch $@")
+    decoder.chmod(0o755)
 
-        encoded_file = tmp_dir / "test_speech.imbe"
-        encoded_file.write_bytes(b"\x00" * 18)
+    encoded_file = tmp_dir / "test_speech.imbe"
+    encoded_file.write_bytes(b"\x00" * 18)
 
-        mock_result = MagicMock(returncode=0)
+    mock_result = MagicMock(returncode=0)
 
-        def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
-            # Simulate writing output WAV
-            for arg in cmd:
-                if str(arg).endswith(".wav"):
-                    Path(arg).write_bytes(b"RIFF" + b"\x00" * 100)
-            return mock_result
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        # Simulate writing output WAV
+        for arg in cmd:
+            if str(arg).endswith(".wav"):
+                Path(arg).write_bytes(b"RIFF" + b"\x00" * 100)
+        return mock_result
 
-        with patch("subprocess.run", side_effect=fake_run):
-            output = codec.decode(encoded_file)
-            assert output.suffix == ".wav"
+    with patch("subprocess.run", side_effect=fake_run):
+        output = codec.decode(encoded_file)
+        assert output.suffix == ".wav"
 
 
 # ── Options ──────────────────────────────────────────────────────────────

@@ -185,47 +185,58 @@ def _get_input_channels(opts: IVASEncodeOptions) -> int:
     return _channels_for_format(fmt, opts)
 
 
-def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:
+def _build_ism_flags(opts: IVASEncodeOptions) -> list[str]:
+    """Build encoder flags for ISM format (standalone)."""
+    flags = ["-ism"]
+    if opts.ism_extended:
+        flags.append(f"+{opts.ism_count}")
+    else:
+        flags.append(str(opts.ism_count))
+    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    return flags
+
+
+def _build_ism_sba_flags(opts: IVASEncodeOptions) -> list[str]:
+    """Build encoder flags for ISM+SBA combined format."""
+    sign = "+" if opts.sba_3d else "-"
+    flags = ["-ism_sba", str(opts.ism_count), f"{sign}{opts.sba_order}"]
+    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    return flags
+
+
+def _build_ism_masa_flags(opts: IVASEncodeOptions) -> list[str]:
+    """Build encoder flags for ISM+MASA combined format."""
+    flags = ["-ism_masa", str(opts.ism_count), str(opts.masa_channels)]
+    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    if opts.masa_metadata_file:
+        flags.append(opts.masa_metadata_file)
+    return flags
+
+
+def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:  # noqa: PLR0911
     """Build encoder flags for the selected audio format."""
     fmt = opts.audio_format.lower()
-    flags: list[str] = []
 
     if fmt == "stereo":
-        flags.append("-stereo")
-    elif fmt.startswith("ism") and not fmt.startswith("ism_"):
-        flags.append("-ism")
-        if opts.ism_extended:
-            flags.append(f"+{opts.ism_count}")
-        else:
-            flags.append(str(opts.ism_count))
-        flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
-    elif fmt.startswith("sba"):
+        return ["-stereo"]
+    if fmt.startswith("ism") and not fmt.startswith("ism_"):
+        return _build_ism_flags(opts)
+    if fmt.startswith("sba"):
         sign = "+" if opts.sba_3d else "-"
-        flags.extend(["-sba", f"{sign}{opts.sba_order}"])
-    elif fmt.startswith("masa"):
-        flags.extend(["-masa", str(opts.masa_channels)])
+        return ["-sba", f"{sign}{opts.sba_order}"]
+    if fmt.startswith("masa"):
+        flags = ["-masa", str(opts.masa_channels)]
         if opts.masa_metadata_file:
             flags.append(opts.masa_metadata_file)
-    elif fmt.startswith("mc"):
-        flags.extend(["-mc", opts.mc_config])
-    elif fmt == "ism_sba":
-        sign = "+" if opts.sba_3d else "-"
-        flags.extend(["-ism_sba", str(opts.ism_count), f"{sign}{opts.sba_order}"])
-        flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
-    elif fmt == "ism_masa":
-        flags.extend(
-            [
-                "-ism_masa",
-                str(opts.ism_count),
-                str(opts.masa_channels),
-            ]
-        )
-        flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
-        if opts.masa_metadata_file:
-            flags.append(opts.masa_metadata_file)
+        return flags
+    if fmt.startswith("mc"):
+        return ["-mc", opts.mc_config]
+    if fmt == "ism_sba":
+        return _build_ism_sba_flags(opts)
+    if fmt == "ism_masa":
+        return _build_ism_masa_flags(opts)
     # mono is default, no flag needed
-
-    return flags
+    return []
 
 
 @registry.register
@@ -633,46 +644,63 @@ class IVASCodec(CodecProtocol):
         MONO OutputConf with EVS-mono bitstreams). All other output
         configs use IVAS mode.
         """
-        cmd = [str(self._decoder_file())]
+        if opts.output_config.upper() == "MONO":
+            return self._build_decode_evs_cmd(encoded_file, output_file, opts)
+        return self._build_decode_ivas_cmd(encoded_file, output_file, opts)
 
-        is_evs_mode = opts.output_config.upper() == "MONO"
+    def _build_decode_evs_cmd(
+        self,
+        encoded_file: Path,
+        output_file: Path,
+        opts: IVASDecodeOptions,
+    ) -> list[str]:
+        """Build EVS-mode decoder command (mono output)."""
+        cmd = [str(self._decoder_file()), "-evs"]
 
-        # EVS mode flag
-        if is_evs_mode:
-            cmd.append("-evs")
-
-        # Bitstream format
         if opts.bitstream_format == "mime":
             cmd.append("-mime")
 
-        # Delay compensation
         if not opts.delay_compensation:
             cmd.append("-no_delay_cmp")
 
-        # Rendering options (IVAS mode only)
-        if not is_evs_mode:
-            if opts.hrtf_file:
-                cmd.extend(["-hrtf", opts.hrtf_file])
-            if opts.head_tracking_file:
-                cmd.extend(["-T", opts.head_tracking_file])
-            if opts.tracking_type:
-                cmd.extend(["-otr", opts.tracking_type])
-            if opts.render_config_file:
-                cmd.extend(["-render_config", opts.render_config_file])
-            if opts.room_size:
-                cmd.extend(["-room_size", opts.room_size])
-
-            # Output config
-            cmd.append(opts.output_config.upper())
-
-        # Sample rate (in kHz)
         sr = opts.sample_rate or 48000
         cmd.append(str(sr // 1000))
-
-        # Input and output files
         cmd.append(str(encoded_file))
         cmd.append(str(output_file))
+        return cmd
 
+    def _build_decode_ivas_cmd(
+        self,
+        encoded_file: Path,
+        output_file: Path,
+        opts: IVASDecodeOptions,
+    ) -> list[str]:
+        """Build IVAS-mode decoder command (all output configs except MONO)."""
+        cmd = [str(self._decoder_file())]
+
+        if opts.bitstream_format == "mime":
+            cmd.append("-mime")
+
+        if not opts.delay_compensation:
+            cmd.append("-no_delay_cmp")
+
+        if opts.hrtf_file:
+            cmd.extend(["-hrtf", opts.hrtf_file])
+        if opts.head_tracking_file:
+            cmd.extend(["-T", opts.head_tracking_file])
+        if opts.tracking_type:
+            cmd.extend(["-otr", opts.tracking_type])
+        if opts.render_config_file:
+            cmd.extend(["-render_config", opts.render_config_file])
+        if opts.room_size:
+            cmd.extend(["-room_size", opts.room_size])
+
+        cmd.append(opts.output_config.upper())
+
+        sr = opts.sample_rate or 48000
+        cmd.append(str(sr // 1000))
+        cmd.append(str(encoded_file))
+        cmd.append(str(output_file))
         return cmd
 
     def _run(self, cmd: list[str], operation: str) -> None:
@@ -728,43 +756,38 @@ class IVASCodec(CodecProtocol):
         cmd.extend(["-o", str(output_file)])
         cmd.extend(["-of", opts.output_format])
 
-        if opts.sample_rate_khz is not None:
-            cmd.extend(["-fs", str(opts.sample_rate_khz)])
+        # Optional flags (condition, key, value_or_none)
+        optional_flags: list[tuple[bool, str, str | None]] = [
+            (opts.sample_rate_khz is not None, "-fs", str(opts.sample_rate_khz) if opts.sample_rate_khz is not None else None),
+            (opts.frame_size_ms != 20, "-fr", str(opts.frame_size_ms)),
+            (bool(opts.hrtf_file), "-hrtf", opts.hrtf_file),
+            (bool(opts.head_tracking_file), "-T", opts.head_tracking_file),
+            (bool(opts.tracking_type), "-otr", opts.tracking_type),
+            (bool(opts.render_config_file), "-render_config", opts.render_config_file),
+            (bool(opts.room_size), "-room_size", opts.room_size),
+            (opts.non_diegetic_pan is not None, "-non_diegetic_pan", str(opts.non_diegetic_pan) if opts.non_diegetic_pan is not None else None),
+            (bool(opts.external_orientation_file), "-exof", opts.external_orientation_file),
+            (opts.acoustic_env_id is not None, "-aeid", str(opts.acoustic_env_id) if opts.acoustic_env_id is not None else None),
+            (bool(opts.lfe_position), "-lp", opts.lfe_position),
+            (bool(opts.lfe_panning_matrix_file), "-lm", opts.lfe_panning_matrix_file),
+            (opts.metadata_sync_delay_ms != 0.0, "-smd", str(opts.metadata_sync_delay_ms)),
+            (opts.input_gain is not None, "-g", str(opts.input_gain) if opts.input_gain is not None else None),
+            (opts.no_delay_compensation, "-no_delay_cmp", None),
+            (opts.complexity_level != 3, "-level", str(opts.complexity_level)),
+        ]
 
-        if opts.frame_size_ms != 20:
-            cmd.extend(["-fr", str(opts.frame_size_ms)])
+        for condition, key, value in optional_flags:
+            if not condition:
+                continue
+            if value is None:
+                cmd.append(key)
+            else:
+                cmd.extend([key, value])
 
-        if opts.hrtf_file:
-            cmd.extend(["-hrtf", opts.hrtf_file])
-        if opts.head_tracking_file:
-            cmd.extend(["-T", opts.head_tracking_file])
-        if opts.tracking_type:
-            cmd.extend(["-otr", opts.tracking_type])
-        if opts.render_config_file:
-            cmd.extend(["-render_config", opts.render_config_file])
-        if opts.room_size:
-            cmd.extend(["-room_size", opts.room_size])
-        if opts.non_diegetic_pan is not None:
-            cmd.extend(["-non_diegetic_pan", str(opts.non_diegetic_pan)])
-        if opts.external_orientation_file:
-            cmd.extend(["-exof", opts.external_orientation_file])
+        # Directivity pattern IDs (potentially multiple)
         if opts.directivity_pattern_ids:
             for pid in opts.directivity_pattern_ids:
                 cmd.extend(["-dpid", str(pid)])
-        if opts.acoustic_env_id is not None:
-            cmd.extend(["-aeid", str(opts.acoustic_env_id)])
-        if opts.lfe_position:
-            cmd.extend(["-lp", opts.lfe_position])
-        if opts.lfe_panning_matrix_file:
-            cmd.extend(["-lm", opts.lfe_panning_matrix_file])
-        if opts.metadata_sync_delay_ms != 0.0:
-            cmd.extend(["-smd", str(opts.metadata_sync_delay_ms)])
-        if opts.input_gain is not None:
-            cmd.extend(["-g", str(opts.input_gain)])
-        if opts.no_delay_compensation:
-            cmd.append("-no_delay_cmp")
-        if opts.complexity_level != 3:
-            cmd.extend(["-level", str(opts.complexity_level)])
 
         return cmd
 

@@ -212,6 +212,30 @@ def test_default_bitrate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
 # ── All-bitrates roundtrip — all codecs ───────────────────────────────────
 
 
+def _get_skip_bitrates(codec_name: str) -> set[float]:
+    """Return bitrates to skip for the given codec.
+
+    Some bitrates require special options (e.g. EVS 5.9 needs DTX)
+    or are invalid at the default sample rate.
+    """
+    if codec_name == "evs":
+        # EVS at 8kHz (NB) only supports 5.9-24.4 kbps; higher rates need wider bandwidth
+        return {5.9, 32.0, 48.0, 64.0, 96.0, 128.0}
+    if codec_name == "lc3plus":
+        return {128.0}  # 128kbps too high for 8kHz (first sample rate in supported_sample_rates)
+    if codec_name == "sbc":
+        return {345.0}  # 345kbps (bitpool 128) invalid at 16kHz
+    if codec_name == "g7221":
+        return {48.0}  # 48kbps only valid for 14kHz Annex C
+    if codec_name == "mp3":
+        return set()  # All MP3 bitrates valid
+    if codec_name == "ivas":
+        # IVAS mono (default format): only EVS primary bitrates 5.9-24.4 valid
+        # Higher bitrates require multi-channel formats; 5.9 needs DTX
+        return {5.9, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0, 160.0, 192.0, 256.0, 384.0, 512.0}
+    return set()
+
+
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
 def test_all_bitrates_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     """Each codec: roundtrip at every supported bitrate."""
@@ -220,23 +244,7 @@ def test_all_bitrates_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     if not codec.is_installed:
         pytest.skip(f"{codec_name} not installed")
 
-    # Some bitrates require special options (e.g. EVS 5.9 needs DTX)
-    skip_bitrates: set[float] = set()
-    if codec_name == "evs":
-        # EVS at 8kHz (NB) only supports 5.9-24.4 kbps; higher rates need wider bandwidth
-        skip_bitrates = {5.9, 32.0, 48.0, 64.0, 96.0, 128.0}
-    elif codec_name == "lc3plus":
-        skip_bitrates = {128.0}  # 128kbps too high for 8kHz (first sample rate in supported_sample_rates)
-    elif codec_name == "sbc":
-        skip_bitrates = {345.0}  # 345kbps (bitpool 128) invalid at 16kHz
-    elif codec_name == "g7221":
-        skip_bitrates = {48.0}  # 48kbps only valid for 14kHz Annex C
-    elif codec_name == "mp3":
-        skip_bitrates = set()  # All MP3 bitrates valid
-    elif codec_name == "ivas":
-        # IVAS mono (default format): only EVS primary bitrates 5.9–24.4 valid
-        # Higher bitrates require multi-channel formats; 5.9 needs DTX
-        skip_bitrates = {5.9, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0, 160.0, 192.0, 256.0, 384.0, 512.0}
+    skip_bitrates = _get_skip_bitrates(codec_name)
 
     sr = codec.supported_sample_rates[0]
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -870,7 +878,7 @@ def test_ivas_cross_format_decode(tmp_dir: Path, enc_format: str, enc_channels: 
         tmp_dir / f"dec_{enc_format}_to_{output_config}.wav",
         opts=decode_opts,
     )
-    # Just verify output exists and is valid WAV
+    # Verify output exists and has valid WAV format
     assert decoded.is_file()
     info = sf.info(str(decoded))
     assert info.duration > 0

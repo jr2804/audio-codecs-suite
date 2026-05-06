@@ -21,14 +21,11 @@ from audio_codecs_suite.io.audio import (
 )
 
 
-class TestAudioInfo:
-    """Tests for AudioInfo dataclass."""
-
-    def test_fields(self) -> None:
-        info = AudioInfo(sample_rate=16000, channels=1, frames=16000, subtype="PCM_16", duration=1.0)
-        assert info.sample_rate == 16000
-        assert info.channels == 1
-        assert info.duration == 1.0
+def test_audio_info_fields() -> None:
+    info = AudioInfo(sample_rate=16000, channels=1, frames=16000, subtype="PCM_16", duration=1.0)
+    assert info.sample_rate == 16000
+    assert info.channels == 1
+    assert info.duration == 1.0
 
 
 class TestAudioData:
@@ -176,13 +173,10 @@ class TestWriteAudio:
         assert path.exists()
 
 
-class TestGenerateTestWav:
-    """Tests for generate_test_wav."""
-
-    def test_generates_valid_wav(self, tmp_dir: Path) -> None:
-        path = generate_test_wav(tmp_dir / "test.wav", frequency=1000, duration=0.1, sample_rate=8000)
-        assert path.exists()
-        info = read_audio_info(path)
-        assert info.sample_rate == 8000
-        assert info.channels == 1
-        assert info.duration == pytest.approx(0.1, abs=0.01)
+def test_generate_test_wav(tmp_dir: Path) -> None:
+    path = generate_test_wav(tmp_dir / "test.wav", frequency=1000, duration=0.1, sample_rate=8000)
+    assert path.exists()
+    info = read_audio_info(path)
+    assert info.sample_rate == 8000
+    assert info.channels == 1
+    assert info.duration == pytest.approx(0.1, abs=0.01)

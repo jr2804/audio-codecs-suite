@@ -57,13 +57,11 @@ class TestSetupCommand:
         assert result.exit_code == 1
 
 
-class TestStatusCommand:
-    """Tests for the 'status' command."""
-
-    def test_status(self) -> None:
-        result = runner.invoke(app, ["status"])
-        assert result.exit_code == 0
-        assert "Installed" in result.output or "installed" in result.output.lower()
+def test_status_command() -> None:
+    """Test the 'status' command."""
+    result = runner.invoke(app, ["status"])
+    assert result.exit_code == 0
+    assert "Installed" in result.output or "installed" in result.output.lower()
 
 
 class TestEvaluateCommand:

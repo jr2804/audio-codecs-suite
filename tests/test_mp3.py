@@ -102,17 +102,15 @@ class TestMP3EncodeArgs:
             assert args[idx_m + 1] == "m"
 
 
-class TestMP3DecodeArgs:
+def test_mp3_decode_args() -> None:
     """Tests for decode argument building."""
-
-    def test_basic_decode(self) -> None:
-        codec = MP3Codec.__new__(MP3Codec)
-        with patch.object(codec, "_decoder_file", return_value=Path("/bin/mpg123")):
-            args = codec.decode_args(Path("/in.mp3"), Path("/out.wav"))
-            assert args[0] == "/bin/mpg123"
-            assert "-w" in args
-            assert "/out.wav" in args
-            assert "/in.mp3" in args
+    codec = MP3Codec.__new__(MP3Codec)
+    with patch.object(codec, "_decoder_file", return_value=Path("/bin/mpg123")):
+        args = codec.decode_args(Path("/in.mp3"), Path("/out.wav"))
+        assert args[0] == "/bin/mpg123"
+        assert "-w" in args
+        assert "/out.wav" in args
+        assert "/in.mp3" in args
 
 
 class TestMP3Provider:
@@ -133,10 +131,8 @@ class TestMP3Provider:
         assert "LGPL" in text
 
 
-class TestMP3Registry:
+def test_mp3_codec_registered() -> None:
     """Tests for codec registry integration."""
-
-    def test_codec_registered(self) -> None:
-        codec = registry.get("mp3")
-        assert codec is not None
-        assert codec.name == "mp3"
+    codec = registry.get("mp3")
+    assert codec is not None
+    assert codec.name == "mp3"

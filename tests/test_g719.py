@@ -92,74 +92,71 @@ class TestG719EncodeArgs:
 # ── Decode args ──────────────────────────────────────────────────────────
 
 
-class TestG719DecodeArgs:
-    def test_decode_args(self, codec: G719Codec) -> None:
-        cmd = codec.decode_args(Path("/in.g719"), Path("/out.raw"))
-        assert str(codec._decoder_file()) in cmd[0]
-        assert "-q" in cmd
-        assert "-i" in cmd
-        assert str(Path("/in.g719")) in cmd
-        assert "-o" in cmd
-        assert str(Path("/out.raw")) in cmd
+def test_g719_decode_args(codec: G719Codec) -> None:
+    cmd = codec.decode_args(Path("/in.g719"), Path("/out.raw"))
+    assert str(codec._decoder_file()) in cmd[0]
+    assert "-q" in cmd
+    assert "-i" in cmd
+    assert str(Path("/in.g719")) in cmd
+    assert "-o" in cmd
+    assert str(Path("/out.raw")) in cmd
 
 
 # ── Encode auto-output ───────────────────────────────────────────────────
 
 
-class TestG719EncodeAutoOutput:
-    def test_auto_output_extension(self, codec: G719Codec, tmp_dir: Path) -> None:
-        codec._bin_dir = tmp_dir  # type: ignore[assignment]
-        encoder = tmp_dir / "encoder"
-        encoder.write_text("#!/bin/bash\ntouch $@")
-        encoder.chmod(0o755)
+def test_g719_encode_auto_output_extension(codec: G719Codec, tmp_dir: Path) -> None:
+    codec._bin_dir = tmp_dir  # type: ignore[assignment]
+    encoder = tmp_dir / "encoder"
+    encoder.write_text("#!/bin/bash\ntouch $@")
+    encoder.chmod(0o755)
 
-        # Create a valid WAV file
+    # Create a valid WAV file
 
-        input_file = tmp_dir / "test_speech.wav"
-        samples = np.zeros(16000, dtype=np.float64)  # 1s silence at 16kHz
-        sf.write(str(input_file), samples, 16000, subtype="PCM_16")
+    input_file = tmp_dir / "test_speech.wav"
+    samples = np.zeros(16000, dtype=np.float64)  # 1s silence at 16kHz
+    sf.write(str(input_file), samples, 16000, subtype="PCM_16")
 
-        mock_result = MagicMock(returncode=0)
+    mock_result = MagicMock(returncode=0)
 
-        def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
-            for arg in cmd:
-                if str(arg).endswith(".g719"):
-                    Path(arg).write_bytes(b"\x00" * 100)
-            return mock_result
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        for arg in cmd:
+            if str(arg).endswith(".g719"):
+                Path(arg).write_bytes(b"\x00" * 100)
+        return mock_result
 
-        with patch("subprocess.run", side_effect=fake_run):
-            output = codec.encode(input_file, G719EncodeOptions(bitrate=48.0))
-            assert output.suffix == ".g719"
-            assert output.stem.startswith("test_speech")
+    with patch("subprocess.run", side_effect=fake_run):
+        output = codec.encode(input_file, G719EncodeOptions(bitrate=48.0))
+        assert output.suffix == ".g719"
+        assert output.stem.startswith("test_speech")
 
 
 # ── Decode auto-output ───────────────────────────────────────────────────
 
 
-class TestG719DecodeAutoOutput:
-    def test_auto_output_extension(self, codec: G719Codec, tmp_dir: Path) -> None:
-        codec._bin_dir = tmp_dir  # type: ignore[assignment]
-        decoder = tmp_dir / "decoder"
-        decoder.write_text("#!/bin/bash\ntouch $@")
-        decoder.chmod(0o755)
+def test_g719_decode_auto_output_extension(codec: G719Codec, tmp_dir: Path) -> None:
+    codec._bin_dir = tmp_dir  # type: ignore[assignment]
+    decoder = tmp_dir / "decoder"
+    decoder.write_text("#!/bin/bash\ntouch $@")
+    decoder.chmod(0o755)
 
-        encoded_file = tmp_dir / "test_speech.g719"
-        encoded_file.write_bytes(b"\x00" * 100)
+    encoded_file = tmp_dir / "test_speech.g719"
+    encoded_file.write_bytes(b"\x00" * 100)
 
-        mock_result = MagicMock(returncode=0)
+    mock_result = MagicMock(returncode=0)
 
-        def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
-            for arg in cmd:
-                if str(arg).endswith(".raw"):
-                    Path(arg).write_bytes(b"\x00" * 200)
-            return mock_result
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        for arg in cmd:
+            if str(arg).endswith(".raw"):
+                Path(arg).write_bytes(b"\x00" * 200)
+        return mock_result
 
-        with (
-            patch("subprocess.run", side_effect=fake_run),
-            patch("numpy.fromfile", return_value=__import__("numpy").zeros(100, dtype=__import__("numpy").int16)),
-        ):
-            output = codec.decode(encoded_file)
-            assert output.suffix == ".wav"
+    with (
+        patch("subprocess.run", side_effect=fake_run),
+        patch("numpy.fromfile", return_value=__import__("numpy").zeros(100, dtype=__import__("numpy").int16)),
+    ):
+        output = codec.decode(encoded_file)
+        assert output.suffix == ".wav"
 
 
 # ── Options ──────────────────────────────────────────────────────────────

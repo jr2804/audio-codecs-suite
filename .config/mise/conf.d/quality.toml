@@ -38,7 +38,7 @@ run = [
 [tasks.slop-detect]
 description = "Run AI slop detector analysis"
 run = [
-  "slop-detector --init",
-  "slop-detector --project . --cross-file --json",
-  "slop-detector --project . --self-calibrate --apply-calibration --json"
+  "uvx ai-slop-detector --init",
+  "uvx ai-slop-detector --project . --cross-file --json",
+  "uvx ai-slop-detector --project . --self-calibrate --apply-calibration --json"
 ]

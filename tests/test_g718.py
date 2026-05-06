@@ -116,60 +116,58 @@ class TestG718DecodeArgs:
 # ── Encode auto-output ───────────────────────────────────────────────────
 
 
-class TestG718EncodeAutoOutput:
-    def test_auto_output_extension(self, codec: G718Codec, tmp_dir: Path) -> None:
-        codec._bin_dir = tmp_dir  # type: ignore[assignment]
-        encoder = tmp_dir / "vbr_enc"
-        encoder.write_text("#!/bin/bash\ntouch $@")
-        encoder.chmod(0o755)
+def test_g718_encode_auto_output_extension(codec: G718Codec, tmp_dir: Path) -> None:
+    codec._bin_dir = tmp_dir  # type: ignore[assignment]
+    encoder = tmp_dir / "vbr_enc"
+    encoder.write_text("#!/bin/bash\ntouch $@")
+    encoder.chmod(0o755)
 
-        # Create a valid WAV file
+    # Create a valid WAV file
 
-        input_file = tmp_dir / "test_speech.wav"
-        samples = np.zeros(8000, dtype=np.float64)  # 1s silence at 8kHz
-        sf.write(str(input_file), samples, 8000, subtype="PCM_16")
+    input_file = tmp_dir / "test_speech.wav"
+    samples = np.zeros(8000, dtype=np.float64)  # 1s silence at 8kHz
+    sf.write(str(input_file), samples, 8000, subtype="PCM_16")
 
-        mock_result = MagicMock(returncode=0)
+    mock_result = MagicMock(returncode=0)
 
-        def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
-            for arg in cmd:
-                if str(arg).endswith(".g718"):
-                    Path(arg).write_bytes(b"\x00" * 100)
-            return mock_result
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        for arg in cmd:
+            if str(arg).endswith(".g718"):
+                Path(arg).write_bytes(b"\x00" * 100)
+        return mock_result
 
-        with patch("subprocess.run", side_effect=fake_run):
-            output = codec.encode(input_file, G718EncodeOptions(bitrate=32.0))
-            assert output.suffix == ".g718"
-            assert output.stem.startswith("test_speech")
+    with patch("subprocess.run", side_effect=fake_run):
+        output = codec.encode(input_file, G718EncodeOptions(bitrate=32.0))
+        assert output.suffix == ".g718"
+        assert output.stem.startswith("test_speech")
 
 
 # ── Decode auto-output ───────────────────────────────────────────────────
 
 
-class TestG718DecodeAutoOutput:
-    def test_auto_output_extension(self, codec: G718Codec, tmp_dir: Path) -> None:
-        codec._bin_dir = tmp_dir  # type: ignore[assignment]
-        decoder = tmp_dir / "vbr_dec"
-        decoder.write_text("#!/bin/bash\ntouch $@")
-        decoder.chmod(0o755)
+def test_g718_decode_auto_output_extension(codec: G718Codec, tmp_dir: Path) -> None:
+    codec._bin_dir = tmp_dir  # type: ignore[assignment]
+    decoder = tmp_dir / "vbr_dec"
+    decoder.write_text("#!/bin/bash\ntouch $@")
+    decoder.chmod(0o755)
 
-        encoded_file = tmp_dir / "test_speech.g718"
-        encoded_file.write_bytes(b"\x00" * 100)
+    encoded_file = tmp_dir / "test_speech.g718"
+    encoded_file.write_bytes(b"\x00" * 100)
 
-        mock_result = MagicMock(returncode=0)
+    mock_result = MagicMock(returncode=0)
 
-        def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
-            for arg in cmd:
-                if str(arg).endswith(".raw"):
-                    Path(arg).write_bytes(b"\x00" * 200)
-            return mock_result
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        for arg in cmd:
+            if str(arg).endswith(".raw"):
+                Path(arg).write_bytes(b"\x00" * 200)
+        return mock_result
 
-        with (
-            patch("subprocess.run", side_effect=fake_run),
-            patch("numpy.fromfile", return_value=__import__("numpy").zeros(100, dtype=__import__("numpy").int16)),
-        ):
-            output = codec.decode(encoded_file)
-            assert output.suffix == ".wav"
+    with (
+        patch("subprocess.run", side_effect=fake_run),
+        patch("numpy.fromfile", return_value=__import__("numpy").zeros(100, dtype=__import__("numpy").int16)),
+    ):
+        output = codec.decode(encoded_file)
+        assert output.suffix == ".wav"
 
 
 # ── Options ──────────────────────────────────────────────────────────────
