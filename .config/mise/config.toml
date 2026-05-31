@@ -20,6 +20,7 @@ ripgrep = "latest"
 "github:brechtsanders/winlibs_mingw" = { version = "latest", asset_pattern = "*i686-posix-dwarf*.zip" }
 cmake = "latest"
 "pipx:ai-slop-detector[all]" = "latest"
+"github:gastownhall/beads" = "latest"
 
 [settings.npm]
 package_manager = "bun"
