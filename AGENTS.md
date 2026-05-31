@@ -17,7 +17,7 @@ mise up           # Update all mise tools / dev dependencies to latest versions 
 mise test         # pytest with coverage (100% requirement)
 mise lint         # ruff check
 mise format       # ruff format
-mise typecheck    # ty type checker (106 expected diagnostics)
+mise typecheck    # ty type checker (see Known Issues below)
 mise format-md    # mdformat for Markdown files
 
 # Build individual codecs
@@ -104,8 +104,23 @@ Pre-requisites on Windows:
 - For any Python code, guidelines from skill `python-ultimate` must be followed.
 - Code quality checks should be performed on a regular basis, in particular when committing code or creating a pull request:
   - `mise lint` — ruff format + ruff check (fast)
-  - `mise typecheck` — `ty check src tests` (type annotation verification; 106 expected diagnostics for LSP-compliant overrides, not bugs)
+  - `mise typecheck` — `ty check src tests` (~260 baseline diagnostics for LSP-compliant overrides, not bugs)
   - `mise test` — pytest (full suite)
+
+## Known Pre-existing Issues
+
+The following lint/typecheck warnings are pre-existing and should NOT be fixed as part of unrelated PRs:
+
+- **PLR0911** in `tests/test_smoke.py:215` — `_get_skip_bitrates()` has 7 return statements (limit: 6). This will be resolved when acs-iiz converts the function to xfail markers.
+- **ty ~260 diagnostics** — Mostly `unresolved-attribute`, `invalid-parameter-default`, and `invalid-method-override` from strict LSP-compliant type checking. These are annotation gaps, not bugs.
+
+## Commits and Conventions
+
+- **Always commit `.beads/` changes alongside code** — beads state files (`issues.jsonl`, `interactions.jsonl`) must be committed in the same PR or follow-up commit.
+- **`# noqa` suppressions must include a reason** — e.g. `# noqa: S603 shell=False, list argv only`. Never add bare `# noqa` without explaining why the suppression is safe.
+- **Patching convention** — Provider-specific C source patches go in `patches/` as unified diff files. Apply them at build time via `apply_patch()` from `setup/providers/_patch.py`. For small inline patches, use Python string replacement in the provider's `_patch_*()` method.
+- **Pre-built binaries are preferred** — If a codec ships pre-built binaries for the target platform, use those. Source build is the fallback when no pre-built is available.
+- **`rtk` wraps verbose git commands** — Use `rtk git diff`, `rtk git log`, `rtk git push` etc. to reduce token waste in agent context.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
 ## Beads Issue Tracker
