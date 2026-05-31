@@ -20,9 +20,6 @@ import soundfile as sf
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import CodecProtocol, DecodeOptions, EncodeOptions
 from audio_codecs_suite.core.options import (
-    AMRDecodeOptions,
-    AMRWBDecodeOptions,
-    G722DecodeOptions,
     SampleRateOptions,
 )
 from audio_codecs_suite.core.runners import run_codec_command
@@ -35,13 +32,6 @@ from audio_codecs_suite.io.audio import resample, to_int16
 from audio_codecs_suite.setup.platform import detect_platform, exe_name
 
 logger = logging.getLogger(__name__)
-
-# Map codec name → default decode options for codecs with no configurable decode params
-_DEFAULT_DECODE_OPTS: dict[str, DecodeOptions] = {
-    "amr": AMRDecodeOptions(),
-    "amr-wb": AMRWBDecodeOptions(),
-    "g722": G722DecodeOptions(),
-}
 
 
 class SubprocessCodec(CodecProtocol):
@@ -249,10 +239,6 @@ class SubprocessCodec(CodecProtocol):
 
     def _default_decode_opts(self) -> DecodeOptions:
         """Return default decode options for this codec."""
-        default = _DEFAULT_DECODE_OPTS.get(self.name)
-        if default is not None:
-            return default
-        # For codecs not in the map, try constructing the default
         try:
             return self.DecodeOptions()  # type: ignore[call-arg]
         except TypeError:

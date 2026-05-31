@@ -1,0 +1,24 @@
+--- a/gcc/makefile.gcc
++++ b/gcc/makefile.gcc
+@@ -1,5 +1,5 @@
+ CC = gcc
+-CFLAGS = -O3 -w -I../src/include -I../basicop
++CFLAGS = -fcommon -O3 -w -I../src/include -I../basicop
+ LDFLAGS =
+ 
+ all: encoder decoder
+@@ -43,7 +43,7 @@
+ ../basicop/enh40.o 
+ 
+ 
+-	$(CC) $(CFLAGS) -o ../out/$@ $^ $(LD_FLAGS)
++	$(CC) $(CFLAGS) -o ../out/$@ $^ $(LDFLAGS)
+ 
+ decoder: \
+ ../src/decoder/decode_frame.o \
+@@ -81,4 +81,4 @@
+ ../basicop/enh40.o 
+ 
+ 
+-	$(CC) $(CFLAGS) -o ../out/$@ $^ $(LD_FLAGS)
++	$(CC) $(CFLAGS) -o ../out/$@ $^ $(LDFLAGS)

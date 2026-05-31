@@ -109,6 +109,9 @@ class G7221Provider(SetupProvider):
         # Patch for modern GCC: rename STL round() → itu_round()
         self._patch_stl_round(fixed_dir)
 
+        # Patch typedef.h for MinGW GCC (Word16/Flag undefined on Windows)
+        self._patch_typedef_for_mingw(fixed_dir)
+
         return fixed_dir
 
     @override
@@ -174,3 +177,42 @@ class G7221Provider(SetupProvider):
                     continue
                 text = re.sub(r"\bround\b", "itu_round", text)
                 f.write_text(text)
+
+    @staticmethod
+    def _patch_typedef_for_mingw(source_dir: Path) -> None:
+        """Patch typedef.h to define types for MinGW GCC on Windows.
+
+        The ITU-T STL typedef.h only defines Word16/Word32/Flag inside
+        #if guards for MSVC, Cygwin, Sun, and Unix.  MinGW GCC defines
+        neither __CYGWIN__ nor __unix__, so none of the guards match and
+        the types are never defined — causing compile errors with GCC 16+
+        which is stricter about implicit int.
+
+        Fix: add a catch-all #else block with the standard typedefs.
+        """
+        typedef_h = source_dir / "common" / "stl" / "typedef.h"
+        if not typedef_h.is_file():
+            return
+
+        text = typedef_h.read_text()
+        if "#else" in text and "Word16" in text.split("#else")[-1]:
+            return
+
+        old = "#elif defined(__unix__) || defined(__unix)\ntypedef signed char Word8;\ntypedef short Word16;\ntypedef int Word32;\ntypedef int Flag;\n\n#endif"
+        new = (
+            "#elif defined(__unix__) || defined(__unix)\n"
+            "typedef signed char Word8;\n"
+            "typedef short Word16;\n"
+            "typedef int Word32;\n"
+            "typedef int Flag;\n"
+            "\n"
+            "#else\n"
+            "typedef signed char Word8;\n"
+            "typedef short Word16;\n"
+            "typedef int Word32;\n"
+            "typedef int Flag;\n"
+            "\n"
+            "#endif"
+        )
+        if old in text:
+            typedef_h.write_text(text.replace(old, new))

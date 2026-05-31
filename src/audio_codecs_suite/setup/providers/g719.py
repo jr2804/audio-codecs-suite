@@ -1,7 +1,7 @@
 """Per-codec download and build recipes for G.719.
 
 Downloads the ITU-T G.719 (2008-06) fixed-point source,
-applies patches for modern GCC compatibility (-fcommon),
+applies patches for modern GCC compatibility via ``patches/g719-makefile.patch``,
 and builds encoder/decoder executables.
 
 Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
@@ -9,7 +9,6 @@ Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
 
 from __future__ import annotations
 
-import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -21,6 +20,9 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
+from audio_codecs_suite.setup.providers._patch import apply_patch
+
+_PATCHES_DIR = Path(__file__).resolve().parent.parent.parent.parent / "patches"
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.719-200806-I!!SOFT-ZST-E&type=items"
 
@@ -85,12 +87,12 @@ class G719Provider(SetupProvider):
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
         gcc_dir = source_dir / "gcc"
-        makefile = gcc_dir / "makefile.gcc"
 
-        self._patch_makefile(makefile)
+        self._apply_patches(gcc_dir)
 
+        math_flags = " ".join(math_lib_flag())
         run_build_command(
-            [*make_command(), "-f", "makefile.gcc"],
+            [*make_command(), "-f", "makefile.gcc"] + (["LDFLAGS=" + math_flags] if math_flags else []),
             codec_name=self.codec_name,
             cwd=gcc_dir,
         )
@@ -122,38 +124,17 @@ class G719Provider(SetupProvider):
             "Reference: https://www.itu.int/rec/T-REC-G.719\n"
         )
 
-    @staticmethod
-    def _patch_makefile(makefile: Path) -> None:
-        """Patch ITU makefile for modern GCC and cross-platform build."""
-        if not makefile.is_file():
-            return
+    def _apply_patches(self, gcc_dir: Path) -> None:
+        """Apply patches for modern GCC compatibility.
 
-        text = makefile.read_text()
+        Applies ``patches/g719-makefile.patch`` which adds ``-fcommon`` to
+        CFLAGS and fixes the ``$(LD_FLAGS)`` → ``$(LDFLAGS)`` typo in the
+        upstream ITU-T Makefile.
 
-        # Add -fcommon for modern GCC (old C code with tentative definitions in headers)
-        if "-fcommon" not in text:
-            text = re.sub(
-                r"(CFLAGS\s*[+?]?=\s*)",
-                r"\1-fcommon ",
-                text,
-                count=1,
-            )
-
-        # Fix: original makefile uses $(LD_FLAGS) but defines $(LDFLAGS)
-        text = text.replace("$(LD_FLAGS)", "$(LDFLAGS)")
-
-        # Add platform-correct math library flag (-lm on Unix, nothing on Windows)
-        math_flags = " ".join(math_lib_flag())
-        if "-lm" in text:
-            # Replace hardcoded -lm with platform-aware version
-            text = text.replace("-lm", math_flags)
-        elif "LDFLAGS" in text and math_flags:
-            # Append math flag to LDFLAGS
-            text = re.sub(
-                r"(LDFLAGS\s*[+?]?=\s*)(.*)",
-                rf"\1\2 {math_flags}",
-                text,
-                count=1,
-            )
-
-        makefile.write_text(text)
+        The math library flag (``-lm`` on Unix, empty on Windows) is passed
+        on the ``make`` command line via ``LDFLAGS=`` rather than patching
+        the file, since it is platform-dependent.
+        """
+        patch_file = _PATCHES_DIR / "g719-makefile.patch"
+        if patch_file.is_file():
+            apply_patch(patch_file, gcc_dir / "..", codec_name=self.codec_name)
