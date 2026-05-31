@@ -24,7 +24,7 @@ from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 _HERE = Path(__file__).parent
-_PKGCONFIG_SHIM = str(_HERE / "_pkgconfig_shim.sh")
+_PKGCONFIG_SHIM = f'"{sys.executable}" "{_HERE / "_pkgconfig_shim.py"}"'
 
 
 @register_provider

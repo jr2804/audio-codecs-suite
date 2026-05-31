@@ -76,6 +76,16 @@ Codecs auto-register via `import audio_codecs_suite.codecs` in `__init__.py`. Ea
 - **git** — for cloning GitHub sources (LC3, LC3plus, Opus, SBC, Codec2)
 - **make or cmake** — depending on codec
 
+### Windows Build Path
+
+**MSYS2 + MinGW is the only supported Windows build toolchain.** MSVC is not supported because 15 of 19 codecs require `make` + `gcc` (autoconf/Makefile-based builds). GCC-specific CFLAGS (`-fcommon`, `-Wall`, `-Wno-*`, `-O4`) are used throughout and are intentional for this toolchain.
+
+Pre-requisites on Windows:
+1. Install [MSYS2](https://www.msys2.org/)
+2. Install MinGW toolchain: `pacman -S mingw-w64-ucrt-x86_64-gcc make`
+3. Add `C:\msys64\mingw64\bin` (or `ucrt64\bin`) to PATH
+4. Providers use `make_command()` from `platform.py` which detects `mingw32-make` automatically
+
 ## Important Constraints
 
 - Reference binaries live in `~/.cache/audio-codecs-suite/<codec>/` — never in the repo

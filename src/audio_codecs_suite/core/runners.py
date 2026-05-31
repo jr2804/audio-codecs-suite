@@ -30,8 +30,11 @@ def run_codec_command(
     Raises:
         CodecError: If the command fails or times out.
     """
+    if not isinstance(cmd, list):
+        msg = "cmd must be a list, never a string (no shell=True)"
+        raise TypeError(msg)
     try:
-        result = subprocess.run(  # noqa: S603
+        result = subprocess.run(  # noqa: S603 shell=False, list argv only
             cmd,
             capture_output=True,
             text=True,
@@ -67,8 +70,11 @@ def run_build_command(
     Raises:
         BuildError: If the command fails or times out.
     """
+    if not isinstance(cmd, list):
+        msg = "cmd must be a list, never a string (no shell=True)"
+        raise TypeError(msg)
     try:
-        result = subprocess.run(  # noqa: S603
+        result = subprocess.run(  # noqa: S603 shell=False, list argv only
             cmd,
             capture_output=True,
             text=True,

@@ -84,7 +84,7 @@ def _download_curl(url: str, dest: Path) -> None:
         raise BuildError("download", f"Cannot download {url}: no downloader available")
 
     try:
-        result = subprocess.run(  # noqa: S603
+        result = subprocess.run(  # noqa: S603 shell=False, list argv only
             [curl_file, "-fsSL", "-o", str(dest), url],
             capture_output=True,
             text=True,
