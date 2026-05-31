@@ -22,8 +22,8 @@ class G729_1Codec(SubprocessCodec):
     G.729.1 supports variable rates from 8 to 32 kbps.
     Sample rate is 16 kHz (wideband output).
 
-    CLI: ``encoder -rXXXXX input.raw output.g7291``
-    CLI: ``decoder -rXXXXX input.g7291 output.raw``
+    CLI: ``encoder -r32000 input.raw output.g7291``
+    CLI: ``decoder -r32000 input.g7291 output.raw``
     """
 
     name: ClassVar[str] = "g7291"

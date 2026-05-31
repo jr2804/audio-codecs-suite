@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import platform
 import shutil
+import sys
 import tarfile
 import tempfile
 import zipfile
@@ -189,10 +190,13 @@ class OpusProvider(SetupProvider):
         # 5. Copy shared libraries
         lib_dir = self.build_dir / "lib"
         lib_dir.mkdir(parents=True, exist_ok=True)
-        for so in staging.rglob("libopus*.so*"):
-            shutil.copy2(str(so), str(lib_dir / so.name))
-        for so in staging.rglob("libogg*.so*"):
-            shutil.copy2(str(so), str(lib_dir / so.name))
+        if sys.platform == "win32":
+            lib_patterns = ["*opus*.dll", "*ogg*.dll"]
+        else:
+            lib_patterns = ["libopus*.so*", "libogg*.so*"]
+        for pattern in lib_patterns:
+            for lib_file in staging.rglob(pattern):
+                shutil.copy2(str(lib_file), str(lib_dir / lib_file.name))
 
         return self._bin_dir
 
