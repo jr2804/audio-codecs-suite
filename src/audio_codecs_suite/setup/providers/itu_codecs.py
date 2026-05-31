@@ -19,6 +19,7 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
+from audio_codecs_suite.setup.providers._git import clone_at_tag
 
 # ── Shared helpers for ITU-T ZIP-download codecs ──────────────────────────
 
@@ -127,6 +128,7 @@ class _STLProvider(SetupProvider):
     _cmake_target: ClassVar[str] = ""
 
     SOURCE_URL = "https://github.com/openitu/STL.git"
+    PINNED_TAG: ClassVar[str] = "v2024"
     PREBUILT_URLS: ClassVar[dict[str, str]] = {}
 
     @property
@@ -144,10 +146,7 @@ class _STLProvider(SetupProvider):
         if source_dir.is_dir():
             return source_dir
 
-        run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
-            codec_name=self.codec_name,
-        )
+        clone_at_tag(self.SOURCE_URL, source_dir, self.PINNED_TAG, codec_name=self.codec_name)
         return source_dir
 
     @override

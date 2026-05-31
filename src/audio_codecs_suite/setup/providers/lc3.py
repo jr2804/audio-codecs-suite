@@ -14,6 +14,7 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name
+from audio_codecs_suite.setup.providers._git import clone_at_tag
 
 
 @register_provider
@@ -29,10 +30,11 @@ class LC3Provider(SetupProvider):
 
     codec_name = "lc3"
     standard_version: ClassVar[str] = "Bluetooth SIG LC3 (Bluetooth 5.2+, 2020)"
-    source_version: ClassVar[str] = "google/liblc3 v1.1.0"
+    source_version: ClassVar[str] = "google/liblc3 v1.1.3"
     required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://github.com/google/liblc3.git"
+    PINNED_TAG: ClassVar[str] = "v1.1.3"
 
     ENCODER_NAME = "elc3"
     DECODER_NAME = "dlc3"
@@ -54,10 +56,7 @@ class LC3Provider(SetupProvider):
         if source_dir.is_dir():
             return source_dir
 
-        run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
-            codec_name=self.codec_name,
-        )
+        clone_at_tag(self.SOURCE_URL, source_dir, self.PINNED_TAG, codec_name=self.codec_name)
         return source_dir
 
     @override

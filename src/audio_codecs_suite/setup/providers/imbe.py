@@ -24,9 +24,12 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name
+from audio_codecs_suite.setup.providers._git import clone_at_commit
 
 _IMBE_VOCODER_REPO = "https://github.com/g4klx/imbe_vocoder.git"
+_IMBE_VOCODER_COMMIT = "8a6800d3"
 _AMBETOOLS_REPO = "https://github.com/g4klx/AMBETools.git"
+_AMBETOOLS_COMMIT = "cc5501bd"
 
 # Standard include paths to search for sndfile.h
 _INCLUDE_SEARCH_PATHS = [
@@ -88,16 +91,10 @@ class IMBEProvider(SetupProvider):
         ambe_dir = source_dir / "AMBETools"
 
         if not imbe_dir.is_dir():
-            run_build_command(
-                ["git", "clone", "--depth", "1", _IMBE_VOCODER_REPO, str(imbe_dir)],
-                codec_name=self.codec_name,
-            )
+            clone_at_commit(_IMBE_VOCODER_REPO, imbe_dir, _IMBE_VOCODER_COMMIT, codec_name=self.codec_name)
 
         if not ambe_dir.is_dir():
-            run_build_command(
-                ["git", "clone", "--depth", "1", _AMBETOOLS_REPO, str(ambe_dir)],
-                codec_name=self.codec_name,
-            )
+            clone_at_commit(_AMBETOOLS_REPO, ambe_dir, _AMBETOOLS_COMMIT, codec_name=self.codec_name)
 
         return source_dir
 

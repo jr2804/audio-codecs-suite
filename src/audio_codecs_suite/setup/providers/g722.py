@@ -13,6 +13,7 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, math_lib_flag
+from audio_codecs_suite.setup.providers._git import clone_at_tag
 
 _G722_CLI_C = r"""
 #include <stdio.h>
@@ -76,9 +77,10 @@ class G722Provider(SetupProvider):
     codec_name = "g722"
     required_tools = frozenset({"make"})
     standard_version: ClassVar[str] = "ITU-T G.722 (11/1988, confirmed 2012)"
-    source_version: ClassVar[str] = "sippy/libg722 (git HEAD)"
+    source_version: ClassVar[str] = "sippy/libg722 v1.2.5"
 
     SOURCE_URL = "https://github.com/sippy/libg722.git"
+    PINNED_TAG: ClassVar[str] = "v1.2.5"
 
     ENCODER_NAME = "g722_encoder"
     DECODER_NAME = "g722_decoder"
@@ -100,10 +102,7 @@ class G722Provider(SetupProvider):
         if source_dir.is_dir():
             return source_dir
 
-        run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
-            codec_name=self.codec_name,
-        )
+        clone_at_tag(self.SOURCE_URL, source_dir, self.PINNED_TAG, codec_name=self.codec_name)
         return source_dir
 
     @override

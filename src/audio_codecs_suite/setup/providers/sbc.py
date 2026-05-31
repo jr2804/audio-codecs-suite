@@ -14,6 +14,7 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name
+from audio_codecs_suite.setup.providers._git import clone_at_commit
 
 
 @register_provider
@@ -31,6 +32,7 @@ class SBCProvider(SetupProvider):
     required_tools = frozenset({"make"})
 
     SOURCE_URL = "https://github.com/google/libsbc.git"
+    PINNED_COMMIT: ClassVar[str] = "6e505650"
 
     ENCODER_NAME = "esbc"
     DECODER_NAME = "dsbc"
@@ -52,10 +54,7 @@ class SBCProvider(SetupProvider):
         if source_dir.is_dir():
             return source_dir
 
-        run_build_command(
-            ["git", "clone", "--depth", "1", self.SOURCE_URL, str(source_dir)],
-            codec_name=self.codec_name,
-        )
+        clone_at_commit(self.SOURCE_URL, source_dir, self.PINNED_COMMIT, codec_name=self.codec_name)
         return source_dir
 
     @override
