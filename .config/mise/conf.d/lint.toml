@@ -6,6 +6,13 @@ run = 'uv run ruff check src tests --fix --unsafe-fixes'
 description = "Run type checker (ty)"
 run = 'uv run ty check src tests'
 
+[tasks.fix]
+description = "Auto-fix lint and format issues"
+run = [
+	"ruff check --fix src tests",
+	"ruff format src tests",
+]
+
 [tasks.spell]
 description = "Run spell checker (codespell)"
 run = "codespell src tests"

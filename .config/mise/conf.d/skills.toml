@@ -12,4 +12,5 @@ run = [
 	"bun x skills add https://github.com/glaforge/deslopify -a universal -y",
 	"bun x skills add https://github.com/s2005/uv-skill -a universal -y",
 	"bun x skills add https://github.com/netresearch/agent-rules-skill -a universal -y",
+	"bun x skills add AbdoKnbGit/opencode-simplify -a universal -y",
 ]
