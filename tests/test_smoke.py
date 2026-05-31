@@ -349,7 +349,6 @@ def test_evs_dtx_roundtrip(tmp_dir: Path) -> None:
     _assert_valid_roundtrip(input_file, decoded)
 
 
-@pytest.mark.xfail(reason="mSBC encode works but dsbc decoder cannot parse mSBC format")
 def test_sbc_msbc_roundtrip(tmp_dir: Path) -> None:
     """SBC in mSBC mode (Bluetooth HFP speech): roundtrip."""
     codec = SBCCodec()

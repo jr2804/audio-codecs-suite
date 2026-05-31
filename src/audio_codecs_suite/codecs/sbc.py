@@ -83,8 +83,6 @@ class SBCCodec(CodecProtocol):
         if not self._encoder_file().is_file():
             raise CodecNotInstalledError(self.name)
 
-        self.validate_bitrate(opts.bitrate)
-
         if not input_file.is_file():
             raise AudioFormatError(str(input_file), "Input file not found")
 
@@ -92,16 +90,16 @@ class SBCCodec(CodecProtocol):
             output_file = self._config.temp_dir / f"{input_file.stem}.sbc"
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
-        bitpool = _bitrate_to_bitpool(opts.bitrate)
         cmd = [str(self._encoder_file()), str(input_file), str(output_file)]
 
         if opts.msbc:
-            # mSBC HFP mode: same binary, but with fixed HFP parameters
-            # The WAV file should be 16kHz mono — the encoder handles format from header
-            cmd.extend(["-B", "15"])  # 15 blocks
-            cmd.extend(["-s", "8"])  # 8 subbands
-            cmd.extend(["-b", str(bitpool)])
+            # mSBC HFP mode: patched esbc -m flag sets all fixed parameters
+            # automatically (16 kHz mono, 15 blocks, 8 subbands, bitpool 26).
+            # Bitrate option is ignored in mSBC mode; the HFP spec fixes ~16 kbps.
+            cmd.append("-m")
         else:
+            self.validate_bitrate(opts.bitrate)
+            bitpool = _bitrate_to_bitpool(opts.bitrate)
             cmd.extend(["-b", str(bitpool)])
 
         run_codec_command(cmd, operation="encoding", codec_name=self.name)
