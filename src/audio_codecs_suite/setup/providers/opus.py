@@ -20,6 +20,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name
 from audio_codecs_suite.setup.providers._download import download_file
+from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 _HERE = Path(__file__).parent
 _PKGCONFIG_SHIM = str(_HERE / "_pkgconfig_shim.sh")
@@ -195,6 +196,18 @@ class OpusProvider(SetupProvider):
 
         return self._bin_dir
 
+    @override
+    def license_text(self) -> str:
+        return (
+            "Opus Audio Codec (RFC 6716)\n"
+            "Source: https://opus-codec.org / Xiph.org\n"
+            "\n"
+            "Opus is licensed under the BSD 3-Clause License.\n"
+            "Commercial use is permitted. The specification is royalty-free.\n"
+            "\n"
+            "See: https://opus-codec.org/license/\n"
+        )
+
     def _find_extracted_dir(self, prefix: str, exclude: str = "") -> Path:
         """Find an extracted source directory by name prefix."""
         src_dir = self.build_dir / "src"
@@ -288,18 +301,6 @@ class OpusProvider(SetupProvider):
             else:
                 os.environ.pop("OPUS_STAGING_DIR", None)
 
-    @override
-    def license_text(self) -> str:
-        return (
-            "Opus Audio Codec (RFC 6716)\n"
-            "Source: https://opus-codec.org / Xiph.org\n"
-            "\n"
-            "Opus is licensed under the BSD 3-Clause License.\n"
-            "Commercial use is permitted. The specification is royalty-free.\n"
-            "\n"
-            "See: https://opus-codec.org/license/\n"
-        )
-
     def _try_brew_opus(self) -> Path | None:
         brew_prefix = shutil.which("opusenc")
         if brew_prefix is None:
@@ -332,7 +333,7 @@ class OpusProvider(SetupProvider):
             zip_file = Path(tmp) / "opus-tools.zip"
             download_file(url, zip_file)
             with zipfile.ZipFile(zip_file) as zf:
-                zf.extractall(archive_dir)  # noqa: S202 — controlled build env
+                safe_extract_zip(zf, archive_dir)
 
         self._bin_dir.mkdir(parents=True, exist_ok=True)
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):

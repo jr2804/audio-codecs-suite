@@ -34,10 +34,14 @@ class SetupProvider(ABC):
         codec_name: Name of the codec this provider handles.
         required_tools: Tools required to build from source (e.g. frozenset({"make"})).
             Subclasses can override to require cmake instead.
+        source_sha256: Optional SHA-256 hex digest of the downloaded archive.
+            When set, the download helper verifies the digest and raises
+            :exc:`BuildError` on mismatch.
     """
 
     codec_name: str
     required_tools: ClassVar[frozenset[str]] = frozenset()  # overridden per provider
+    source_sha256: ClassVar[str | None] = None  # hex SHA-256 of the downloaded archive
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         self._config = config or CodecConfig()

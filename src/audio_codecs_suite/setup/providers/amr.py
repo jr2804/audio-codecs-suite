@@ -17,6 +17,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name
 from audio_codecs_suite.setup.providers._download import download_file
+from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 
 @register_provider
@@ -77,7 +78,7 @@ class AMRProvider(SetupProvider):
                 inner_zip = tmp_dir / inner_name
 
             with zipfile.ZipFile(inner_zip) as zf:
-                zf.extractall(source_dir)
+                safe_extract_zip(zf, source_dir)
 
         c_code_dir = source_dir / "c-code"
         if not c_code_dir.is_dir():

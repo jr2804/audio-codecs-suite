@@ -28,6 +28,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
+from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin.asp?lang=e&id=T-REC-G.718-201101-I!Cor3!SOFT-ZST-E&type=items"
 
@@ -105,38 +106,6 @@ class G718Provider(SetupProvider):
         except Exception as exc:
             raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
 
-    def _try_prebuilt_part1(self) -> Path | None:
-        """Check for pre-built Part 1 binaries in the extracted archive.
-
-        The ITU ZIP contains pre-built Windows .exe files under
-        Part1/bin_gcc/ and Part1/bin_msvc/. Both are usable regardless
-        of which compiler produced them.
-
-        Note: Part 1 binaries only support NB (8 kHz) and WB (16 kHz).
-        SWB (32 kHz) requires building Part 3 from source.
-        """
-        source_dir = self.build_dir / "src"
-        soft_dir = source_dir / "Soft"
-        part1_dir = soft_dir / _PART1_DIR
-
-        if not part1_dir.is_dir():
-            return None
-
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
-
-        # Try bin_gcc first, then bin_msvc
-        for bin_subdir in ("bin_gcc", "bin_msvc"):
-            bin_dir = part1_dir / bin_subdir
-            enc = bin_dir / "vbr_enc.exe"
-            dec = bin_dir / "vbr_dec.exe"
-            if enc.is_file() and dec.is_file():
-                shutil.copy2(str(enc), str(self._bin_dir / exe_name("vbr_enc")))
-                shutil.copy2(str(dec), str(self._bin_dir / exe_name("vbr_dec")))
-                if self.is_installed():
-                    return self._bin_dir
-
-        return None
-
     @override
     def download(self) -> Path:
         """Download the ITU-T G.718 software package."""
@@ -152,7 +121,7 @@ class G718Provider(SetupProvider):
 
         source_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zip_file) as zf:
-            zf.extractall(source_dir)
+            safe_extract_zip(zf, source_dir)
 
         if not part3_dir.is_dir():
             msg = f"Expected directory not found: {part3_dir}"
@@ -201,6 +170,50 @@ class G718Provider(SetupProvider):
 
         return self._bin_dir
 
+    @override
+    def license_text(self) -> str:
+        return (
+            "ITU-T G.718 — Audio coding at 8, 12, 16, 24, 32 kbps\n"
+            "Including Annex B — SWB extension\n"
+            "\n"
+            "© 2010-2011 ITU-T.\n"
+            "Available for evaluation purposes.\n"
+            "\n"
+            "Reference: https://www.itu.int/rec/T-REC-G.718\n"
+        )
+
+    def _try_prebuilt_part1(self) -> Path | None:
+        """Check for pre-built Part 1 binaries in the extracted archive.
+
+        The ITU ZIP contains pre-built Windows .exe files under
+        Part1/bin_gcc/ and Part1/bin_msvc/. Both are usable regardless
+        of which compiler produced them.
+
+        Note: Part 1 binaries only support NB (8 kHz) and WB (16 kHz).
+        SWB (32 kHz) requires building Part 3 from source.
+        """
+        source_dir = self.build_dir / "src"
+        soft_dir = source_dir / "Soft"
+        part1_dir = soft_dir / _PART1_DIR
+
+        if not part1_dir.is_dir():
+            return None
+
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        # Try bin_gcc first, then bin_msvc
+        for bin_subdir in ("bin_gcc", "bin_msvc"):
+            bin_dir = part1_dir / bin_subdir
+            enc = bin_dir / "vbr_enc.exe"
+            dec = bin_dir / "vbr_dec.exe"
+            if enc.is_file() and dec.is_file():
+                shutil.copy2(str(enc), str(self._bin_dir / exe_name("vbr_enc")))
+                shutil.copy2(str(dec), str(self._bin_dir / exe_name("vbr_dec")))
+                if self.is_installed():
+                    return self._bin_dir
+
+        return None
+
     @staticmethod
     def _patch_makefile(makefile: Path) -> None:
         """Patch ITU makefile for modern GCC and cross-platform build."""
@@ -243,15 +256,3 @@ class G718Provider(SetupProvider):
             )
 
         makefile.write_text(text)
-
-    @override
-    def license_text(self) -> str:
-        return (
-            "ITU-T G.718 — Audio coding at 8, 12, 16, 24, 32 kbps\n"
-            "Including Annex B — SWB extension\n"
-            "\n"
-            "© 2010-2011 ITU-T.\n"
-            "Available for evaluation purposes.\n"
-            "\n"
-            "Reference: https://www.itu.int/rec/T-REC-G.718\n"
-        )

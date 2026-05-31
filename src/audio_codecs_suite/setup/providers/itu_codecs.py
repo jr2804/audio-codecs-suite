@@ -18,6 +18,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
+from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 # ── Shared helpers for ITU-T ZIP-download codecs ──────────────────────────
 
@@ -104,7 +105,7 @@ def _download_itu_zip(url: str, zip_name: str, build_dir: Path) -> Path:
     extract_dir.mkdir(parents=True, exist_ok=True)
 
     with zipfile.ZipFile(zip_file, "r") as z:
-        z.extractall(extract_dir)
+        safe_extract_zip(z, extract_dir)
 
     return source_dir
 
@@ -258,7 +259,7 @@ class G723Provider(SetupProvider):
         extract_dir.mkdir(parents=True, exist_ok=True)
 
         with zipfile.ZipFile(zip_file, "r") as z:
-            z.extractall(extract_dir)
+            safe_extract_zip(z, extract_dir)
 
         source_dir_found = _find_source_dir(extract_dir, "CODER.C")
         if source_dir_found is None:
@@ -367,7 +368,7 @@ class G729Provider(SetupProvider):
         extract_dir.mkdir(parents=True, exist_ok=True)
 
         with zipfile.ZipFile(zip_file, "r") as z:
-            z.extractall(extract_dir)
+            safe_extract_zip(z, extract_dir)
 
         source_dir_found = _find_source_dir(extract_dir, "CODER.C")
         if source_dir_found is None:
@@ -476,25 +477,6 @@ class G729_1Provider(SetupProvider):
         except Exception as exc:
             raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
 
-    def _try_prebuilt(self, source_dir: Path) -> Path | None:
-        """Check for pre-built Windows binaries in the extracted archive."""
-        # The ITU-T ZIP contains pre-built .exe files under
-        # G.729.1_Fixed_point_V1.1.A/Release/
-        extract_dir = self.build_dir / "extract"
-        for release_dir in extract_dir.rglob("Release"):
-            enc = release_dir / "encoder.exe"
-            dec = release_dir / "decoder.exe"
-            if enc.is_file() and dec.is_file():
-                # Check it's the fixed-point version (not floating-point)
-                parent_name = release_dir.parent.name.lower()
-                if "fixed" in parent_name or "fixed_point" in parent_name or "fixed-point" in parent_name:
-                    self._bin_dir.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(str(enc), str(self._bin_dir / exe_name("encoder")))
-                    shutil.copy2(str(dec), str(self._bin_dir / exe_name("decoder")))
-                    if self.is_installed():
-                        return self._bin_dir
-        return None
-
     @override
     def download(self) -> Path:
         """Download and extract G.729.1 from ITU-T."""
@@ -511,7 +493,7 @@ class G729_1Provider(SetupProvider):
         extract_dir.mkdir(parents=True, exist_ok=True)
 
         with zipfile.ZipFile(zip_file, "r") as z:
-            z.extractall(extract_dir)
+            safe_extract_zip(z, extract_dir)
 
         # Find the workspace directory (contains Makefile.gcc)
         workspace = _find_source_dir(extract_dir, "Makefile.gcc")
@@ -550,3 +532,22 @@ class G729_1Provider(SetupProvider):
     @override
     def license_text(self) -> str:
         return "ITU-T G.729.1 Embedded Variable-Rate Codec\nSource: ITU-T reference ANSI-C code\n\nCommercial use may require licensing from patent holders.\n"
+
+    def _try_prebuilt(self, source_dir: Path) -> Path | None:
+        """Check for pre-built Windows binaries in the extracted archive."""
+        # The ITU-T ZIP contains pre-built .exe files under
+        # G.729.1_Fixed_point_V1.1.A/Release/
+        extract_dir = self.build_dir / "extract"
+        for release_dir in extract_dir.rglob("Release"):
+            enc = release_dir / "encoder.exe"
+            dec = release_dir / "decoder.exe"
+            if enc.is_file() and dec.is_file():
+                # Check it's the fixed-point version (not floating-point)
+                parent_name = release_dir.parent.name.lower()
+                if "fixed" in parent_name or "fixed_point" in parent_name or "fixed-point" in parent_name:
+                    self._bin_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(str(enc), str(self._bin_dir / exe_name("encoder")))
+                    shutil.copy2(str(dec), str(self._bin_dir / exe_name("decoder")))
+                    if self.is_installed():
+                        return self._bin_dir
+        return None

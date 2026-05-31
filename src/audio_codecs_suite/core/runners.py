@@ -15,6 +15,7 @@ def run_codec_command(
     codec_name: str,
     timeout: int = 300,
     cwd: Path | None = None,
+    env: dict[str, str] | None = None,
 ) -> None:
     """Run a codec CLI command, raise CodecError on failure.
 
@@ -24,6 +25,7 @@ def run_codec_command(
         codec_name: Name of the codec for error messages.
         timeout: Maximum execution time in seconds.
         cwd: Working directory for the command.
+        env: Optional environment variables for the subprocess.
 
     Raises:
         CodecError: If the command fails or times out.
@@ -36,6 +38,7 @@ def run_codec_command(
             timeout=timeout,
             check=False,
             cwd=cwd,
+            env=env,
         )
     except subprocess.TimeoutExpired:
         msg = f"{codec_name} {operation} timed out"

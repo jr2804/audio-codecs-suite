@@ -160,6 +160,23 @@ class G7221Codec(SubprocessCodec):
 
         return result
 
+    @override
+    def encode(
+        self,
+        input_file: Path,
+        opts: G7221EncodeOptions,
+        output_file: Path | None = None,
+    ) -> Path:
+        """Encode and write sidecar metadata.
+
+        Input is automatically resampled to the target sample rate
+        (16 kHz for 7 kHz mode, 32 kHz for Annex C) by the base class.
+        A warning is logged if resampling is applied.
+        """
+        result = super().encode(input_file, opts, output_file)  # type: ignore[arg-type]
+        _write_sidecar(result, opts.bitrate, opts.bandwidth)
+        return result
+
     @staticmethod
     def sample_rate_for_opts(opts: G7221EncodeOptions) -> int:
         """Return sample rate based on bandwidth mode."""
@@ -183,20 +200,3 @@ class G7221Codec(SubprocessCodec):
     def _decode_sample_rate(self, opts: G7221DecodeOptions) -> int:  # type: ignore[override]
         """Return decode sample rate — always 16kHz (overridden per-call in decode via sidecar)."""
         return 16000
-
-    @override
-    def encode(
-        self,
-        input_file: Path,
-        opts: G7221EncodeOptions,
-        output_file: Path | None = None,
-    ) -> Path:
-        """Encode and write sidecar metadata.
-
-        Input is automatically resampled to the target sample rate
-        (16 kHz for 7 kHz mode, 32 kHz for Annex C) by the base class.
-        A warning is logged if resampling is applied.
-        """
-        result = super().encode(input_file, opts, output_file)  # type: ignore[arg-type]
-        _write_sidecar(result, opts.bitrate, opts.bandwidth)
-        return result

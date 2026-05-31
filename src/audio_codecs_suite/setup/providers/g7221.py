@@ -17,6 +17,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
+from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.722.1-200505-I!!SOFT-ZST-E&type=items"
 
@@ -89,7 +90,7 @@ class G7221Provider(SetupProvider):
 
         source_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zip_file) as zf:
-            zf.extractall(source_dir)
+            safe_extract_zip(zf, source_dir)
 
         fixed_dir = source_dir / "Software" / "Fixed-200505-Rel.2.1"
         if not fixed_dir.is_dir():
@@ -102,7 +103,7 @@ class G7221Provider(SetupProvider):
             stl_dir = fixed_dir / "common" / "stl"
             stl_dir.mkdir(exist_ok=True)
             with zipfile.ZipFile(stl_zip) as zf:
-                zf.extractall(stl_dir)
+                safe_extract_zip(zf, stl_dir)
             stl_zip.unlink()
 
         # Patch for modern GCC: rename STL round() → itu_round()

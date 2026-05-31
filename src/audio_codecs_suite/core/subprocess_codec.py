@@ -210,15 +210,11 @@ class SubprocessCodec(CodecProtocol):
         try:
             cmd = self.decode_args(encoded_file, raw_pcm_file, opts=opts)
             self._run_codec(cmd, "decoding")
-        except BaseException:
-            raw_pcm_file.unlink(missing_ok=True)
-            raise
 
-        if not raw_pcm_file.is_file():
-            msg = f"{self.name} decoding produced no output"
-            raise CodecError(msg)
+            if not raw_pcm_file.is_file():
+                msg = f"{self.name} decoding produced no output"
+                raise CodecError(msg)
 
-        try:
             out_sr = self._decode_sample_rate(opts)
             samples = np.fromfile(str(raw_pcm_file), dtype=np.int16)
             sf.write(str(output_file), samples, out_sr, subtype="PCM_16")

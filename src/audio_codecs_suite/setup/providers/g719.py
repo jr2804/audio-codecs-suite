@@ -20,6 +20,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
+from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.719-200806-I!!SOFT-ZST-E&type=items"
 
@@ -70,7 +71,7 @@ class G719Provider(SetupProvider):
 
         source_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zip_file) as zf:
-            zf.extractall(source_dir)
+            safe_extract_zip(zf, source_dir)
 
         if not fixed_dir.is_dir():
             msg = f"Expected directory not found: {fixed_dir}"
@@ -110,6 +111,17 @@ class G719Provider(SetupProvider):
 
         return self._bin_dir
 
+    @override
+    def license_text(self) -> str:
+        return (
+            "ITU-T G.719 — Low-complexity, full-band audio coding\n"
+            "\n"
+            "© 2008 Polycom, Inc. / ITU-T.\n"
+            "Available for evaluation purposes.\n"
+            "\n"
+            "Reference: https://www.itu.int/rec/T-REC-G.719\n"
+        )
+
     @staticmethod
     def _patch_makefile(makefile: Path) -> None:
         """Patch ITU makefile for modern GCC and cross-platform build."""
@@ -145,14 +157,3 @@ class G719Provider(SetupProvider):
             )
 
         makefile.write_text(text)
-
-    @override
-    def license_text(self) -> str:
-        return (
-            "ITU-T G.719 — Low-complexity, full-band audio coding\n"
-            "\n"
-            "© 2008 Polycom, Inc. / ITU-T.\n"
-            "Available for evaluation purposes.\n"
-            "\n"
-            "Reference: https://www.itu.int/rec/T-REC-G.719\n"
-        )

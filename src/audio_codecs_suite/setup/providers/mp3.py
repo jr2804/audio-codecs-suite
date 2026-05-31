@@ -25,6 +25,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import build_job_count, exe_name
 from audio_codecs_suite.setup.providers._download import download_file
+from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
 _LAME_VERSION = "3.100"
 _MPG123_VERSION = "1.32.10"
@@ -100,77 +101,6 @@ class MP3Provider(SetupProvider):
             raise
         except Exception as exc:
             raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
-
-    def _try_prebuilt_windows(self) -> Path | None:
-        """Download pre-built mpg123 for Windows; check for lame on PATH."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
-
-        # Check if lame is already on PATH
-        lame_on_path = shutil.which("lame") or shutil.which("lame.exe")
-        if lame_on_path is not None:
-            shutil.copy2(str(lame_on_path), str(self._bin_dir / exe_name("lame")))
-
-        # Check if mpg123 is already on PATH
-        mpg123_on_path = shutil.which("mpg123") or shutil.which("mpg123.exe")
-        if mpg123_on_path is not None:
-            shutil.copy2(str(mpg123_on_path), str(self._bin_dir / exe_name("mpg123")))
-
-        # Download pre-built mpg123 if not already available
-        if not (self._bin_dir / exe_name("mpg123")).is_file():
-            try:
-                mpg123_dir = self._download_mpg123_prebuilt()
-                if mpg123_dir is not None:
-                    mpg123_bin = self._find_exe_in_dir(mpg123_dir, "mpg123")
-                    if mpg123_bin is not None:
-                        shutil.copy2(str(mpg123_bin), str(self._bin_dir / exe_name("mpg123")))
-            except BuildError:
-                pass  # Fall through to check if we have enough
-
-        if self.is_installed():
-            return self._bin_dir
-
-        # If we have at least one binary, report what's missing
-        has_lame = (self._bin_dir / exe_name("lame")).is_file()
-        has_mpg123 = (self._bin_dir / exe_name("mpg123")).is_file()
-        if has_lame and not has_mpg123:
-            return None  # Let source build handle mpg123
-        if has_mpg123 and not has_lame:
-            return None  # Need to build or find lame
-
-        return None
-
-    def _download_mpg123_prebuilt(self) -> Path | None:
-        """Download and extract pre-built mpg123 for Windows."""
-        prebuilt_dir = self.build_dir / "prebuilt-mpg123"
-        if prebuilt_dir.is_dir():
-            return prebuilt_dir
-
-        try:
-            with tempfile.TemporaryDirectory() as tmp:
-                zip_file = Path(tmp) / "mpg123.zip"
-                download_file(self._MPG123_WIN64_URL, zip_file)
-
-                prebuilt_dir.mkdir(parents=True, exist_ok=True)
-                with zipfile.ZipFile(zip_file) as zf:
-                    zf.extractall(prebuilt_dir)  # noqa: S202
-
-            return prebuilt_dir
-        except Exception:
-            return None
-
-    @staticmethod
-    def _find_exe_in_dir(directory: Path, name: str) -> Path | None:
-        """Find an executable by name (with or without .exe) in a directory tree."""
-        for candidate in [directory / f"{name}.exe", directory / name]:
-            if candidate.is_file():
-                return candidate
-        # Search recursively
-        for match in directory.rglob(f"{name}.exe"):
-            return match
-        for match in directory.rglob(name):
-            if match.is_file():
-                return match
-        return None
 
     @override
     def download(self) -> Path:
@@ -268,3 +198,74 @@ class MP3Provider(SetupProvider):
             f"Decoder: mpg123 {_MPG123_VERSION} — LGPL v2.1\n"
             "  https://www.mpg123.de/\n"
         )
+
+    def _try_prebuilt_windows(self) -> Path | None:
+        """Download pre-built mpg123 for Windows; check for lame on PATH."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        # Check if lame is already on PATH
+        lame_on_path = shutil.which("lame") or shutil.which("lame.exe")
+        if lame_on_path is not None:
+            shutil.copy2(str(lame_on_path), str(self._bin_dir / exe_name("lame")))
+
+        # Check if mpg123 is already on PATH
+        mpg123_on_path = shutil.which("mpg123") or shutil.which("mpg123.exe")
+        if mpg123_on_path is not None:
+            shutil.copy2(str(mpg123_on_path), str(self._bin_dir / exe_name("mpg123")))
+
+        # Download pre-built mpg123 if not already available
+        if not (self._bin_dir / exe_name("mpg123")).is_file():
+            try:
+                mpg123_dir = self._download_mpg123_prebuilt()
+                if mpg123_dir is not None:
+                    mpg123_bin = self._find_exe_in_dir(mpg123_dir, "mpg123")
+                    if mpg123_bin is not None:
+                        shutil.copy2(str(mpg123_bin), str(self._bin_dir / exe_name("mpg123")))
+            except BuildError:
+                pass  # Fall through to check if we have enough
+
+        if self.is_installed():
+            return self._bin_dir
+
+        # If we have at least one binary, report what's missing
+        has_lame = (self._bin_dir / exe_name("lame")).is_file()
+        has_mpg123 = (self._bin_dir / exe_name("mpg123")).is_file()
+        if has_lame and not has_mpg123:
+            return None  # Let source build handle mpg123
+        if has_mpg123 and not has_lame:
+            return None  # Need to build or find lame
+
+        return None
+
+    def _download_mpg123_prebuilt(self) -> Path | None:
+        """Download and extract pre-built mpg123 for Windows."""
+        prebuilt_dir = self.build_dir / "prebuilt-mpg123"
+        if prebuilt_dir.is_dir():
+            return prebuilt_dir
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                zip_file = Path(tmp) / "mpg123.zip"
+                download_file(self._MPG123_WIN64_URL, zip_file)
+
+                prebuilt_dir.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(zip_file) as zf:
+                    safe_extract_zip(zf, prebuilt_dir)
+
+            return prebuilt_dir
+        except Exception:
+            return None
+
+    @staticmethod
+    def _find_exe_in_dir(directory: Path, name: str) -> Path | None:
+        """Find an executable by name (with or without .exe) in a directory tree."""
+        for candidate in [directory / f"{name}.exe", directory / name]:
+            if candidate.is_file():
+                return candidate
+        # Search recursively
+        for match in directory.rglob(f"{name}.exe"):
+            return match
+        for match in directory.rglob(name):
+            if match.is_file():
+                return match
+        return None

@@ -159,6 +159,31 @@ class IMBECodec(SubprocessCodec):
 
         return output_file
 
+    @override
+    def encode_args(
+        self,
+        opts: IMBEEncodeOptions,
+        raw_input: Path,
+        output: Path,
+    ) -> list[str]:
+        """Not used — IMBE overrides encode() for direct WAV I/O."""
+        return self._build_encode_cmd(raw_input, output, opts)
+
+    @override
+    def decode_args(
+        self,
+        encoded: Path,
+        raw_output: Path,
+        *,
+        opts: IMBEDecodeOptions | None = None,
+    ) -> list[str]:
+        """Not used — IMBE overrides decode() for direct WAV I/O."""
+        return self._build_decode_cmd(
+            encoded,
+            raw_output,
+            opts or IMBEDecodeOptions(),
+        )
+
     def _build_encode_cmd(
         self,
         input_file: Path,
@@ -192,31 +217,6 @@ class IMBECodec(SubprocessCodec):
             cmd.extend(["-f", "0"])
         cmd.extend([str(encoded_file), str(output_file)])
         return cmd
-
-    @override
-    def encode_args(
-        self,
-        opts: IMBEEncodeOptions,
-        raw_input: Path,
-        output: Path,
-    ) -> list[str]:
-        """Not used — IMBE overrides encode() for direct WAV I/O."""
-        return self._build_encode_cmd(raw_input, output, opts)
-
-    @override
-    def decode_args(
-        self,
-        encoded: Path,
-        raw_output: Path,
-        *,
-        opts: IMBEDecodeOptions | None = None,
-    ) -> list[str]:
-        """Not used — IMBE overrides decode() for direct WAV I/O."""
-        return self._build_decode_cmd(
-            encoded,
-            raw_output,
-            opts or IMBEDecodeOptions(),
-        )
 
 
 def _register() -> None:

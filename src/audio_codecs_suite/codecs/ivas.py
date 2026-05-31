@@ -7,7 +7,6 @@ ISM-SBA, and ISM-MASA.
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -28,6 +27,7 @@ from audio_codecs_suite.core.options import (
     IvasRenderOptions,
 )
 from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import (
     AudioFormatError,
     CodecError,
@@ -381,7 +381,7 @@ class IVASCodec(CodecProtocol):
 
         try:
             cmd = self._build_encode_cmd(encode_input, output_file, opts)
-            self._run(cmd, "encoding")
+            run_codec_command(cmd, operation="encoding", codec_name=self.name, timeout=600)
         finally:
             if encode_input != input_file:
                 encode_input.unlink(missing_ok=True)
@@ -414,7 +414,7 @@ class IVASCodec(CodecProtocol):
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = self._build_decode_cmd(encoded_file, output_file, opts)
-        self._run(cmd, "decoding")
+        run_codec_command(cmd, operation="decoding", codec_name=self.name, timeout=600)
 
         if not output_file.is_file():
             msg = f"{self.name} decoding produced no output"
@@ -458,7 +458,7 @@ class IVASCodec(CodecProtocol):
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = self._build_render_cmd(renderer, input_file, output_file, opts)
-        self._run(cmd, "rendering")
+        run_codec_command(cmd, operation="rendering", codec_name=self.name, timeout=600)
 
         if not output_file.is_file():
             msg = f"{self.name} rendering produced no output"
@@ -502,7 +502,7 @@ class IVASCodec(CodecProtocol):
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = self._build_isar_cmd(post_rend, input_file, output_file, opts)
-        self._run(cmd, "ISAR rendering")
+        run_codec_command(cmd, operation="ISAR rendering", codec_name=self.name, timeout=600)
 
         if not output_file.is_file():
             msg = f"{self.name} ISAR rendering produced no output"
@@ -555,7 +555,7 @@ class IVASCodec(CodecProtocol):
             str(opts.input_convention),
             str(opts.output_convention),
         ]
-        self._run(cmd, "Ambisonics conversion")
+        run_codec_command(cmd, operation="Ambisonics conversion", codec_name=self.name, timeout=600)
 
         if not output_file.is_file():
             msg = f"{self.name} Ambisonics conversion produced no output"
@@ -702,24 +702,6 @@ class IVASCodec(CodecProtocol):
         cmd.append(str(encoded_file))
         cmd.append(str(output_file))
         return cmd
-
-    def _run(self, cmd: list[str], operation: str) -> None:
-        """Run a subprocess with error handling."""
-        try:
-            result = subprocess.run(  # noqa: S603
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=600,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            msg = f"{self.name} {operation} timed out"
-            raise CodecError(msg) from None
-
-        if result.returncode != 0:
-            msg = f"{self.name} {operation} failed (exit {result.returncode}): {result.stderr}"
-            raise CodecError(msg)
 
     # ── Utility methods ───────────────────────────────────────────────────
 

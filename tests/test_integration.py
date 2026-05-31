@@ -109,15 +109,6 @@ def _codec_name(codec_fixture: dict) -> str:
 class TestEncodeDecodeRoundtrip:
     """End-to-end encode/decode roundtrip for each codec."""
 
-    @pytest.fixture(autouse=True)
-    def _setup(self, request: pytest.FixtureRequest) -> None:
-        codec_cfg = request.getfixturevalue("codec_fixture")
-        codec_cls = codec_cfg["cls"]
-        instance = codec_cls()
-        if not instance.is_installed:
-            pytest.skip(f"{codec_cls.name} not installed")
-        self.codec = instance
-
     def test_encode_produces_output(self, wav_file: Path, tmp_path: Path) -> None:
         cfg = CodecConfig(temp_dir=tmp_path / "tmp")
         self.codec._config = cfg
@@ -142,6 +133,15 @@ class TestEncodeDecodeRoundtrip:
         info_out = read_audio_info(decoded)
         tol = 0.05  # up to 50ms tolerance
         assert info_out.duration == pytest.approx(info_in.duration, abs=tol)
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, request: pytest.FixtureRequest) -> None:
+        codec_cfg = request.getfixturevalue("codec_fixture")
+        codec_cls = codec_cfg["cls"]
+        instance = codec_cls()
+        if not instance.is_installed:
+            pytest.skip(f"{codec_cls.name} not installed")
+        self.codec = instance
 
 
 class TestCodecSpecificRoundtrips:

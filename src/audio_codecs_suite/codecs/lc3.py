@@ -8,7 +8,6 @@ specified for LE Audio.
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -16,6 +15,7 @@ from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.codec import ChannelRange, CodecProtocol
 from audio_codecs_suite.core.options import LC3DecodeOptions, LC3EncodeOptions
 from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
 from audio_codecs_suite.setup.platform import detect_platform
 
@@ -88,22 +88,13 @@ class LC3Codec(CodecProtocol):
         ]
 
         env = self._subprocess_env()
-        try:
-            result = subprocess.run(  # noqa: S603
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=300,
-                check=False,
-                env=env,
-            )
-        except subprocess.TimeoutExpired:
-            msg = f"{self.name} encoding timed out"
-            raise CodecError(msg) from None
-
-        if result.returncode != 0:
-            msg = f"{self.name} encoding failed (exit {result.returncode}): {result.stderr}"
-            raise CodecError(msg)
+        run_codec_command(
+            cmd,
+            operation="encoding",
+            codec_name=self.name,
+            timeout=300,
+            env=env,
+        )
 
         if not output_file.is_file():
             msg = f"{self.name} encoding produced no output"
@@ -139,22 +130,13 @@ class LC3Codec(CodecProtocol):
         ]
 
         env = self._subprocess_env()
-        try:
-            result = subprocess.run(  # noqa: S603
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=300,
-                check=False,
-                env=env,
-            )
-        except subprocess.TimeoutExpired:
-            msg = f"{self.name} decoding timed out"
-            raise CodecError(msg) from None
-
-        if result.returncode != 0:
-            msg = f"{self.name} decoding failed (exit {result.returncode}): {result.stderr}"
-            raise CodecError(msg)
+        run_codec_command(
+            cmd,
+            operation="decoding",
+            codec_name=self.name,
+            timeout=300,
+            env=env,
+        )
 
         if not output_file.is_file():
             msg = f"{self.name} decoding produced no output"
