@@ -12,7 +12,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler, math_lib_flag
+from audio_codecs_suite.setup.platform import detect_compiler, exe_name, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._git import clone_at_tag
 
 _G722_CLI_C = r"""
@@ -111,7 +111,7 @@ class G722Provider(SetupProvider):
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
         run_build_command(
-            ["make", "-C", str(source_dir)],
+            [*make_command(), "-C", str(source_dir)],
             codec_name=self.codec_name,
         )
 
@@ -124,7 +124,7 @@ class G722Provider(SetupProvider):
             raise BuildError(self.codec_name, f"libg722.a not found after build in {source_dir}")
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
-            out_file = self._bin_dir / bin_name
+            out_file = self._bin_dir / exe_name(bin_name)
             run_build_command(
                 [
                     compiler,

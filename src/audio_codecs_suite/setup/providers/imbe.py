@@ -23,7 +23,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name
+from audio_codecs_suite.setup.platform import exe_name, make_command
 from audio_codecs_suite.setup.providers._git import clone_at_commit
 
 _IMBE_VOCODER_REPO = "https://github.com/g4klx/imbe_vocoder.git"
@@ -110,7 +110,7 @@ class IMBEProvider(SetupProvider):
         imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
         if not imbe_lib.is_file():
             run_build_command(
-                ["make", "-j"],
+                [*make_command(), "-j"],
                 codec_name=self.codec_name,
                 cwd=imbe_dir / "src" / "lib",
             )
@@ -122,7 +122,7 @@ class IMBEProvider(SetupProvider):
 
         if not encoder_bin.is_file() or not decoder_bin.is_file():
             run_build_command(
-                ["make", "-j"],
+                [*make_command(), "-j"],
                 codec_name=self.codec_name,
                 cwd=ambe_dir,
             )

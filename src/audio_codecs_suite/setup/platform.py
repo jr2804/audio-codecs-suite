@@ -99,8 +99,7 @@ def detect_build_tools() -> list[str]:
     """
     tools = [tool for tool in ("make", "cmake", "nmake", "g++", "gcc") if shutil.which(tool)]
 
-    # On Windows, mingw32-make may be the available make variant
-    if "make" not in tools and shutil.which("mingw32-make"):
+    if "make" not in tools and sys.platform == "win32" and shutil.which("mingw32-make"):
         tools.append("make")
 
     return tools
@@ -118,6 +117,28 @@ def exe_name(name: str) -> str:
     if detect_platform().is_windows and not name.endswith(".exe"):
         return f"{name}.exe"
     return name
+
+
+def make_command() -> list[str]:
+    """Return the correct make invocation for the current platform.
+
+    On Windows, ``mingw32-make`` may be available instead of ``make``.
+    This function returns the appropriate command prefix for passing
+    to :func:`run_build_command` along with any additional arguments.
+
+    Returns:
+        A single-element list like ``["make"]`` or ``["mingw32-make"]``.
+
+    Example::
+
+        cmd = [*make_command(), "-j", str(nproc)]
+        run_build_command(cmd, ...)
+    """
+    if shutil.which("make"):
+        return ["make"]
+    if sys.platform == "win32" and shutil.which("mingw32-make"):
+        return ["mingw32-make"]
+    return ["make"]
 
 
 def build_job_count() -> int:

@@ -23,7 +23,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import build_job_count, exe_name
+from audio_codecs_suite.setup.platform import build_job_count, exe_name, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -115,10 +115,7 @@ class MP3Provider(SetupProvider):
         if not lame_dir.is_dir():
             lame_tar = source_dir / f"lame-{_LAME_VERSION}.tar.gz"
             if not lame_tar.is_file():
-                run_build_command(
-                    ["curl", "-fsSL", "-o", str(lame_tar), "-L", _LAME_URL],
-                    codec_name=self.codec_name,
-                )
+                download_file(_LAME_URL, lame_tar)
             with tarfile.open(lame_tar) as tf:
                 tf.extractall(source_dir, filter="data")
 
@@ -126,10 +123,7 @@ class MP3Provider(SetupProvider):
         if not mpg123_dir.is_dir():
             mpg123_tar = source_dir / f"mpg123-{_MPG123_VERSION}.tar.bz2"
             if not mpg123_tar.is_file():
-                run_build_command(
-                    ["curl", "-fsSL", "-o", str(mpg123_tar), "-L", _MPG123_URL],
-                    codec_name=self.codec_name,
-                )
+                download_file(_MPG123_URL, mpg123_tar)
             with tarfile.open(mpg123_tar) as tf:
                 tf.extractall(source_dir, filter="data")
 
@@ -151,12 +145,12 @@ class MP3Provider(SetupProvider):
                 cwd=lame_dir,
             )
             run_build_command(
-                ["make", f"-j{nproc}"],
+                [*make_command(), f"-j{nproc}"],
                 codec_name=self.codec_name,
                 cwd=lame_dir,
             )
             run_build_command(
-                ["make", "install"],
+                [*make_command(), "install"],
                 codec_name=self.codec_name,
                 cwd=lame_dir,
             )
@@ -171,12 +165,12 @@ class MP3Provider(SetupProvider):
                 cwd=mpg123_dir,
             )
             run_build_command(
-                ["make", f"-j{nproc}"],
+                [*make_command(), f"-j{nproc}"],
                 codec_name=self.codec_name,
                 cwd=mpg123_dir,
             )
             run_build_command(
-                ["make", "install"],
+                [*make_command(), "install"],
                 codec_name=self.codec_name,
                 cwd=mpg123_dir,
             )

@@ -18,7 +18,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name
+from audio_codecs_suite.setup.platform import exe_name, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -246,13 +246,13 @@ class OpusProvider(SetupProvider):
         )
         nproc = str(os.cpu_count() or 1)
         run_build_command(
-            ["make", "-j", nproc],
+            [*make_command(), "-j", nproc],
             codec_name=self.codec_name,
             cwd=build_sub,
             timeout=300,
         )
         run_build_command(
-            ["make", "install"],
+            [*make_command(), "install"],
             codec_name=self.codec_name,
             cwd=build_sub,
             timeout=120,
@@ -280,13 +280,13 @@ class OpusProvider(SetupProvider):
                 timeout=120,
             )
             run_build_command(
-                ["make", "-j", nproc],
+                [*make_command(), "-j", nproc],
                 codec_name=self.codec_name,
                 cwd=tools_src,
                 timeout=300,
             )
             run_build_command(
-                ["make", "install"],
+                [*make_command(), "install"],
                 codec_name=self.codec_name,
                 cwd=tools_src,
                 timeout=120,

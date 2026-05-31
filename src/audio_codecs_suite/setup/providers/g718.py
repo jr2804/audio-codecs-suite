@@ -26,7 +26,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name, math_lib_flag
+from audio_codecs_suite.setup.platform import exe_name, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -150,7 +150,7 @@ class G718Provider(SetupProvider):
         build_dir.mkdir(parents=True, exist_ok=True)
 
         run_build_command(
-            ["make"],
+            [*make_command()],
             codec_name=self.codec_name,
             cwd=workspace_dir,
         )

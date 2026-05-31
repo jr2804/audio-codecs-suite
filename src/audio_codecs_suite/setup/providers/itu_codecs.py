@@ -16,7 +16,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import detect_compiler, exe_name, math_lib_flag
+from audio_codecs_suite.setup.platform import detect_compiler, exe_name, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 from audio_codecs_suite.setup.providers._git import clone_at_tag
@@ -389,7 +389,7 @@ class G729Provider(SetupProvider):
         make_flags = [f"CC={compiler}", "CFLAGS=-O2 -Wall"]
         for makefile, target in [("coder.mak", "coder"), ("decoder.mak", "decoder")]:
             run_build_command(
-                ["make", "-f", makefile] + make_flags + [target],
+                [*make_command(), "-f", makefile] + make_flags + [target],
                 codec_name=self.codec_name,
                 cwd=source_dir,
             )
@@ -515,7 +515,7 @@ class G729_1Provider(SetupProvider):
             raise BuildError(self.codec_name, "workspace/Makefile.gcc not found")
 
         run_build_command(
-            ["make", "-f", "Makefile.gcc"],
+            [*make_command(), "-f", "Makefile.gcc"],
             codec_name=self.codec_name,
             cwd=workspace,
         )

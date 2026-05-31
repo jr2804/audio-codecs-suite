@@ -18,7 +18,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name, math_lib_flag
+from audio_codecs_suite.setup.platform import exe_name, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -90,7 +90,7 @@ class G719Provider(SetupProvider):
         self._patch_makefile(makefile)
 
         run_build_command(
-            ["make", "-f", "makefile.gcc"],
+            [*make_command(), "-f", "makefile.gcc"],
             codec_name=self.codec_name,
             cwd=gcc_dir,
         )
