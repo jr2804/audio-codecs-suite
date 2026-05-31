@@ -45,7 +45,7 @@ audio-codecs status
 | **AMR-WB** | `encoder`, `decoder` | 3GPP TS 26.204 ZIP | `make` | ✅ | ✅¹ | MinGW |
 | **Codec 2** | `c2enc`, `c2dec` | GitHub (drowe67/codec2) | `cmake` | ✅ | ✅¹ | MinGW |
 | **EVS** | `EVS_cod`, `EVS_dec` | 3GPP TS 26.443 ZIP | `make` | ✅ | ✅¹ | MinGW |
-| **G.718** | `vbr_enc`, `vbr_dec` | ITU-T G.718 ZIP | `make` | ✅ | ✅¹ | 📦*+MinGW |
+| **G.718** | `vbr_enc`, `vbr_dec` | ITU-T G.718 ZIP | `make` | ✅ | ✅¹ | 📦\*+MinGW |
 | **G.719** | `encoder`, `decoder` | ITU-T G.719 ZIP | `make` | ✅ | ✅¹ | MinGW |
 | **G.722** | `g722_encoder`, `g722_decoder` | GitHub (ivanrad/getm) | `make` | ✅ | ✅¹ | MinGW |
 | **G.722.1** | `g7221_encoder`, `g7221_decoder` | ITU-T G.722.1 ZIP | `make` | ✅ | ✅¹ | MinGW |
@@ -62,6 +62,7 @@ audio-codecs status
 | **SBC/mSBC** | `esbc`, `dsbc` | GitHub (google/libsbc) | `make` | ✅ | ✅¹ | MinGW |
 
 **Legend:**
+
 - ✅ Builds & runs from source
 - 📦 Pre-built binaries available (downloaded automatically, no compiler needed)
 - 📦+MinGW Pre-built binaries available on Windows; falls back to MinGW build on other platforms or if pre-built binaries are missing
@@ -75,7 +76,7 @@ Some codec archives ship pre-built Windows executables. The setup process detect
 
 | Codec | Pre-built Windows binaries | Notes |
 |-------|:-------------------------:|-------|
-| **G.718** | ✅ `vbr_enc.exe`, `vbr_dec.exe` | Included in ITU-T ZIP Part 1 (`bin_gcc/` or `bin_msvc/`) — NB + WB only* |
+| **G.718** | ✅ `vbr_enc.exe`, `vbr_dec.exe` | Included in ITU-T ZIP Part 1 (`bin_gcc/` or `bin_msvc/`) — NB + WB only\* |
 | **G.729.1** | ✅ `encoder.exe`, `decoder.exe` | Included in ITU-T ZIP under `Release/` (fixed-point) |
 | **MP3 (LAME)** | ✅ `lame.exe` | Downloaded from SourceForge/Rarewares |
 | **MP3 (mpg123)** | ✅ `mpg123.exe` | Downloaded from mpg123.de |

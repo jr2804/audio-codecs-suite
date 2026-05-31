@@ -24,6 +24,7 @@ MBE (Multi-Band Excitation) — MIT/DVSI, ~1987
 ```
 
 **What the names mean:**
+
 - **MBE** — The base speech model (fundamental frequency + per-band voicing + spectral amplitudes)
 - **IMBE** — "Improved" MBE, standardized for public safety radio (P25 Phase 1)
 - **AMBE** — "Advanced" MBE, used in satellite telephony and amateur radio
@@ -53,6 +54,7 @@ Unlike ACELP codecs (AMR, G.729) which model speech as a filter excited by an ad
 5. **Phase reconstruction** — Voiced bands use continuous phase; unvoiced bands use random phase
 
 At the decoder:
+
 - Voiced bands are synthesized as harmonically-related sinusoids
 - Unvoiced bands are synthesized as filtered noise
 - The two are combined to produce the output speech
@@ -60,6 +62,7 @@ At the decoder:
 ### Error correction
 
 MBE codecs include significant forward error correction (FEC) because they're designed for radio channels with high bit error rates:
+
 - **Golay (23,12)** — Corrects up to 3 bit errors per protected block
 - **Hamming (15,11)** — Corrects single bit errors
 - The FEC typically consumes 30–40% of the channel bitrate

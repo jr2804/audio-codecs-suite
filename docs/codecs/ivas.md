@@ -65,6 +65,7 @@ audio-codecs setup ivas
 ```
 
 Downloads `26258-j20.zip` from 3GPP FTP, extracts the inner IVAS source, and builds 6 executables with `make CC=gcc OPTIM=2`:
+
 - `IVAS_cod` — encoder
 - `IVAS_dec` — decoder
 - `IVAS_rend` — standalone renderer (format conversion)
