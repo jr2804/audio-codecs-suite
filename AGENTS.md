@@ -59,7 +59,7 @@ mise run status          # Show which codecs are installed
 ## CLI Entry Point
 
 ```bash
-audio-codecs setup amr --all   # Download + build all codecs
+audio-codecs setup amr --setup-all   # Download + build all codecs
 audio-codecs list              # Show all codecs + install status
 audio-codecs encode in.wav amr --bitrate 12.2
 audio-codecs decode in.amr amr --output out.wav
