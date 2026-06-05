@@ -98,7 +98,7 @@ class EVSProvider(SetupProvider):
 
         compiler = detect_compiler()
         run_build_command(
-            [*make_command(), f"CC={compiler}", "OPTIM=2"],
+            [*make_command(), f"CC={compiler}", "OPTIM=2", "CFLAGS+=-pipe"],
             codec_name=self.codec_name,
             cwd=source_dir,
         )

@@ -97,7 +97,7 @@ class AMRProvider(SetupProvider):
 
         compiler = detect_compiler()
         run_build_command(
-            [*make_command(), "-f", "makefile.gcc", f"CC={compiler}"],
+            [*make_command(), "-f", "makefile.gcc", f"CC={compiler}", "CFLAGS=-pipe -O2 -Wall -fcommon"],
             codec_name=self.codec_name,
             cwd=source_dir,
         )
