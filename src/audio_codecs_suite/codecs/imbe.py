@@ -199,10 +199,7 @@ class IMBECodec(SubprocessCodec):
     @staticmethod
     def _prepare_encode_input(input_file: Path, output_file: Path) -> Path:
         """Resample input to 8 kHz mono WAV if needed, return path to encode."""
-        try:
-            info = sf.info(str(input_file))
-        except Exception:
-            return input_file
+        info = sf.info(str(input_file))
 
         if info.samplerate == 8000 and info.channels == 1:
             return input_file
