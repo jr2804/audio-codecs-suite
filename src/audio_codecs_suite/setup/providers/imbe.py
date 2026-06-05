@@ -6,6 +6,11 @@ Clones two repos from GitHub and builds them with ``make``:
 
 Requires ``g++``, ``make``, and ``libsndfile`` development headers.
 
+Detection strategy for libsndfile (in priority order):
+1. ``pkg-config --variable=includedir sndfile`` (MSYS2 / Linux / macOS)
+2. Probe well-known include paths (Homebrew, MSYS2 roots, winlibs,
+   vcpkg, and the official Mega-Nerd installer).
+
 On Linux: ``apt install libsndfile1-dev`` (or equivalent for your distro).
 On macOS: ``brew install libsndfile``.
 On Windows (MSYS2): ``pacman -S mingw-w64-ucrt-x86_64-libsndfile``.
@@ -17,6 +22,8 @@ Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
 from __future__ import annotations
 
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -31,19 +38,139 @@ _IMBE_VOCODER_COMMIT = "8a6800d3"
 _AMBETOOLS_REPO = "https://github.com/g4klx/AMBETools.git"
 _AMBETOOLS_COMMIT = "cc5501bd"
 
-# Standard include paths to search for sndfile.h
+# Standard include paths to search for sndfile.h as a last-resort fallback
+# when pkg-config is not available.  This list covers:
+#   - System / Homebrew (Linux/macOS)
+#   - MSYS2 MinGW roots (mingw64, ucrt64, clang64)
+#   - winlibs MinGW extra include directories
+#   - vcpkg installed tree
+#   - Official Mega-Nerd libsndfile Windows installer
 _INCLUDE_SEARCH_PATHS = [
     "/usr/include",
     "/usr/local/include",
     "/opt/homebrew/include",
     "/mingw64/include",
     "/ucrt64/include",
+    "/clang64/include",
+    "/opt/homebrew/opt/libsndfile/include",
+    "C:/winlibs/include",
+    "C:/vcpkg/installed/x64-windows/include",
+    "C:/Program Files/Mega-Nerd/libsndfile/include",
 ]
 
 
+def _has_sndfile_via_pkgconfig() -> bool:
+    """Probe ``pkg-config`` for the sndfile module.
+
+    This is the canonical way to detect libsndfile on MSYS2, Linux, and
+    Homebrew.  Returns False when pkg-config is not on PATH or the
+    module is not installed.
+    """
+    pkg_config = shutil.which("pkg-config")
+    if pkg_config is None and sys.platform == "win32":
+        pkg_config = shutil.which("pkg-config.exe")
+    if pkg_config is None:
+        return False
+    try:
+        result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--exists", "sndfile"],
+            capture_output=True,
+            timeout=5,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+    return result.returncode == 0
+
+
 def _has_sndfile_header() -> bool:
-    """Check if sndfile.h is available in standard include paths."""
+    """Check if sndfile.h is available.
+
+    Tries ``pkg-config --variable=includedir sndfile`` first; falls
+    back to probing well-known include paths.
+    """
+    pkg_config = shutil.which("pkg-config") or (
+        shutil.which("pkg-config.exe") if sys.platform == "win32" else None
+    )
+    if pkg_config is not None:
+        try:
+            result = subprocess.run(  # noqa: S603 list argv, no shell
+                [pkg_config, "--variable=includedir", "sndfile"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=True,
+            )
+            include_dir = result.stdout.strip()
+            if include_dir and Path(include_dir, "sndfile.h").is_file():
+                return True
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+            pass
     return any(Path(path, "sndfile.h").is_file() for path in _INCLUDE_SEARCH_PATHS)
+
+
+def _has_sndfile_library() -> bool:
+    """Check if a libsndfile import library / DLL is discoverable.
+
+    Returns True when ``pkg-config --libs sndfile`` succeeds, which is
+    sufficient for the linker step.
+    """
+    pkg_config = shutil.which("pkg-config") or (
+        shutil.which("pkg-config.exe") if sys.platform == "win32" else None
+    )
+    if pkg_config is None:
+        return False
+    try:
+        result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--libs", "sndfile"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        return False
+    return bool(result.stdout.strip())
+
+
+def _sndfile_pkg_config_flags() -> tuple[str, str]:
+    """Return ``(cflags, ldflags)`` strings from ``pkg-config sndfile``.
+
+    Returns:
+        A pair of strings suitable for passing as ``make`` variables.
+        Either string may be empty when pkg-config is unavailable or
+        libsndfile is not registered with it.
+    """
+    pkg_config = shutil.which("pkg-config") or (
+        shutil.which("pkg-config.exe") if sys.platform == "win32" else None
+    )
+    if pkg_config is None:
+        return "", ""
+    cflags = ""
+    ldflags = ""
+    try:
+        cflags_result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--cflags", "sndfile"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        cflags = cflags_result.stdout.strip()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        pass
+    try:
+        ldflags_result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--libs", "sndfile"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        ldflags = ldflags_result.stdout.strip()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        pass
+    return cflags, ldflags
 
 
 @register_provider
@@ -106,11 +233,21 @@ class IMBEProvider(SetupProvider):
         imbe_dir = source_dir / "imbe_vocoder"
         ambe_dir = source_dir / "AMBETools"
 
+        # When pkg-config knows about libsndfile, propagate cflags/libs
+        # so the upstream Makefiles pick up the right -I/-L flags without
+        # us having to patch them.  Otherwise leave the user's CFLAGS
+        # environment alone (Homebrew/Linux distros that do not ship
+        # a pkg-config .pc file).
+        cflags, ldflags = self._sndfile_pkg_config_flags()
+
         # Build imbe_vocoder static library
         imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
         if not imbe_lib.is_file():
+            make_args = [*make_command(), "-j"]
+            if cflags:
+                make_args.append(f"CFLAGS={cflags}")
             run_build_command(
-                [*make_command(), "-j"],
+                make_args,
                 codec_name=self.codec_name,
                 cwd=imbe_dir / "src" / "lib",
             )
@@ -121,8 +258,13 @@ class IMBEProvider(SetupProvider):
         decoder_bin = ambe_dir / "AMBE2WAV" / exe_name("ambe2wav")
 
         if not encoder_bin.is_file() or not decoder_bin.is_file():
+            make_args = [*make_command(), "-j"]
+            if cflags:
+                make_args.append(f"CFLAGS={cflags}")
+            if ldflags:
+                make_args.append(f"LDFLAGS={ldflags}")
             run_build_command(
-                [*make_command(), "-j"],
+                make_args,
                 codec_name=self.codec_name,
                 cwd=ambe_dir,
             )

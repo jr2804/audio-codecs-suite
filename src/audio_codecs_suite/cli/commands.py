@@ -11,6 +11,7 @@ from audio_codecs_suite.cli.app import app
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.pipeline import Pipeline
 from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.setup.doctor import run_doctor
 from audio_codecs_suite.setup.manager import SetupManager, get_provider, list_provider_names
 
 console = Console()
@@ -153,3 +154,59 @@ def status(
     console.print(f"[green]Installed: {len(installed)}/{len(all_names)}[/green]")
     for name in installed:
         console.print(f"  ✓ {name}")
+
+
+@app.command()
+def doctor(
+    cache_dir: args.CacheDir = None,
+) -> None:
+    """Pre-flight environment and toolchain check.
+
+    Reports which build tools are present and which codecs can be
+    built from source (or installed via prebuilt binary) on this
+    machine.  Exits 0 when the environment is complete, 1 otherwise.
+    """
+    config = CodecConfig(cache_dir=cache_dir) if cache_dir else CodecConfig()
+    manager = SetupManager(config=config)
+    report = run_doctor(manager)
+
+    console.print(f"[bold cyan]Platform:[/bold cyan] {report.platform}\n")
+
+    tool_table = Table(title="Build tools")
+    tool_table.add_column("Tool", style="cyan", no_wrap=True)
+    tool_table.add_column("Status", style="green")
+    tool_table.add_column("Path", style="dim")
+    for t in report.tools:
+        mark = "✓" if t.available else "✗"
+        style = "green" if t.available else "red"
+        path = t.path or "(not found)"
+        tool_table.add_row(t.name, f"[{style}]{mark}[/{style}]", path)
+    console.print(tool_table)
+
+    codec_table = Table(title="Codecs")
+    codec_table.add_column("Codec", style="cyan", no_wrap=True)
+    codec_table.add_column("Installed", style="green")
+    codec_table.add_column("Source build", style="green")
+    codec_table.add_column("Prebuilt", style="green")
+    codec_table.add_column("Missing", style="red")
+    for c in report.codecs:
+        def mark(ok: bool) -> str:
+            return "[green]✓[/green]" if ok else "[red]✗[/red]"
+
+        codec_table.add_row(
+            c.codec_name,
+            mark(c.installed),
+            mark(c.source_buildable),
+            mark(c.prebuilt_available),
+            ", ".join(c.missing_tools) or "—",
+        )
+    console.print(codec_table)
+
+    if not report.all_ok:
+        console.print(
+            "\n[yellow]Some codecs cannot be built or installed in this environment.[/yellow]",
+        )
+        console.print(
+            "[yellow]See https://github.com/anomalyco/audio-codecs-suite#readme for OS-specific install instructions.[/yellow]",
+        )
+        raise typer.Exit(code=1)

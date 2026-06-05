@@ -53,9 +53,13 @@ class MP3Provider(SetupProvider):
     # Pre-built Windows binary URLs
     _MPG123_WIN64_URL = f"https://www.mpg123.de/download/win64/{_MPG123_VERSION}/mpg123-{_MPG123_VERSION}-x86-64.zip"
 
-    # LAME has no stable direct-download URL for Windows binaries.
-    # Users should install via winget/choco/scoop or ensure lame.exe is on PATH.
-    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
+    # LAME prebuilt Windows x64 binary (RareWares, version 3.100.1).
+    # Falls back to PATH lookup / winget when the download fails.
+    _LAME_WIN64_URL = "https://www.rarewares.org/files/mp3/lame3.100.1-x64.zip"
+
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {
+        "windows-x64": _LAME_WIN64_URL,
+    }
 
     @property
     def encoder_name(self) -> str:
@@ -194,7 +198,7 @@ class MP3Provider(SetupProvider):
         )
 
     def _try_prebuilt_windows(self) -> Path | None:
-        """Download pre-built mpg123 for Windows; check for lame on PATH."""
+        """Download pre-built mpg123 + LAME for Windows; check PATH first."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
         # Check if lame is already on PATH
@@ -206,6 +210,17 @@ class MP3Provider(SetupProvider):
         mpg123_on_path = shutil.which("mpg123") or shutil.which("mpg123.exe")
         if mpg123_on_path is not None:
             shutil.copy2(str(mpg123_on_path), str(self._bin_dir / exe_name("mpg123")))
+
+        # Download pre-built LAME if not already available
+        if not (self._bin_dir / exe_name("lame")).is_file():
+            try:
+                lame_dir = self._download_lame_prebuilt()
+                if lame_dir is not None:
+                    lame_bin = self._find_exe_in_dir(lame_dir, "lame")
+                    if lame_bin is not None:
+                        shutil.copy2(str(lame_bin), str(self._bin_dir / exe_name("lame")))
+            except BuildError:
+                pass  # Fall through to check if we have enough
 
         # Download pre-built mpg123 if not already available
         if not (self._bin_dir / exe_name("mpg123")).is_file():
@@ -241,6 +256,25 @@ class MP3Provider(SetupProvider):
             with tempfile.TemporaryDirectory() as tmp:
                 zip_file = Path(tmp) / "mpg123.zip"
                 download_file(self._MPG123_WIN64_URL, zip_file)
+
+                prebuilt_dir.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(zip_file) as zf:
+                    safe_extract_zip(zf, prebuilt_dir)
+
+            return prebuilt_dir
+        except Exception:
+            return None
+
+    def _download_lame_prebuilt(self) -> Path | None:
+        """Download and extract pre-built LAME for Windows (RareWares bundle)."""
+        prebuilt_dir = self.build_dir / "prebuilt-lame"
+        if prebuilt_dir.is_dir():
+            return prebuilt_dir
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                zip_file = Path(tmp) / "lame.zip"
+                download_file(self._LAME_WIN64_URL, zip_file)
 
                 prebuilt_dir.mkdir(parents=True, exist_ok=True)
                 with zipfile.ZipFile(zip_file) as zf:

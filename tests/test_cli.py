@@ -121,3 +121,19 @@ class TestEvaluateCommand:
         )
         assert result.exit_code == 0
         assert "Processed 2 files" in result.output
+
+
+class TestDoctorCommand:
+    """Tests for the 'doctor' command."""
+
+    def test_doctor_runs(self) -> None:
+        result = runner.invoke(app, ["doctor"])
+        # Exit code is 0 (env complete) or 1 (missing tools) — both are valid
+        assert result.exit_code in (0, 1)
+        assert "Build tools" in result.output
+        assert "Codecs" in result.output
+
+    def test_doctor_mentions_codecs(self) -> None:
+        result = runner.invoke(app, ["doctor"])
+        assert "amr" in result.output
+        assert "opus" in result.output
