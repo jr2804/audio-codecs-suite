@@ -15,6 +15,7 @@ from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 from audio_codecs_suite.setup.providers._itu_helpers import (
     find_source_dir,
+    patch_typedef_gcc,
     rename_to_lowercase,
 )
 
@@ -72,6 +73,7 @@ class G729Provider(SetupProvider):
         for item in source_dir_found.iterdir():
             shutil.move(str(item), str(source_dir / item.name))
 
+        patch_typedef_gcc(source_dir)
         return source_dir
 
     @override

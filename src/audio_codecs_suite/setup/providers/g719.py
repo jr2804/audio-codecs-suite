@@ -20,6 +20,7 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
+from audio_codecs_suite.setup.providers._itu_helpers import patch_typedef_gcc_recursive
 from audio_codecs_suite.setup.providers._patch import apply_patch
 
 _PATCHES_DIR = Path(__file__).resolve().parent.parent.parent.parent / "patches"
@@ -79,6 +80,7 @@ class G719Provider(SetupProvider):
             msg = f"Expected directory not found: {fixed_dir}"
             raise BuildError(self.codec_name, msg)
 
+        patch_typedef_gcc_recursive(fixed_dir)
         return fixed_dir
 
     @override
@@ -92,7 +94,13 @@ class G719Provider(SetupProvider):
 
         math_flags = " ".join(math_lib_flag())
         run_build_command(
-            [*make_command(), "-f", "makefile.gcc"] + (["LDFLAGS=" + math_flags] if math_flags else []),
+            [
+                *make_command(),
+                "-f",
+                "makefile.gcc",
+                "CFLAGS=-O3 -w -I../src/include -I../basicop -fcommon",
+            ]
+            + (["LDFLAGS=" + math_flags] if math_flags else []),
             codec_name=self.codec_name,
             cwd=gcc_dir,
         )

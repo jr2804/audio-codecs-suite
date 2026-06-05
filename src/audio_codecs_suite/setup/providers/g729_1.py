@@ -14,7 +14,10 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
-from audio_codecs_suite.setup.providers._itu_helpers import find_source_dir
+from audio_codecs_suite.setup.providers._itu_helpers import (
+    find_source_dir,
+    patch_typedef_gcc_recursive,
+)
 
 
 @register_provider
@@ -98,6 +101,7 @@ class G729_1Provider(SetupProvider):
         parent = workspace.parent
         shutil.move(str(parent), str(source_dir))
 
+        patch_typedef_gcc_recursive(source_dir)
         return source_dir
 
     @override

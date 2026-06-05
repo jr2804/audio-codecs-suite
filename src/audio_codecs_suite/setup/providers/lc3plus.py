@@ -7,6 +7,7 @@ codec's SDO reference implementation from source.
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -77,7 +78,12 @@ class LC3PlusProvider(SetupProvider):
                 f"Floating-point source dir not found at {float_dir}",
             )
 
+        if sys.platform == "win32":
+            self._patch_makefile_for_windows(float_dir / "makefile")
+
         compiler = detect_compiler()
+        build_dir = float_dir / "build"
+        build_dir.mkdir(exist_ok=True)
         run_build_command(
             [*make_command(), f"CC={compiler}", "OPTIM=2"],
             codec_name=self.codec_name,
@@ -93,6 +99,15 @@ class LC3PlusProvider(SetupProvider):
 
         shutil.copy2(str(exe_file), str(self._bin_dir / exe_name("LC3plus")))
         return self._bin_dir
+
+    @staticmethod
+    def _patch_makefile_for_windows(makefile: Path) -> None:
+        """Patch LC3plus Makefile for Windows/MinGW compatibility."""
+        if not makefile.is_file():
+            return
+        content = makefile.read_text()
+        content = content.replace("mkdir -p $(BUILD)", "mkdir $(BUILD) 2>nul || cd .")
+        makefile.write_text(content)
 
     @override
     def license_text(self) -> str:

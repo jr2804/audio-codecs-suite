@@ -35,21 +35,48 @@ def patch_typedef_gcc(source_dir: Path) -> None:
     for name in ("TYPEDEF.H", "typedef.h"):
         typedef_h = source_dir / name
         if typedef_h.is_file():
-            content = typedef_h.read_text()
-            if "#elif defined(__GNUC__)" not in content:
-                gcc_block = (
-                    "#elif defined(__GNUC__)\n"
-                    "/* GCC on Linux x86/x86_64 */\n"
-                    "typedef short int   Word16;\n"
-                    "typedef int         Word32;\n"
-                    "typedef int         Flag;\n"
-                )
-                content = content.replace(
-                    "#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
-                    f"{gcc_block}#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
-                )
-                typedef_h.write_text(content)
+            _patch_single_typedef(typedef_h)
             return
+
+
+def patch_typedef_gcc_recursive(base_dir: Path) -> None:
+    """Patch all typedef.h files under *base_dir* for GCC support."""
+    for root, _dirs, files in os.walk(base_dir):
+        for fname in files:
+            if fname.lower() == "typedef.h":
+                _patch_single_typedef(Path(root) / fname)
+
+
+def _patch_single_typedef(typedef_h: Path) -> None:
+    """Patch a single typedef.h to support GCC/MinGW."""
+    content = typedef_h.read_text()
+    if "__GNUC__" in content:
+        return
+
+    if "#else\n#error  COMPILER NOT TESTED" in content:
+        gcc_block = (
+            "#elif defined(__GNUC__)\n"
+            "/* GCC/MinGW on Windows x86/x86_64 */\n"
+            "typedef short int   Word16;\n"
+            "typedef int         Word32;\n"
+            "typedef int         Flag;\n"
+        )
+        content = content.replace(
+            "#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
+            f"{gcc_block}#else\n#error  COMPILER NOT TESTED typedef.h needs to be updated, see readme",
+        )
+        typedef_h.write_text(content)
+    elif "defined(__unix__)" in content:
+        content = content.replace(
+            "defined(__unix__) || defined(__unix)",
+            "defined(__unix__) || defined(__unix) || defined(__GNUC__)",
+        )
+        if "__GNUC__" not in content:
+            content = content.replace(
+                "defined(__unix__)",
+                "defined(__GNUC__) || defined(__unix__)",
+            )
+        typedef_h.write_text(content)
 
 
 def rename_to_lowercase(source_dir: Path) -> None:

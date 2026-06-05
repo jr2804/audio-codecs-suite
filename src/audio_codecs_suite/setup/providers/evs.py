@@ -7,6 +7,7 @@ codec's SDO reference implementation from source.
 from __future__ import annotations
 
 import shutil
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -87,6 +88,37 @@ class EVSProvider(SetupProvider):
 
         return c_code_dir
 
+    @staticmethod
+    def _patch_makefile_for_windows(makefile: Path) -> None:
+        """Patch EVS Makefile for Windows/MinGW compatibility.
+
+        - Replace ``mkdir -p`` with ``mkdir`` (parent dir pre-created by provider)
+        - Remove ``cp``/``sed`` dependency-tracking lines (requires POSIX tools)
+        """
+        content = makefile.read_text()
+        if "mkdir -p" in content:
+            content = content.replace("mkdir -p $(BUILD)", "mkdir $(BUILD)")
+        if "sed -e" in content:
+            lines = content.split("\n")
+            patched = []
+            skip_next = False
+            for line in lines:
+                if skip_next:
+                    skip_next = False
+                    continue
+                if "sed -e" in line:
+                    prev = patched[-1] if patched else ""
+                    if prev.rstrip().endswith("\\"):
+                        patched[-1] = prev.rstrip().rstrip("\\")
+                    continue
+                if line.strip().startswith("cp ") and "$*.d" in line:
+                    continue
+                if "@cp " in line:
+                    continue
+                patched.append(line)
+            content = "\n".join(patched)
+        makefile.write_text(content)
+
     @override
     def build(self, source_dir: Path) -> Path:
         """Build the EVS encoder and decoder."""
@@ -96,7 +128,11 @@ class EVSProvider(SetupProvider):
         if not makefile.is_file():
             raise BuildError(self.codec_name, f"Makefile not found in {source_dir}")
 
+        if sys.platform == "win32":
+            self._patch_makefile_for_windows(makefile)
+
         compiler = detect_compiler()
+        (source_dir / "build").mkdir(exist_ok=True)
         run_build_command(
             [*make_command(), f"CC={compiler}", "OPTIM=2", "CFLAGS+=-pipe"],
             codec_name=self.codec_name,

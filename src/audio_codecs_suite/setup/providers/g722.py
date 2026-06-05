@@ -110,15 +110,15 @@ class G722Provider(SetupProvider):
         """Build libg722 and compile the CLI wrapper."""
         self._ensure_bin_dir()
 
+        compiler = detect_compiler()
         run_build_command(
-            [*make_command(), "-C", str(source_dir)],
+            [*make_command(), "-C", str(source_dir), f"CC={compiler}"],
             codec_name=self.codec_name,
         )
 
         cli_c_file = self.build_dir / "g722_cli.c"
         cli_c_file.write_text(_G722_CLI_C)
 
-        compiler = detect_compiler()
         lib_file = source_dir / "libg722.a"
         if not lib_file.is_file():
             raise BuildError(self.codec_name, f"libg722.a not found after build in {source_dir}")

@@ -7,6 +7,7 @@ codec's SDO reference implementation from source.
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -59,17 +60,20 @@ class SBCProvider(SetupProvider):
 
     @override
     def build(self, source_dir: Path) -> Path:
-        """Build libsbc encoder and decoder using make."""
+        """Build libsbc encoder and decoder."""
         self._ensure_bin_dir()
 
         self._patch_esbc_for_msbc(source_dir)
 
         compiler = detect_compiler()
-        run_build_command(
-            [*make_command(), f"CC={compiler}", "tools"],
-            codec_name=self.codec_name,
-            cwd=source_dir,
-        )
+        if sys.platform == "win32":
+            self._build_direct(source_dir, compiler)
+        else:
+            run_build_command(
+                [*make_command(), f"CC={compiler}", "tools"],
+                codec_name=self.codec_name,
+                cwd=source_dir,
+            )
 
         bin_dir = source_dir / "bin"
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
@@ -79,6 +83,33 @@ class SBCProvider(SetupProvider):
             shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
         return self._bin_dir
+
+    def _build_direct(self, source_dir: Path, compiler: str) -> None:
+        """Compile SBC tools directly with gcc (Windows fallback).
+
+        The upstream Makefile uses GNU make extensions ($(if), $(eval),
+        define/endef) that mingw32-make cannot parse.  This method compiles
+        the library and tools with direct gcc invocations instead.
+        """
+        lib_srcs = [source_dir / "src" / f for f in ("sbc.c", "bits.c")]
+        tool_srcs = {
+            self.ENCODER_NAME: source_dir / "tools" / "esbc.c",
+            self.DECODER_NAME: source_dir / "tools" / "dsbc.c",
+        }
+        wave_src = source_dir / "tools" / "wave.c"
+        include_dir = source_dir / "include"
+        bin_dir = source_dir / "bin"
+        bin_dir.mkdir(parents=True, exist_ok=True)
+
+        cflags = ["-O3", "-w", f"-I{include_dir}", f"-I{source_dir / 'src'}"]
+
+        for tool_name, tool_src in tool_srcs.items():
+            all_srcs = [*lib_srcs, wave_src, tool_src]
+            run_build_command(
+                [compiler, *cflags, "-o", str(bin_dir / exe_name(tool_name)), *(str(s) for s in all_srcs)],
+                codec_name=self.codec_name,
+                cwd=source_dir,
+            )
 
     @override
     def license_text(self) -> str:
