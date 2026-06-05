@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import shutil
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Any
 
 from audio_codecs_suite.core.registry import registry
@@ -86,34 +87,45 @@ class TranscodePipeline:
 
         audio = read_audio(input_path)
 
-        with NamedTemporaryFile(suffix=".wav") as tmp:
-            current_path = Path(tmp.name)
-            write_audio(current_path, audio.samples, audio.sample_rate)
+        tmp_wav_fd, tmp_wav_name = tempfile.mkstemp(suffix=".wav")
+        os.close(tmp_wav_fd)
+        current_path = Path(tmp_wav_name)
+        write_audio(current_path, audio.samples, audio.sample_rate)
 
+        temp_files = [current_path]
+        try:
             for i, step in enumerate(self.steps):
                 codec = registry.get(step.codec_name)
                 if codec is None:
                     raise ValueError(f"Codec not found: {step.codec_name}")
 
-                with NamedTemporaryFile(suffix=f"_step{i}.bin") as step_tmp:
-                    step_path = Path(step_tmp.name)
-                    encoded = codec.encode(
-                        current_path,
-                        codec.EncodeOptions(**(step.encode_opts or {})),
-                        step_path,
-                    )
+                step_fd, step_name = tempfile.mkstemp(suffix=f"_step{i}.bin")
+                os.close(step_fd)
+                step_path = Path(step_name)
+                temp_files.append(step_path)
 
-                    decoded_path = step_path.with_suffix(".wav")
-                    codec.decode(
-                        encoded,
-                        decoded_path,
-                        opts=codec.DecodeOptions(**(step.decode_opts or {})),
-                    )
-                    current_path = decoded_path
+                encoded = codec.encode(
+                    current_path,
+                    codec.EncodeOptions(**(step.encode_opts or {})),
+                    step_path,
+                )
+
+                decoded_path = step_path.with_suffix(".wav")
+                temp_files.append(decoded_path)
+                codec.decode(
+                    encoded,
+                    decoded_path,
+                    opts=codec.DecodeOptions(**(step.decode_opts or {})),
+                )
+                current_path = decoded_path
 
             if output_path is None:
                 output_path = input_path.with_stem(f"{input_path.stem}_transcoded")
 
             shutil.copy2(current_path, output_path)
+        finally:
+            for f in temp_files:
+                if f.is_file():
+                    f.unlink()
 
         return output_path
