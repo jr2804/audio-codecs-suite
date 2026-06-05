@@ -137,7 +137,7 @@ def _check_codec_status(manager: SetupManager, codec_name: str) -> CodecStatus:
                 prebuilt_available=False,
                 missing_tools=["(provider not registered)"],
             )
-        get_provider(codec_name, manager._config)  # noqa: SLF001
+        get_provider(codec_name, manager._config)  # noqa: SLF001  access _config through public API not available, only for doctor report
     except Exception as exc:  # provider __init__ may probe the FS
         return CodecStatus(
             codec_name=codec_name,

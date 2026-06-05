@@ -52,4 +52,4 @@ def main() -> None:
 
 
 # Import commands to register them with app
-from audio_codecs_suite.cli import commands  # noqa: E402, F401
+from audio_codecs_suite.cli import commands  # noqa: E402, F401  side-effect import registers CLI commands

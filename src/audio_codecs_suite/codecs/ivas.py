@@ -213,7 +213,7 @@ def _build_ism_masa_flags(opts: IVASEncodeOptions) -> list[str]:
     return flags
 
 
-def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:  # noqa: PLR0911
+def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:  # noqa: PLR0911  one return per format branch, refactor when formats stabilize
     """Build encoder flags for the selected audio format."""
     fmt = opts.audio_format.lower()
 
