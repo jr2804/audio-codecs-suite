@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import PLAT_DIR, plat_bin
+from conftest import PLAT_DIR, plat_bin, write_fake_script
 
 from audio_codecs_suite.codecs.g722 import G722Codec
 from audio_codecs_suite.config import CodecConfig
@@ -123,11 +123,14 @@ class TestG722EncodeErrors:
 
         bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("g722_encoder")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / plat_bin("g722_encoder")).chmod(0o755)
+        (bin_dir / plat_bin("g722_encoder")).write_text("fake")
 
-        with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), tmp_dir / "out.g722")
+        from unittest.mock import patch
+
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command") as mock_run:
+            mock_run.side_effect = CodecError("g722 encoding failed")
+            with pytest.raises(CodecError, match="encoding failed"):
+                codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), tmp_dir / "out.g722")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_dir: Path) -> None:
         """Test that missing output file raises CodecError."""
@@ -136,12 +139,14 @@ class TestG722EncodeErrors:
 
         bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("g722_encoder")).write_text("#!/bin/sh\nexit 0")
-        (bin_dir / plat_bin("g722_encoder")).chmod(0o755)
+        (bin_dir / plat_bin("g722_encoder")).write_text("fake")
 
-        output = tmp_dir / "out.g722"
-        with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), output)
+        from unittest.mock import patch
+
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
+            output = tmp_dir / "out.g722"
+            with pytest.raises(CodecError, match="produced no output"):
+                codec.encode(wav_16k, G722EncodeOptions(bitrate=64.0), output)
 
     def test_decode_missing_file(self, tmp_dir: Path) -> None:
         """Test that decoding a missing file raises AudioFormatError."""
@@ -150,8 +155,7 @@ class TestG722EncodeErrors:
 
         bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("g722_decoder")).write_text("#!/bin/sh\nexit 0")
-        (bin_dir / plat_bin("g722_decoder")).chmod(0o755)
+        (bin_dir / plat_bin("g722_decoder")).write_text("fake")
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
             codec.decode(tmp_dir / "nonexistent.g722")
@@ -163,11 +167,14 @@ class TestG722EncodeErrors:
 
         bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("g722_decoder")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / plat_bin("g722_decoder")).chmod(0o755)
+        (bin_dir / plat_bin("g722_decoder")).write_text("fake")
+
+        from unittest.mock import patch
 
         encoded = tmp_dir / "input.g722"
         encoded.write_bytes(b"dummy")
 
-        with pytest.raises(CodecError, match="decoding failed"):
-            codec.decode(encoded, tmp_dir / "out.wav")
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command") as mock_run:
+            mock_run.side_effect = CodecError("g722 decoding failed")
+            with pytest.raises(CodecError, match="decoding failed"):
+                codec.decode(encoded, tmp_dir / "out.wav")

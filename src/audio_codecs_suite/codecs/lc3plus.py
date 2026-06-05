@@ -21,7 +21,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-from audio_codecs_suite.setup.platform import detect_platform
+from audio_codecs_suite.setup.platform import detect_platform, exe_name
 
 
 @registry.register
@@ -138,8 +138,8 @@ class LC3PlusCodec(CodecProtocol):
 
     @override
     def _encoder_file(self) -> Path:
-        return self._bin_dir / "LC3plus"
+        return self._bin_dir / exe_name("LC3plus")
 
     @override
     def _decoder_file(self) -> Path:
-        return self._bin_dir / "LC3plus"
+        return self._bin_dir / exe_name("LC3plus")

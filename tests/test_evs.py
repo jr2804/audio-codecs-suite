@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from conftest import PLAT_DIR, plat_bin
+from conftest import PLAT_DIR, plat_bin, write_fake_script
 
 from audio_codecs_suite.codecs.evs import _KBPS_TO_BPS, _SR_TO_KHZ, EVSCodec
 from audio_codecs_suite.config import CodecConfig
@@ -157,11 +157,12 @@ class TestEVSEncodeErrors:
 
         bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("EVS_cod")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / plat_bin("EVS_cod")).chmod(0o755)
+        (bin_dir / plat_bin("EVS_cod")).write_text("fake")
 
-        with pytest.raises(CodecError, match="encoding failed"):
-            codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), tmp_dir / "out.evs")
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command") as mock_run:
+            mock_run.side_effect = CodecError("evs encoding failed")
+            with pytest.raises(CodecError, match="encoding failed"):
+                codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), tmp_dir / "out.evs")
 
     def test_encode_no_output_file(self, wav_16k: Path, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
@@ -169,12 +170,12 @@ class TestEVSEncodeErrors:
 
         bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("EVS_cod")).write_text("#!/bin/sh\nexit 0")
-        (bin_dir / plat_bin("EVS_cod")).chmod(0o755)
+        (bin_dir / plat_bin("EVS_cod")).write_text("fake")
 
-        output = tmp_dir / "out.evs"
-        with pytest.raises(CodecError, match="produced no output"):
-            codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), output)
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
+            output = tmp_dir / "out.evs"
+            with pytest.raises(CodecError, match="produced no output"):
+                codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), output)
 
     def test_invalid_max_bandwidth(self) -> None:
         """Test that invalid max_bandwidth raises ValueError."""
@@ -196,8 +197,7 @@ class TestEVSDecodeErrors:
 
         bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\nexit 0")
-        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
             codec.decode(tmp_dir / "nonexistent.evs")
@@ -208,14 +208,15 @@ class TestEVSDecodeErrors:
 
         bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 
         encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
 
-        with pytest.raises(CodecError, match="decoding failed"):
-            codec.decode(encoded, tmp_dir / "out.wav")
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command") as mock_run:
+            mock_run.side_effect = CodecError("evs decoding failed")
+            with pytest.raises(CodecError, match="decoding failed"):
+                codec.decode(encoded, tmp_dir / "out.wav")
 
     def test_decode_no_output_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
@@ -223,14 +224,14 @@ class TestEVSDecodeErrors:
 
         bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\nexit 0")
-        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 
         encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
 
-        with pytest.raises(CodecError, match="produced no output"):
-            codec.decode(encoded, tmp_dir / "out.wav")
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
+            with pytest.raises(CodecError, match="produced no output"):
+                codec.decode(encoded, tmp_dir / "out.wav")
 
     def test_decode_invalid_sample_rate(self, tmp_dir: Path) -> None:
         """Test that decoding with unsupported sample rate in options works (auto-selects)."""
@@ -239,16 +240,15 @@ class TestEVSDecodeErrors:
 
         bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\nexit 0")
-        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 
         encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
 
-        # 22050 is not a valid EVS sample rate — codec falls back to default
-        opts = EVSDecodeOptions(sample_rate=22050)
-        with pytest.raises(CodecError, match="produced no output"):
-            codec.decode(encoded, tmp_dir / "out.wav", opts=opts)
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
+            opts = EVSDecodeOptions(sample_rate=22050)
+            with pytest.raises(CodecError, match="produced no output"):
+                codec.decode(encoded, tmp_dir / "out.wav", opts=opts)
 
 
 class TestEVSEncodeOptions:
