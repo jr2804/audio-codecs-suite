@@ -212,28 +212,39 @@ def test_default_bitrate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
 # ── All-bitrates roundtrip — all codecs ───────────────────────────────────
 
 
-def _get_skip_bitrates(codec_name: str) -> set[float]:
-    """Return bitrates to skip for the given codec.
-
-    Some bitrates require special options (e.g. EVS 5.9 needs DTX)
-    or are invalid at the default sample rate.
-    """
-    if codec_name == "evs":
-        # EVS at 8kHz (NB) only supports 5.9-24.4 kbps; higher rates need wider bandwidth
-        return {5.9, 32.0, 48.0, 64.0, 96.0, 128.0}
-    if codec_name == "lc3plus":
-        return {128.0}  # 128kbps too high for 8kHz (first sample rate in supported_sample_rates)
-    if codec_name == "sbc":
-        return {345.0}  # 345kbps (bitpool 128) invalid at 16kHz
-    if codec_name == "g7221":
-        return {48.0}  # 48kbps only valid for 14kHz Annex C
-    if codec_name == "mp3":
-        return set()  # All MP3 bitrates valid
-    if codec_name == "ivas":
-        # IVAS mono (default format): only EVS primary bitrates 5.9-24.4 valid
-        # Higher bitrates require multi-channel formats; 5.9 needs DTX
-        return {5.9, 32.0, 48.0, 64.0, 80.0, 96.0, 128.0, 160.0, 192.0, 256.0, 384.0, 512.0}
-    return set()
+_XFAIL_BITRATES: dict[str, dict[float, str]] = {
+    "evs": {
+        5.9: "EVS 5.9kbps requires DTX mode",
+        32.0: "EVS 32kbps requires SWB bandwidth at 8kHz NB",
+        48.0: "EVS 48kbps requires SWB bandwidth at 8kHz NB",
+        64.0: "EVS 64kbps requires FB bandwidth at 8kHz NB",
+        96.0: "EVS 96kbps requires FB bandwidth at 8kHz NB",
+        128.0: "EVS 128kbps requires FB bandwidth at 8kHz NB",
+    },
+    "lc3plus": {
+        128.0: "LC3plus 128kbps too high for 8kHz (first supported sample rate)",
+    },
+    "sbc": {
+        345.0: "SBC 345kbps (bitpool 128) invalid at 16kHz",
+    },
+    "g7221": {
+        48.0: "G.722.1 48kbps only valid for 14kHz Annex C mode",
+    },
+    "ivas": {
+        5.9: "IVAS 5.9kbps mono requires DTX",
+        32.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        48.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        64.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        80.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        96.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        128.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        160.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        192.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        256.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        384.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+        512.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
+    },
+}
 
 
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
@@ -244,14 +255,14 @@ def test_all_bitrates_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     if not codec.is_installed:
         pytest.skip(f"{codec_name} not installed")
 
-    skip_bitrates = _get_skip_bitrates(codec_name)
+    xfail_bitrates = _XFAIL_BITRATES.get(codec_name, {})
 
     sr = codec.supported_sample_rates[0]
     input_file = _generate_test_signal(tmp_dir / "in", sr)
 
     for bitrate in codec.supported_bitrates:
-        if bitrate in skip_bitrates:
-            continue
+        if bitrate in xfail_bitrates:
+            pytest.xfail(xfail_bitrates[bitrate])
 
         bitrate_dir = tmp_dir / f"br_{bitrate}"
         bitrate_dir.mkdir(exist_ok=True)
