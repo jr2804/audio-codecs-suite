@@ -15,6 +15,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name, make_command
 from audio_codecs_suite.setup.providers._git import clone_at_tag
+from audio_codecs_suite.setup.providers._shims import prepend_shims_to_path
 
 
 @register_provider
@@ -66,6 +67,39 @@ class LC3Provider(SetupProvider):
         Builds LC3-only (no LC3plus features) via ``LC3_PLUS=0 LC3_PLUS_HR=0``.
         """
         self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        # The upstream Makefile invokes ``grep`` in $(shell ...) to
+        # detect the GCC target.  On winlibs MinGW there is no grep, so
+        # we add our compiled shims to PATH.
+        prepend_shims_to_path()
+
+        # ``mkdir -p`` is a GNU-ism; cmd.exe's built-in ``mkdir`` does
+        # not accept ``-p`` (it treats it as a directory name), rejects
+        # forward-slash separators, and refuses to create a directory
+        # that already exists.  Since ``mkdir`` is a built-in, it
+        # cannot be shadowed by a shim on PATH.  Replace the recipe
+        # with a one-liner that uses the absolute path of our
+        # compatible ``mkdir`` shim (which behaves like GNU ``mkdir``).
+        # Also switch the library build to static (``.a``) — the
+        # default ``.so`` suffix is unlinkable on Windows.
+        makefile = source_dir / "Makefile"
+        shim_dir = prepend_shims_to_path()
+        shim_mkdir = shim_dir / "mkdir.exe"
+        if makefile.is_file():
+            text = makefile.read_text(encoding="utf-8")
+            patched = text
+            patched = patched.replace("mkdir -p", f'"{shim_mkdir}" -p')
+            patched = patched.replace("LIB_SHARED := true", "LIB_SHARED :=")
+            patched = patched.replace("LIB_SUFFIX := so", "LIB_SUFFIX := a")
+            # For static libraries, use ``ar`` instead of gcc — gcc
+            # pulls in libmingw32's GUI crtexewin which expects
+            # WinMain, failing to link without one.
+            patched = patched.replace(
+                "$(V)$(LD) $(filter %.o,$^) $(LDFLAGS) -o $@",
+                "$(V)ar rcs $@ $(filter %.o,$^)",
+            )
+            if patched != text:
+                makefile.write_text(patched, encoding="utf-8")
 
         compiler = detect_compiler() or "gcc"
         run_build_command(

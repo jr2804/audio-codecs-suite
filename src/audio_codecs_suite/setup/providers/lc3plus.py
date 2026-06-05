@@ -15,6 +15,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name, make_command
 from audio_codecs_suite.setup.providers._git import clone_at_tag
+from audio_codecs_suite.setup.providers._shims import prepend_shims_to_path
 
 
 @register_provider
@@ -63,6 +64,11 @@ class LC3PlusProvider(SetupProvider):
     def build(self, source_dir: Path) -> Path:
         """Build the LC3plus floating-point codec."""
         self._bin_dir.mkdir(parents=True, exist_ok=True)
+
+        # The upstream Makefile invokes ``cmp -s`` to compare build-flag
+        # fingerprints.  On winlibs MinGW there is no cmp, so we add
+        # our compiled shims to PATH.
+        prepend_shims_to_path()
 
         float_dir = source_dir / "src" / "floating_point"
         if not float_dir.is_dir():

@@ -330,19 +330,24 @@ class IMBEProvider(SetupProvider):
 
     @override
     def is_available(self) -> bool:
-        """Check for g++, make, and libsndfile headers.
+        """Check for g++, make, and (system libsndfile OR buildable vendored libsndfile).
 
         Returns True when a system libsndfile header is discoverable, OR
-        when the build dir already contains a vendored libsndfile (i.e. a
-        previous build cached one).  When neither is true the caller will
-        need to build the vendored copy, which additionally requires
-        ``cmake`` on PATH.
+        when the build dir already contains a vendored libsndfile, OR
+        when ``cmake`` is on PATH so the vendored build can run.
+
+        Without this last branch, the first build would fail at
+        ``is_available()`` even though we have everything we need to build
+        the vendored libsndfile.
         """
         if not super().is_available():
             return False
         if _has_sndfile_header():
             return True
-        return _vendored_sndfile_paths(self.build_dir) is not None
+        if _vendored_sndfile_paths(self.build_dir) is not None:
+            return True
+        cmake_bin = shutil.which("cmake") or (shutil.which("cmake.exe") if sys.platform == "win32" else None)
+        return cmake_bin is not None
 
     @override
     def download(self) -> Path:
@@ -376,7 +381,7 @@ class IMBEProvider(SetupProvider):
         # 3. Otherwise the upstream Makefile's CFLAGS env wins (user
         #    override); wav2ambe/ambe2wav will fail to link if no
         #    libsndfile is reachable.
-        cflags, ldflags = self._sndfile_pkg_config_flags()
+        cflags, ldflags = _sndfile_pkg_config_flags()
         if not cflags:
             vendored = _vendored_sndfile_paths(self.build_dir)
             if vendored is None:
@@ -387,6 +392,21 @@ class IMBEProvider(SetupProvider):
             extra_libs = "-lsndfile"
         else:
             extra_libs = ""
+
+        # On Windows, AMBETools/Common uses the Win32 multimedia API
+        # (mmioOpenA, mmioDescend, mmioRead, mmioClose) from winmm.dll.
+        # winmm is not auto-linked by libsndfile's static link, so add
+        # it to LIBS explicitly on Windows.  On other platforms this
+        # is a no-op.
+        win_libs = "-lwinmm" if sys.platform == "win32" else ""
+
+        # The upstream AMBETools Makefile expects imbe_vocoder.h at
+        # ``../../imbe_vocoder/src/lib`` (i.e. the build_dir's parent of
+        # AMBETools), but our layout puts imbe_vocoder next to AMBETools
+        # under source_dir.  Append the correct -I path so the
+        # compilation finds imbe_vocoder.h on every layout.
+        imbe_header_dir = imbe_dir / "src" / "lib"
+        cflags = f"{cflags} -I{imbe_header_dir}".strip()
 
         # Build imbe_vocoder static library
         imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
@@ -411,11 +431,20 @@ class IMBEProvider(SetupProvider):
                 make_args.append(f"CFLAGS={cflags}")
             if ldflags:
                 make_args.append(f"LDFLAGS={ldflags}")
-            if extra_libs:
-                # Append libsndfile to the link line so the vendored
-                # static lib is consumed; the upstream Makefile only
-                # references -lsndfile via the LIBS variable.
-                make_args.append(f"LIBS={extra_libs}")
+            # The upstream AMBETools Makefile references imbe.a with
+            # the relative path ``../../imbe_vocoder/src/lib/imbe.a``,
+            # which assumes a side-by-side clone layout built from the
+            # parent directory.  Our cache puts imbe_vocoder *next* to
+            # AMBETools under source_dir, so the relative path would
+            # resolve one level too high.  We override LIBS to pass the
+            # absolute path of imbe.a, the vendored libsndfile, and
+            # (on Windows) winmm for the Win32 mmio* APIs the
+            # Common.a/WAVFileReader uses.
+            imbe_lib_path = imbe_dir / "src" / "lib" / "imbe.a"
+            libs_parts = [str(imbe_lib_path), extra_libs, win_libs]
+            libs_parts = [p for p in libs_parts if p]
+            if libs_parts:
+                make_args.append(f"LIBS={' '.join(libs_parts)}")
             run_build_command(
                 make_args,
                 codec_name=self.codec_name,
