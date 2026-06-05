@@ -45,6 +45,22 @@ from audio_codecs_suite.setup.platform import exe_name, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._git import clone_at_commit
 
+
+def _find_tool(name: str) -> str | None:
+    """Find a tool on PATH, with platform-aware ``.exe`` suffix.
+
+    Args:
+        name: Base tool name (e.g. ``"pkg-config"``).
+
+    Returns:
+        Resolved path to the executable, or ``None``.
+    """
+    found = shutil.which(name)
+    if found is None:
+        found = shutil.which(exe_name(name))
+    return found
+
+
 _IMBE_VOCODER_REPO = "https://github.com/g4klx/imbe_vocoder.git"
 _IMBE_VOCODER_COMMIT = "8a6800d3"
 _AMBETOOLS_REPO = "https://github.com/g4klx/AMBETools.git"
@@ -84,9 +100,7 @@ def _has_sndfile_via_pkgconfig() -> bool:
     Homebrew.  Returns False when pkg-config is not on PATH or the
     module is not installed.
     """
-    pkg_config = shutil.which("pkg-config")
-    if pkg_config is None and sys.platform == "win32":
-        pkg_config = shutil.which("pkg-config.exe")
+    pkg_config = _find_tool("pkg-config")
     if pkg_config is None:
         return False
     try:
@@ -107,7 +121,7 @@ def _has_sndfile_header() -> bool:
     Tries ``pkg-config --variable=includedir sndfile`` first; falls
     back to probing well-known include paths.
     """
-    pkg_config = shutil.which("pkg-config") or (shutil.which("pkg-config.exe") if sys.platform == "win32" else None)
+    pkg_config = _find_tool("pkg-config")
     if pkg_config is not None:
         try:
             result = subprocess.run(  # noqa: S603 list argv, no shell
@@ -131,7 +145,7 @@ def _has_sndfile_library() -> bool:
     Returns True when ``pkg-config --libs sndfile`` succeeds, which is
     sufficient for the linker step.
     """
-    pkg_config = shutil.which("pkg-config") or (shutil.which("pkg-config.exe") if sys.platform == "win32" else None)
+    pkg_config = _find_tool("pkg-config")
     if pkg_config is None:
         return False
     try:
@@ -155,7 +169,7 @@ def _sndfile_pkg_config_flags() -> tuple[str, str]:
         Either string may be empty when pkg-config is unavailable or
         libsndfile is not registered with it.
     """
-    pkg_config = shutil.which("pkg-config") or (shutil.which("pkg-config.exe") if sys.platform == "win32" else None)
+    pkg_config = _find_tool("pkg-config")
     if pkg_config is None:
         return "", ""
     cflags = ""
@@ -223,7 +237,7 @@ def _ensure_vendored_sndfile(build_dir: Path) -> tuple[Path, Path]:
     if cached is not None:
         return cached
 
-    cmake_bin = shutil.which("cmake") or (shutil.which("cmake.exe") if sys.platform == "win32" else None)
+    cmake_bin = _find_tool("cmake")
     if cmake_bin is None:
         msg = (
             "libsndfile is not installed system-wide and cmake is not on PATH. "
@@ -346,7 +360,7 @@ class IMBEProvider(SetupProvider):
             return True
         if _vendored_sndfile_paths(self.build_dir) is not None:
             return True
-        cmake_bin = shutil.which("cmake") or (shutil.which("cmake.exe") if sys.platform == "win32" else None)
+        cmake_bin = _find_tool("cmake")
         return cmake_bin is not None
 
     @override
