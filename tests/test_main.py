@@ -12,6 +12,8 @@ def test_main_entry_point() -> None:
         [sys.executable, "-m", "audio_codecs_suite", "--help"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=10,
         check=False,
     )
@@ -25,6 +27,8 @@ def test_main_version() -> None:
         [sys.executable, "-m", "audio_codecs_suite", "--version"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=10,
         check=False,
     )

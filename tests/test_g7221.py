@@ -98,10 +98,10 @@ class TestG7221EncodeArgs:
         with patch.object(codec, "_encoder_file", return_value=Path("/bin/g7221_encoder")):
             opts = G7221EncodeOptions(bitrate=24.0, bandwidth=7000)
             args = codec.encode_args(opts, Path("/in.raw"), Path("/out.g7221"))
-            assert args[0] == "/bin/g7221_encoder"
+            assert Path(args[0]) == Path("/bin/g7221_encoder")
             assert args[1] == "0"  # packed format
-            assert args[2] == "/in.raw"
-            assert args[3] == "/out.g7221"
+            assert Path(args[2]) == Path("/in.raw")
+            assert Path(args[3]) == Path("/out.g7221")
             assert args[4] == "24000"
             assert args[5] == "7000"
 
@@ -125,10 +125,10 @@ class TestG7221DecodeArgs:
         codec = G7221Codec.__new__(G7221Codec)
         with patch.object(codec, "_decoder_file", return_value=Path("/bin/g7221_decoder")):
             args = codec.decode_args(encoded, Path("/out.raw"))
-            assert args[0] == "/bin/g7221_decoder"
+            assert Path(args[0]) == Path("/bin/g7221_decoder")
             assert args[1] == "0"
             assert args[2] == str(encoded)
-            assert args[3] == "/out.raw"
+            assert Path(args[3]) == Path("/out.raw")
             assert args[4] == "48000"
             assert args[5] == "14000"
 

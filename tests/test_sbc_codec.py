@@ -85,9 +85,7 @@ class TestSBCEncode:
         result = sbc.encode(wav_file, SBCEncodeOptions(bitrate=64.0, msbc=True), output_file=out)
         assert result == out
         cmd = mock_run.call_args[0][0]
-        assert "-B" in cmd  # blocks
-        assert "-s" in cmd  # subbands
-        assert "-b" in cmd  # bitpool
+        assert "-m" in cmd  # mSBC mode
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
     def test_encode_with_sample_rate(self, mock_run: MagicMock, sbc: SBCCodec, wav_file: Path, tmp_dir: Path) -> None:

@@ -71,7 +71,7 @@ class TestMP3EncodeArgs:
             opts = MP3EncodeOptions(bitrate=128.0)
             with patch.object(codec, "_get_target_sr", return_value=44100):
                 args = codec.encode_args(opts, Path("/in.raw"), Path("/out.mp3"))
-            assert args[0] == "/bin/lame"
+            assert Path(args[0]) == Path("/bin/lame")
             assert "-b" in args
             assert "128" in args
             assert "-q" in args
@@ -107,10 +107,10 @@ def test_mp3_decode_args() -> None:
     codec = MP3Codec.__new__(MP3Codec)
     with patch.object(codec, "_decoder_file", return_value=Path("/bin/mpg123")):
         args = codec.decode_args(Path("/in.mp3"), Path("/out.wav"))
-        assert args[0] == "/bin/mpg123"
+        assert Path(args[0]) == Path("/bin/mpg123")
         assert "-w" in args
-        assert "/out.wav" in args
-        assert "/in.mp3" in args
+        assert str(Path("/out.wav")) in args
+        assert str(Path("/in.mp3")) in args
 
 
 class TestMP3Provider:
