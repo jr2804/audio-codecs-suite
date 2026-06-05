@@ -14,7 +14,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupManager
 from audio_codecs_suite.setup.providers import AMRProvider, AMRWBProvider, EVSProvider
 
-from .conftest import PLAT_DIR, plat_bin
+from .helpers import PLAT_DIR, plat_bin
 
 
 class TestAMRProviderDownload:

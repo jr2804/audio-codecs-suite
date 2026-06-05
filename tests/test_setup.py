@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from conftest import PLAT_DIR, plat_bin
 
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
@@ -39,6 +38,7 @@ from audio_codecs_suite.setup.providers import (
     OpusProvider,
     SBCProvider,
 )
+from tests.helpers import PLAT_DIR, plat_bin
 
 
 class TestSetupProviderABC:

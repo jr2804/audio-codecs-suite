@@ -18,7 +18,7 @@ from audio_codecs_suite.codecs.g719 import G719Codec
 from audio_codecs_suite.core.options import G719DecodeOptions, G719EncodeOptions
 from audio_codecs_suite.core.registry import registry
 
-from .conftest import plat_bin
+from .helpers import plat_bin
 
 
 @pytest.fixture

@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from conftest import PLAT_DIR, plat_bin, write_fake_script
 
 from audio_codecs_suite.codecs.evs import _KBPS_TO_BPS, _SR_TO_KHZ, EVSCodec
 from audio_codecs_suite.config import CodecConfig
@@ -17,6 +16,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
+from tests.helpers import PLAT_DIR, plat_bin
 
 
 class TestEVSCodecRegistration:
