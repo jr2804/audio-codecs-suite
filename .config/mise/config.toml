@@ -24,6 +24,8 @@ cmake = "latest"
 "pipx:ai-slop-detector[all]" = "latest"
 "github:gastownhall/beads" = "latest"
 
+"github:yoanbernabeu/grepai" = "latest"
+
 [settings.npm]
 package_manager = "bun"
 
