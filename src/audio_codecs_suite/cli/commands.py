@@ -190,6 +190,7 @@ def doctor(
     codec_table.add_column("Prebuilt", style="green")
     codec_table.add_column("Missing", style="red")
     for c in report.codecs:
+
         def mark(ok: bool) -> str:
             return "[green]✓[/green]" if ok else "[red]✗[/red]"
 

@@ -35,8 +35,12 @@ class TestCheckTool:
         assert result.path is None
 
     def test_windows_mingw32_make_fallback(self) -> None:
-        with patch("audio_codecs_suite.setup.doctor.shutil.which") as mock_which, patch(
-            "audio_codecs_suite.setup.doctor.sys.platform", "win32",
+        with (
+            patch("audio_codecs_suite.setup.doctor.shutil.which") as mock_which,
+            patch(
+                "audio_codecs_suite.setup.doctor.sys.platform",
+                "win32",
+            ),
         ):
             mock_which.side_effect = lambda n: "/mingw32-make" if n == "mingw32-make" else None
             result = _check_tool("make")
@@ -49,14 +53,23 @@ class TestCheckCodecStatus:
 
     def test_installed_codec(self) -> None:
         manager = SetupManager()
-        with patch.object(manager, "is_codec_installed", return_value=True), patch(
-            "audio_codecs_suite.setup.doctor._providers", {"test_codec": object},
-        ), patch(
-            "audio_codecs_suite.setup.doctor.get_provider",
-        ) as mock_get_provider, patch(
-            "audio_codecs_suite.setup.doctor.detect_build_tools", return_value=["make", "gcc", "g++"],
-        ), patch(
-            "audio_codecs_suite.setup.doctor.detect_compiler", return_value="gcc",
+        with (
+            patch.object(manager, "is_codec_installed", return_value=True),
+            patch(
+                "audio_codecs_suite.setup.doctor._providers",
+                {"test_codec": object},
+            ),
+            patch(
+                "audio_codecs_suite.setup.doctor.get_provider",
+            ) as mock_get_provider,
+            patch(
+                "audio_codecs_suite.setup.doctor.detect_build_tools",
+                return_value=["make", "gcc", "g++"],
+            ),
+            patch(
+                "audio_codecs_suite.setup.doctor.detect_compiler",
+                return_value="gcc",
+            ),
         ):
             mock_provider = type("MockProvider", (), {"required_tools": frozenset(), "PREBUILT_URLS": {}})()
             mock_get_provider.return_value = mock_provider
