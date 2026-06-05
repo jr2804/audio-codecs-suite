@@ -14,7 +14,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupManager
 from audio_codecs_suite.setup.providers import AMRProvider, AMRWBProvider, EVSProvider
 
-_PLAT_DIR = "linux-x86_64"
+from .conftest import PLAT_DIR, plat_bin
 
 
 class TestAMRProviderDownload:
@@ -81,15 +81,15 @@ class TestAMRProviderBuild:
         source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
-        (source_dir / "encoder").write_text("#!/bin/sh")
-        (source_dir / "decoder").write_text("#!/bin/sh")
+        (source_dir / plat_bin("encoder")).write_text("#!/bin/sh")
+        (source_dir / plat_bin("decoder")).write_text("#!/bin/sh")
 
         with patch("audio_codecs_suite.setup.providers.amr.run_build_command"):
             bin_dir = provider.build(source_dir)
 
         assert bin_dir.is_dir()
-        assert (bin_dir / "encoder").is_file()
-        assert (bin_dir / "decoder").is_file()
+        assert (bin_dir / plat_bin("encoder")).is_file()
+        assert (bin_dir / plat_bin("decoder")).is_file()
 
     def test_build_missing_makefile(self, tmp_dir: Path) -> None:
         """Test build when makefile.gcc is missing."""
@@ -176,15 +176,15 @@ class TestAMRWBProviderBuild:
         source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "makefile.gcc").write_text("all:")
-        (source_dir / "encoder").write_text("#!/bin/sh")
-        (source_dir / "decoder").write_text("#!/bin/sh")
+        (source_dir / plat_bin("encoder")).write_text("#!/bin/sh")
+        (source_dir / plat_bin("decoder")).write_text("#!/bin/sh")
 
         with patch("audio_codecs_suite.setup.providers.amr_wb.run_build_command"):
             bin_dir = provider.build(source_dir)
 
         assert bin_dir.is_dir()
-        assert (bin_dir / "encoder").is_file()
-        assert (bin_dir / "decoder").is_file()
+        assert (bin_dir / plat_bin("encoder")).is_file()
+        assert (bin_dir / plat_bin("decoder")).is_file()
 
     def test_build_missing_makefile(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
@@ -271,15 +271,15 @@ class TestEVSProviderBuild:
         source_dir = tmp_dir / "src" / "c-code"
         source_dir.mkdir(parents=True)
         (source_dir / "Makefile").write_text("all:")
-        (source_dir / "EVS_cod").write_text("#!/bin/sh")
-        (source_dir / "EVS_dec").write_text("#!/bin/sh")
+        (source_dir / plat_bin("EVS_cod")).write_text("#!/bin/sh")
+        (source_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh")
 
         with patch("audio_codecs_suite.setup.providers.evs.run_build_command"):
             bin_dir = provider.build(source_dir)
 
         assert bin_dir.is_dir()
-        assert (bin_dir / "EVS_cod").is_file()
-        assert (bin_dir / "EVS_dec").is_file()
+        assert (bin_dir / plat_bin("EVS_cod")).is_file()
+        assert (bin_dir / plat_bin("EVS_dec")).is_file()
 
     def test_build_missing_makefile(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
@@ -312,10 +312,10 @@ class TestSetupManagerSetupAll:
 
         source_dir = tmp_dir / "src"
         source_dir.mkdir()
-        bin_dir = tmp_dir / f"cache/amr-nb/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr-nb/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "encoder").write_text("fake")
-        (bin_dir / "decoder").write_text("fake")
+        (bin_dir / plat_bin("encoder")).write_text("fake")
+        (bin_dir / plat_bin("decoder")).write_text("fake")
 
         with patch.object(AMRProvider, "download", return_value=source_dir), patch.object(AMRProvider, "build", return_value=bin_dir):
             result = manager.setup_codec("amr")

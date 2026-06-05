@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from conftest import PLAT_DIR, plat_bin
 
 from audio_codecs_suite.codecs.evs import _KBPS_TO_BPS, _SR_TO_KHZ, EVSCodec
 from audio_codecs_suite.config import CodecConfig
@@ -16,8 +17,6 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-
-_PLAT_DIR = "linux-x86_64"
 
 
 class TestEVSCodecRegistration:
@@ -141,12 +140,12 @@ class TestEVSPaths:
     def test_encoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = EVSCodec(config=config)
-        assert codec._encoder_file() == tmp_dir / f"evs/{_PLAT_DIR}/bin/EVS_cod"
+        assert codec._encoder_file() == tmp_dir / f"evs/{PLAT_DIR}/bin/{plat_bin('EVS_cod')}"
 
     def test_decoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = EVSCodec(config=config)
-        assert codec._decoder_file() == tmp_dir / f"evs/{_PLAT_DIR}/bin/EVS_dec"
+        assert codec._decoder_file() == tmp_dir / f"evs/{PLAT_DIR}/bin/{plat_bin('EVS_dec')}"
 
 
 class TestEVSEncodeErrors:
@@ -156,10 +155,10 @@ class TestEVSEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "EVS_cod").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / "EVS_cod").chmod(0o755)
+        (bin_dir / plat_bin("EVS_cod")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
+        (bin_dir / plat_bin("EVS_cod")).chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
             codec.encode(wav_16k, EVSEncodeOptions(bitrate=13.2), tmp_dir / "out.evs")
@@ -168,10 +167,10 @@ class TestEVSEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "EVS_cod").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "EVS_cod").chmod(0o755)
+        (bin_dir / plat_bin("EVS_cod")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("EVS_cod")).chmod(0o755)
 
         output = tmp_dir / "out.evs"
         with pytest.raises(CodecError, match="produced no output"):
@@ -195,10 +194,10 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "EVS_dec").chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
             codec.decode(tmp_dir / "nonexistent.evs")
@@ -207,10 +206,10 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "EVS_dec").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / "EVS_dec").chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
+        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
 
         encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
@@ -222,10 +221,10 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "EVS_dec").chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
 
         encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
@@ -238,10 +237,10 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "EVS_dec").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "EVS_dec").chmod(0o755)
+        (bin_dir / plat_bin("EVS_dec")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("EVS_dec")).chmod(0o755)
 
         encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")

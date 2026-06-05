@@ -9,6 +9,7 @@ from audio_codecs_suite.setup.platform import (
     detect_build_tools,
     detect_compiler,
     detect_platform,
+    has_compiler,
 )
 
 
@@ -83,7 +84,8 @@ class TestDetectCompiler:
     def test_no_compiler(self) -> None:
         with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
             mock_shutil.which.return_value = None
-            assert detect_compiler() is None
+            assert has_compiler() is False
+            assert detect_compiler() == "gcc"  # falls back to "gcc"
 
     def test_prefers_gcc_over_clang(self) -> None:
         with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:

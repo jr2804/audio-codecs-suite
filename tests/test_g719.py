@@ -18,6 +18,8 @@ from audio_codecs_suite.codecs.g719 import G719Codec
 from audio_codecs_suite.core.options import G719DecodeOptions, G719EncodeOptions
 from audio_codecs_suite.core.registry import registry
 
+from .conftest import plat_bin
+
 
 @pytest.fixture
 def codec() -> G719Codec:
@@ -107,7 +109,7 @@ def test_g719_decode_args(codec: G719Codec) -> None:
 
 def test_g719_encode_auto_output_extension(codec: G719Codec, tmp_dir: Path) -> None:
     codec._bin_dir = tmp_dir  # type: ignore[assignment]
-    encoder = tmp_dir / "encoder"
+    encoder = tmp_dir / plat_bin("encoder")
     encoder.write_text("#!/bin/bash\ntouch $@")
     encoder.chmod(0o755)
 
@@ -136,7 +138,7 @@ def test_g719_encode_auto_output_extension(codec: G719Codec, tmp_dir: Path) -> N
 
 def test_g719_decode_auto_output_extension(codec: G719Codec, tmp_dir: Path) -> None:
     codec._bin_dir = tmp_dir  # type: ignore[assignment]
-    decoder = tmp_dir / "decoder"
+    decoder = tmp_dir / plat_bin("decoder")
     decoder.write_text("#!/bin/bash\ntouch $@")
     decoder.chmod(0o755)
 

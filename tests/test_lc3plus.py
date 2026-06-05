@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from conftest import PLAT_DIR, plat_bin
 
 from audio_codecs_suite.codecs.lc3plus import LC3PlusCodec
 from audio_codecs_suite.config import CodecConfig
@@ -15,8 +16,6 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-
-_PLAT_DIR = "linux-x86_64"
 
 
 class TestLC3PlusCodecRegistration:
@@ -104,12 +103,12 @@ class TestLC3PlusPaths:
     def test_encoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = LC3PlusCodec(config=config)
-        assert codec._encoder_file() == tmp_dir / f"lc3plus/{_PLAT_DIR}/bin/LC3plus"
+        assert codec._encoder_file() == tmp_dir / f"lc3plus/{PLAT_DIR}/bin/{plat_bin('LC3plus')}"
 
     def test_decoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = LC3PlusCodec(config=config)
-        assert codec._decoder_file() == tmp_dir / f"lc3plus/{_PLAT_DIR}/bin/LC3plus"
+        assert codec._decoder_file() == tmp_dir / f"lc3plus/{PLAT_DIR}/bin/{plat_bin('LC3plus')}"
 
     def test_same_executable_for_encode_decode(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
@@ -125,9 +124,9 @@ class TestLC3PlusEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        script = bin_dir / "LC3plus"
+        script = bin_dir / plat_bin("LC3plus")
         script.write_text('#!/bin/sh\necho "ARGS: $@" > ' + str(tmp_dir / "args.txt") + "\nexit 0")
         script.chmod(0o755)
 
@@ -144,10 +143,10 @@ class TestLC3PlusEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "LC3plus").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / "LC3plus").chmod(0o755)
+        (bin_dir / plat_bin("LC3plus")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
+        (bin_dir / plat_bin("LC3plus")).chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
             codec.encode(wav_16k, LC3PlusEncodeOptions(bitrate=64.0), tmp_dir / "out.lc3")
@@ -156,10 +155,10 @@ class TestLC3PlusEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "LC3plus").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "LC3plus").chmod(0o755)
+        (bin_dir / plat_bin("LC3plus")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("LC3plus")).chmod(0o755)
 
         output = tmp_dir / "out.lc3"
         with pytest.raises(CodecError, match="produced no output"):
@@ -173,10 +172,10 @@ class TestLC3PlusDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "LC3plus").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "LC3plus").chmod(0o755)
+        (bin_dir / plat_bin("LC3plus")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("LC3plus")).chmod(0o755)
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
             codec.decode(tmp_dir / "nonexistent.lc3")
@@ -185,10 +184,10 @@ class TestLC3PlusDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "LC3plus").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / "LC3plus").chmod(0o755)
+        (bin_dir / plat_bin("LC3plus")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
+        (bin_dir / plat_bin("LC3plus")).chmod(0o755)
 
         encoded = tmp_dir / "input.lc3"
         encoded.write_bytes(b"dummy")
@@ -200,10 +199,10 @@ class TestLC3PlusDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "LC3plus").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "LC3plus").chmod(0o755)
+        (bin_dir / plat_bin("LC3plus")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("LC3plus")).chmod(0o755)
 
         encoded = tmp_dir / "input.lc3"
         encoded.write_bytes(b"dummy")

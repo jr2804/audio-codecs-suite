@@ -18,6 +18,8 @@ from audio_codecs_suite.setup.providers import (
     SBCProvider,
 )
 
+from .conftest import plat_bin
+
 
 def _make_provider(cls: type[SetupProvider], tmp_dir: Path) -> SetupProvider:
     return cls(config=CodecConfig(cache_dir=tmp_dir / "cache"))
@@ -31,7 +33,7 @@ class TestCodec2Provider:
         assert p.decoder_name == "c2dec"
         assert "cmake" in p.required_tools
 
-    @patch("audio_codecs_suite.setup.providers.codec2.run_build_command")
+    @patch("audio_codecs_suite.setup.providers._git.run_build_command")
     def test_download(self, mock_run: MagicMock, tmp_dir: Path) -> None:
         p = _make_provider(Codec2Provider, tmp_dir)
         source_dir = p.download()
@@ -39,7 +41,7 @@ class TestCodec2Provider:
         mock_run.assert_called_once()
         assert "git" in mock_run.call_args[0][0]
 
-    @patch("audio_codecs_suite.setup.providers.codec2.run_build_command")
+    @patch("audio_codecs_suite.setup.providers._git.run_build_command")
     def test_download_cached(self, mock_run: MagicMock, tmp_dir: Path) -> None:
         p = _make_provider(Codec2Provider, tmp_dir)
         (p.build_dir / "src").mkdir(parents=True)
@@ -53,11 +55,10 @@ class TestCodec2Provider:
         p = _make_provider(Codec2Provider, tmp_dir)
         source_dir = p.build_dir / "src"
         source_dir.mkdir(parents=True)
-        # Create fake built executables
         build_src = source_dir / "build" / "src"
         build_src.mkdir(parents=True)
-        (build_src / "c2enc").write_text("#!/bin/sh")
-        (build_src / "c2dec").write_text("#!/bin/sh")
+        (build_src / plat_bin("c2enc")).write_text("#!/bin/sh")
+        (build_src / plat_bin("c2dec")).write_text("#!/bin/sh")
 
         result = p.build(source_dir)
         assert result == p._bin_dir
@@ -101,11 +102,12 @@ class TestSBCProvider:
         p = _make_provider(SBCProvider, tmp_dir)
         assert p.codec_name == "sbc"
 
-    @patch("audio_codecs_suite.setup.providers.sbc.run_build_command")
+    @patch("audio_codecs_suite.setup.providers._git.run_build_command")
     def test_download(self, mock_run: MagicMock, tmp_dir: Path) -> None:
         p = _make_provider(SBCProvider, tmp_dir)
         p.download()
-        mock_run.assert_called_once()
+        assert mock_run.call_count == 2
+        assert "git" in mock_run.call_args_list[0][0][0]
 
     def test_license_text(self, tmp_dir: Path) -> None:
         p = _make_provider(SBCProvider, tmp_dir)
@@ -118,7 +120,7 @@ class TestLC3Provider:
         p = _make_provider(LC3Provider, tmp_dir)
         assert p.codec_name == "lc3"
 
-    @patch("audio_codecs_suite.setup.providers.lc3.run_build_command")
+    @patch("audio_codecs_suite.setup.providers._git.run_build_command")
     def test_download(self, mock_run: MagicMock, tmp_dir: Path) -> None:
         p = _make_provider(LC3Provider, tmp_dir)
         p.download()
@@ -135,7 +137,7 @@ class TestLC3PlusProvider:
         p = _make_provider(LC3PlusProvider, tmp_dir)
         assert p.codec_name == "lc3plus"
 
-    @patch("audio_codecs_suite.setup.providers.lc3plus.run_build_command")
+    @patch("audio_codecs_suite.setup.providers._git.run_build_command")
     def test_download(self, mock_run: MagicMock, tmp_dir: Path) -> None:
         p = _make_provider(LC3PlusProvider, tmp_dir)
         p.download()
@@ -152,7 +154,7 @@ class TestG722Provider:
         p = _make_provider(G722Provider, tmp_dir)
         assert p.codec_name == "g722"
 
-    @patch("audio_codecs_suite.setup.providers.g722.run_build_command")
+    @patch("audio_codecs_suite.setup.providers._git.run_build_command")
     def test_download(self, mock_run: MagicMock, tmp_dir: Path) -> None:
         p = _make_provider(G722Provider, tmp_dir)
         p.download()

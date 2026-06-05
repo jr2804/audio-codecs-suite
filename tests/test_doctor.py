@@ -67,8 +67,8 @@ class TestCheckCodecStatus:
                 return_value=["make", "gcc", "g++"],
             ),
             patch(
-                "audio_codecs_suite.setup.doctor.detect_compiler",
-                return_value="gcc",
+                "audio_codecs_suite.setup.doctor.has_compiler",
+                return_value=True,
             ),
         ):
             mock_provider = type("MockProvider", (), {"required_tools": frozenset(), "PREBUILT_URLS": {}})()

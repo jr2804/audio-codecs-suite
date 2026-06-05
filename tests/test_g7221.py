@@ -10,8 +10,6 @@ from audio_codecs_suite.core.options import G7221DecodeOptions, G7221EncodeOptio
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.setup.providers import G7221Provider
 
-_PLAT_DIR = "linux-x86_64"
-
 
 class TestG7221Options:
     """Tests for G.722.1 encode/decode options."""

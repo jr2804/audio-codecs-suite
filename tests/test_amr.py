@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from conftest import PLAT_DIR, plat_bin
 
 from audio_codecs_suite.codecs.amr import _BITRATE_TO_MODE, AMRCodec
 from audio_codecs_suite.config import CodecConfig
@@ -15,8 +16,6 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-
-_PLAT_DIR = "linux-x86_64"
 
 
 class TestAMRCodecRegistration:
@@ -105,12 +104,12 @@ class TestAMRNBPaths:
     def test_encoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = AMRCodec(config=config)
-        assert codec._encoder_file() == tmp_dir / f"amr/{_PLAT_DIR}/bin/encoder"
+        assert codec._encoder_file() == tmp_dir / f"amr/{PLAT_DIR}/bin/{plat_bin('encoder')}"
 
     def test_decoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = AMRCodec(config=config)
-        assert codec._decoder_file() == tmp_dir / f"amr/{_PLAT_DIR}/bin/decoder"
+        assert codec._decoder_file() == tmp_dir / f"amr/{PLAT_DIR}/bin/{plat_bin('decoder')}"
 
 
 class TestAMRNBEncodeErrors:
@@ -121,10 +120,10 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "encoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / "encoder").chmod(0o755)
+        (bin_dir / plat_bin("encoder")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
+        (bin_dir / plat_bin("encoder")).chmod(0o755)
 
         with pytest.raises(CodecError, match="encoding failed"):
             codec.encode(wav_8k, AMREncodeOptions(bitrate=12.2), tmp_dir / "out.amr")
@@ -134,10 +133,10 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "encoder").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "encoder").chmod(0o755)
+        (bin_dir / plat_bin("encoder")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("encoder")).chmod(0o755)
 
         output = tmp_dir / "out.amr"
         with pytest.raises(CodecError, match="produced no output"):
@@ -148,10 +147,10 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "decoder").write_text("#!/bin/sh\nexit 0")
-        (bin_dir / "decoder").chmod(0o755)
+        (bin_dir / plat_bin("decoder")).write_text("#!/bin/sh\nexit 0")
+        (bin_dir / plat_bin("decoder")).chmod(0o755)
 
         with pytest.raises(AudioFormatError, match="Encoded file not found"):
             codec.decode(tmp_dir / "nonexistent.amr")
@@ -161,10 +160,10 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{_PLAT_DIR}/bin"
+        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
-        (bin_dir / "decoder").write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
-        (bin_dir / "decoder").chmod(0o755)
+        (bin_dir / plat_bin("decoder")).write_text("#!/bin/sh\necho 'error' >&2\nexit 1")
+        (bin_dir / plat_bin("decoder")).chmod(0o755)
 
         encoded = tmp_dir / "input.amr"
         encoded.write_bytes(b"dummy")
