@@ -66,7 +66,7 @@ class LC3Provider(SetupProvider):
 
         Builds LC3-only (no LC3plus features) via ``LC3_PLUS=0 LC3_PLUS_HR=0``.
         """
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         # The upstream Makefile invokes ``grep`` in $(shell ...) to
         # detect the GCC target.  On winlibs MinGW there is no grep, so
@@ -101,7 +101,7 @@ class LC3Provider(SetupProvider):
             if patched != text:
                 makefile.write_text(patched, encoding="utf-8")
 
-        compiler = detect_compiler() or "gcc"
+        compiler = detect_compiler()
         run_build_command(
             [*make_command(), f"CC={compiler}", "LC3_PLUS=0", "LC3_PLUS_HR=0", "tools"],
             codec_name=self.codec_name,

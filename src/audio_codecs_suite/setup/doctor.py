@@ -21,6 +21,7 @@ from audio_codecs_suite.setup.platform import (
     detect_build_tools,
     detect_compiler,
     detect_platform,
+    has_compiler,
 )
 
 
@@ -149,11 +150,11 @@ def _check_codec_status(manager: SetupManager, codec_name: str) -> CodecStatus:
 
     required: frozenset[str] = getattr(provider_cls, "required_tools", frozenset())
     available = set(detect_build_tools())
-    if detect_compiler() is not None:
+    if has_compiler():
         available.add("compiler")
 
     missing: list[str] = []
-    if detect_compiler() is None:
+    if not has_compiler():
         missing.append("compiler")
     for tool in required:
         if tool not in available:

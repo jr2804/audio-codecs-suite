@@ -63,7 +63,7 @@ class LC3PlusProvider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build the LC3plus floating-point codec."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         # The upstream Makefile invokes ``cmp -s`` to compare build-flag
         # fingerprints.  On winlibs MinGW there is no cmp, so we add
@@ -77,7 +77,7 @@ class LC3PlusProvider(SetupProvider):
                 f"Floating-point source dir not found at {float_dir}",
             )
 
-        compiler = detect_compiler() or "gcc"
+        compiler = detect_compiler()
         run_build_command(
             [*make_command(), f"CC={compiler}", "OPTIM=2"],
             codec_name=self.codec_name,

@@ -132,7 +132,7 @@ class G718Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build G.718 encoder and decoder from Part 3 (SWB Annex B)."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         workspace_dir = source_dir / "workspace"
         makefile = workspace_dir / "makefile"
@@ -199,7 +199,7 @@ class G718Provider(SetupProvider):
         if not part1_dir.is_dir():
             return None
 
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         # Try bin_gcc first, then bin_msvc
         for bin_subdir in ("bin_gcc", "bin_msvc"):

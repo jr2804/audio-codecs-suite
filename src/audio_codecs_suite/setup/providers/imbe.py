@@ -369,7 +369,7 @@ class IMBEProvider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build imbe_vocoder library + AMBETools CLI binaries."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         imbe_dir = source_dir / "imbe_vocoder"
         ambe_dir = source_dir / "AMBETools"

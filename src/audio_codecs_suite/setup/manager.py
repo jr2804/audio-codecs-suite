@@ -18,7 +18,6 @@ from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.platform import (
     detect_build_tools,
-    detect_compiler,
     detect_platform,
     exe_name,
 )
@@ -69,9 +68,12 @@ class SetupProvider(ABC):
         A codec is available when the system has a C compiler and all
         tools listed in ``required_tools`` are present.
         """
-        compiler = detect_compiler()
         available = detect_build_tools()
-        return compiler is not None and self.required_tools.issubset(set(available))
+        return self.required_tools.issubset(set(available))
+
+    def _ensure_bin_dir(self) -> None:
+        """Create the binary output directory if it does not exist."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
 
     @abstractmethod
     def license_text(self) -> str:

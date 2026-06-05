@@ -65,12 +65,12 @@ class Codec2Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build Codec 2 encoder and decoder using CMake."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         build_dir = source_dir / "build"
         build_dir.mkdir(parents=True, exist_ok=True)
 
-        compiler = detect_compiler() or "gcc"
+        compiler = detect_compiler()
         run_build_command(
             ["cmake", "-DCMAKE_C_COMPILER=" + compiler, ".."],
             codec_name=self.codec_name,

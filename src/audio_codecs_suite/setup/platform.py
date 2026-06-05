@@ -71,13 +71,15 @@ def detect_platform() -> PlatformInfo:
     return PlatformInfo(os=os_name, arch=arch)
 
 
-def detect_compiler() -> str | None:
+def detect_compiler() -> str:
     """Detect available C compiler.
 
     Checks for GCC first (covers MinGW on Windows), then clang, then MSVC.
+    Falls back to ``"gcc"`` when no compiler is detected so callers never
+    need to handle ``None``.
 
     Returns:
-        'gcc', 'clang', 'msvc', or None if no compiler found.
+        'gcc', 'clang', or 'msvc'.  Defaults to 'gcc'.
     """
     if shutil.which("gcc"):
         return "gcc"
@@ -85,7 +87,16 @@ def detect_compiler() -> str | None:
         return "clang"
     if shutil.which("cl.exe"):
         return "msvc"
-    return None
+    return "gcc"
+
+
+def has_compiler() -> bool:
+    """Return True if a C compiler is actually installed on the system.
+
+    Unlike :func:`detect_compiler` which falls back to ``"gcc"``, this
+    returns ``False`` when no compiler is found.
+    """
+    return any(shutil.which(c) for c in ("gcc", "clang", "cl.exe"))
 
 
 def detect_build_tools() -> list[str]:

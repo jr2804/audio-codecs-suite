@@ -130,7 +130,7 @@ class OpusProvider(SetupProvider):
           2. libogg via CMake → install to staging
           3. opus-tools via autotools (configure) with a pkg-config shim
         """
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         if shutil.which("make") is None:
             raise BuildError(self.codec_name, "make not found — cannot build opus from source")
@@ -311,7 +311,7 @@ class OpusProvider(SetupProvider):
             return None
 
         brew_bin_dir = Path(brew_prefix).parent
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
             src_file = brew_bin_dir / exe_name(bin_name)
@@ -339,7 +339,7 @@ class OpusProvider(SetupProvider):
             with zipfile.ZipFile(zip_file) as zf:
                 safe_extract_zip(zf, archive_dir)
 
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
             found = list(archive_dir.rglob(f"{bin_name}.exe")) + list(archive_dir.rglob(bin_name))
             if found:

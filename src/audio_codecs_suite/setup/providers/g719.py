@@ -84,7 +84,7 @@ class G719Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build G.719 encoder and decoder from ITU-T fixed-point source."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         gcc_dir = source_dir / "gcc"
 

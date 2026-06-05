@@ -90,13 +90,13 @@ class EVSProvider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build the EVS encoder and decoder."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         makefile = source_dir / "Makefile"
         if not makefile.is_file():
             raise BuildError(self.codec_name, f"Makefile not found in {source_dir}")
 
-        compiler = detect_compiler() or "gcc"
+        compiler = detect_compiler()
         run_build_command(
             [*make_command(), f"CC={compiler}", "OPTIM=2"],
             codec_name=self.codec_name,

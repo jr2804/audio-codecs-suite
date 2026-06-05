@@ -60,11 +60,11 @@ class SBCProvider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build libsbc encoder and decoder using make."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         self._patch_esbc_for_msbc(source_dir)
 
-        compiler = detect_compiler() or "gcc"
+        compiler = detect_compiler()
         run_build_command(
             [*make_command(), f"CC={compiler}", "tools"],
             codec_name=self.codec_name,

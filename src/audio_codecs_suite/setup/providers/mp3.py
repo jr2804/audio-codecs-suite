@@ -136,7 +136,7 @@ class MP3Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build LAME encoder and mpg123 decoder from source."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
         nproc = str(build_job_count())
 
         # Build LAME encoder
@@ -199,7 +199,7 @@ class MP3Provider(SetupProvider):
 
     def _try_prebuilt_windows(self) -> Path | None:
         """Download pre-built mpg123 + LAME for Windows; check PATH first."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         # Check if lame is already on PATH
         lame_on_path = shutil.which("lame") or shutil.which("lame.exe")

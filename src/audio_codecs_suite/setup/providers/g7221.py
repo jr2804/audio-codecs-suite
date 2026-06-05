@@ -117,8 +117,8 @@ class G7221Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build G.722.1 encoder and decoder from ITU-T fixed-point source."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
-        compiler = detect_compiler() or "gcc"
+        self._ensure_bin_dir()
+        compiler = detect_compiler()
 
         inc_flags = [
             f"-I{source_dir / 'common'}",

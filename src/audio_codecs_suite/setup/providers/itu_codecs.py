@@ -152,7 +152,7 @@ class _STLProvider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build the codec tool from the STL CMake project."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         cmake_build_dir = source_dir / "build"
         cmake_build_dir.mkdir(parents=True, exist_ok=True)
@@ -274,8 +274,8 @@ class G723Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build G.723.1 encoder and decoder."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
-        compiler = detect_compiler() or "cc"
+        self._ensure_bin_dir()
+        compiler = detect_compiler()
         _rename_to_lowercase(source_dir)
 
         c_files = [
@@ -382,8 +382,8 @@ class G729Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build G.729 encoder and decoder via makefiles."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
-        compiler = detect_compiler() or "gcc"
+        self._ensure_bin_dir()
+        compiler = detect_compiler()
         _rename_to_lowercase(source_dir)
 
         make_flags = [f"CC={compiler}", "CFLAGS=-O2 -Wall"]
@@ -508,7 +508,7 @@ class G729_1Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build G.729.1 encoder and decoder using the GCC Makefile."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         workspace = source_dir / "workspace"
         if not (workspace / "Makefile.gcc").is_file():
@@ -544,7 +544,7 @@ class G729_1Provider(SetupProvider):
                 # Check it's the fixed-point version (not floating-point)
                 parent_name = release_dir.parent.name.lower()
                 if "fixed" in parent_name or "fixed_point" in parent_name or "fixed-point" in parent_name:
-                    self._bin_dir.mkdir(parents=True, exist_ok=True)
+                    self._ensure_bin_dir()
                     shutil.copy2(str(enc), str(self._bin_dir / exe_name("encoder")))
                     shutil.copy2(str(dec), str(self._bin_dir / exe_name("decoder")))
                     if self.is_installed():

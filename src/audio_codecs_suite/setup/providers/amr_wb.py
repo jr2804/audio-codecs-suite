@@ -89,13 +89,13 @@ class AMRWBProvider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build the AMR-WB encoder and decoder."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         makefile = source_dir / "makefile.gcc"
         if not makefile.is_file():
             raise BuildError(self.codec_name, f"makefile.gcc not found in {source_dir}")
 
-        compiler = detect_compiler() or "gcc"
+        compiler = detect_compiler()
         run_build_command(
             [*make_command(), "-f", "makefile.gcc", f"CC={compiler}", "CFLAGS=-Wall -I. -O4 -fcommon -Wno-implicit-function-declaration"],
             codec_name=self.codec_name,

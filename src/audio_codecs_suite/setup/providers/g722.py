@@ -108,7 +108,7 @@ class G722Provider(SetupProvider):
     @override
     def build(self, source_dir: Path) -> Path:
         """Build libg722 and compile the CLI wrapper."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_bin_dir()
 
         run_build_command(
             [*make_command(), "-C", str(source_dir)],
@@ -118,7 +118,7 @@ class G722Provider(SetupProvider):
         cli_c_file = self.build_dir / "g722_cli.c"
         cli_c_file.write_text(_G722_CLI_C)
 
-        compiler = detect_compiler() or "gcc"
+        compiler = detect_compiler()
         lib_file = source_dir / "libg722.a"
         if not lib_file.is_file():
             raise BuildError(self.codec_name, f"libg722.a not found after build in {source_dir}")
