@@ -411,7 +411,7 @@ class IMBEProvider(SetupProvider):
         # Build imbe_vocoder static library
         imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
         if not imbe_lib.is_file():
-            make_args = [*make_command(), "-j"]
+            make_args = [*make_command(), "-j", "LDFLAGS=-static"]
             if cflags:
                 make_args.append(f"CFLAGS={cflags}")
             run_build_command(
@@ -426,7 +426,7 @@ class IMBEProvider(SetupProvider):
         decoder_bin = ambe_dir / "AMBE2WAV" / exe_name("ambe2wav")
 
         if not encoder_bin.is_file() or not decoder_bin.is_file():
-            make_args = [*make_command(), "-j"]
+            make_args = [*make_command(), "-j", "LDFLAGS=-static"]
             if cflags:
                 make_args.append(f"CFLAGS={cflags}")
             if ldflags:

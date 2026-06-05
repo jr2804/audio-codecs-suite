@@ -255,4 +255,12 @@ class G718Provider(SetupProvider):
                 text,
             )
 
+        # Static linking — no DLL dependencies at runtime
+        if "-static" not in text:
+            text = re.sub(
+                r"(\$\{?CC\}?\s)",
+                r"\1-static ",
+                text,
+            )
+
         makefile.write_text(text)

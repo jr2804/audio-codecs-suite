@@ -72,7 +72,13 @@ class Codec2Provider(SetupProvider):
 
         compiler = detect_compiler()
         run_build_command(
-            ["cmake", "-DCMAKE_C_COMPILER=" + compiler, ".."],
+            [
+                "cmake",
+                f"-DCMAKE_C_COMPILER={compiler}",
+                "-DCMAKE_EXE_LINKER_FLAGS=-static",
+                "-DCMAKE_FIND_LIBRARY_SUFFIXES=.a",
+                "..",
+            ],
             codec_name=self.codec_name,
             cwd=build_dir,
         )

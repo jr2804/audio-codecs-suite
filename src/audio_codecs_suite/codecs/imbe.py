@@ -162,28 +162,6 @@ class IMBECodec(SubprocessCodec):
             opts or IMBEDecodeOptions(),
         )
 
-    @staticmethod
-    def _prepare_encode_input(input_file: Path, output_file: Path) -> Path:
-        """Resample input to 8 kHz mono WAV if needed, return path to encode."""
-        try:
-            info = sf.info(str(input_file))
-        except Exception:
-            return input_file
-
-        if info.samplerate == 8000 and info.channels == 1:
-            return input_file
-
-        samples, sr = sf.read(str(input_file), always_2d=False, dtype="float64")
-        samples_2d = samples.reshape(-1, 1) if samples.ndim == 1 else samples
-        if samples_2d.shape[1] > 1:
-            samples_2d = samples_2d.mean(axis=1, keepdims=True)
-        if int(sr) != 8000:
-            samples_2d = resample(samples_2d, int(sr), 8000)
-        pcm_int16 = to_int16(samples_2d)
-        tmp_wav = output_file.with_suffix(".input.wav")
-        sf.write(str(tmp_wav), pcm_int16, 8000, subtype="PCM_16")
-        return tmp_wav
-
     def _build_encode_cmd(
         self,
         input_file: Path,
@@ -217,3 +195,25 @@ class IMBECodec(SubprocessCodec):
             cmd.extend(["-f", "0"])
         cmd.extend([str(encoded_file), str(output_file)])
         return cmd
+
+    @staticmethod
+    def _prepare_encode_input(input_file: Path, output_file: Path) -> Path:
+        """Resample input to 8 kHz mono WAV if needed, return path to encode."""
+        try:
+            info = sf.info(str(input_file))
+        except Exception:
+            return input_file
+
+        if info.samplerate == 8000 and info.channels == 1:
+            return input_file
+
+        samples, sr = sf.read(str(input_file), always_2d=False, dtype="float64")
+        samples_2d = samples.reshape(-1, 1) if samples.ndim == 1 else samples
+        if samples_2d.shape[1] > 1:
+            samples_2d = samples_2d.mean(axis=1, keepdims=True)
+        if int(sr) != 8000:
+            samples_2d = resample(samples_2d, int(sr), 8000)
+        pcm_int16 = to_int16(samples_2d)
+        tmp_wav = output_file.with_suffix(".input.wav")
+        sf.write(str(tmp_wav), pcm_int16, 8000, subtype="PCM_16")
+        return tmp_wav

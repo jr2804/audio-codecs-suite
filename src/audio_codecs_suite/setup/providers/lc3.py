@@ -103,7 +103,7 @@ class LC3Provider(SetupProvider):
 
         compiler = detect_compiler()
         run_build_command(
-            [*make_command(), f"CC={compiler}", "LC3_PLUS=0", "LC3_PLUS_HR=0", "tools"],
+            [*make_command(), f"CC={compiler}", "LDFLAGS=-static", "LC3_PLUS=0", "LC3_PLUS_HR=0", "tools"],
             codec_name=self.codec_name,
             cwd=source_dir,
         )
