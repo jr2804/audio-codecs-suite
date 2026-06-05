@@ -55,6 +55,16 @@ PACKAGES: dict[str, dict[str, str | list[str]]] = {
 }
 
 
+def _handle_exists(info: dict[str, str | list[str]]) -> int:
+    """Check existence requirements for a package."""
+    if "exists_dir" in info:
+        return 0 if Path(str(info["exists_dir"])).is_dir() else 1
+    if "exists_files" in info:
+        files = info["exists_files"]
+        return 0 if any(Path(str(f)).is_file() for f in files) else 1
+    return 0
+
+
 def main() -> int:
     args = sys.argv[1:]
 
@@ -66,37 +76,21 @@ def main() -> int:
         print("0.29.2")
         return 0
 
-    want_cflags = "--cflags" in args
-    want_libs = "--libs" in args
-    want_modversion = "--modversion" in args
-
-    pkg_name = ""
-    for arg in args:
-        if not arg.startswith("-"):
-            pkg_name = arg
-            break
-
+    pkg_name = next((a for a in args if not a.startswith("-")), "")
     if pkg_name not in PACKAGES:
         print(f"Package '{pkg_name}' not found", file=sys.stderr)
         return 1
 
     info = PACKAGES[pkg_name]
 
-    if want_cflags:
+    if "--cflags" in args:
         print(info["cflags"])
-    if want_libs:
+    if "--libs" in args:
         print(info["libs"])
-    if want_modversion:
+    if "--modversion" in args:
         print(info["modversion"])
 
-    if "exists_dir" in info:
-        return 0 if Path(str(info["exists_dir"])).is_dir() else 1
-
-    if "exists_files" in info:
-        files = info["exists_files"]
-        return 0 if any(Path(str(f)).is_file() for f in files) else 1
-
-    return 0
+    return _handle_exists(info)
 
 
 if __name__ == "__main__":

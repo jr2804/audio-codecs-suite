@@ -70,7 +70,7 @@ class OpusProvider(SetupProvider):
 
     @override
     def setup(self) -> Path:
-        """Opus setup: try brew pre-built first, then normal download+build."""
+        """Opus setup: try pre-built first, then normal download+build."""
         if self.is_installed():
             return self.build_dir / "bin"
 
@@ -88,24 +88,7 @@ class OpusProvider(SetupProvider):
             if brew_dir is not None:
                 return brew_dir
 
-        if not self.is_available():
-            raise BuildError(self.codec_name, "Prerequisites not met")
-
-        self.build_dir.mkdir(parents=True, exist_ok=True)
-
-        try:
-            source_dir = self.download()
-        except BuildError:
-            raise
-        except Exception as exc:
-            raise BuildError(self.codec_name, f"Download failed: {exc}") from exc
-
-        try:
-            return self.build(source_dir)
-        except BuildError:
-            raise
-        except Exception as exc:
-            raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
+        return self._do_source_build()
 
     @override
     def download(self) -> Path:
@@ -172,6 +155,27 @@ class OpusProvider(SetupProvider):
         self._build_opus_tools(tools_src, staging)
 
         # 4. Copy binaries
+        self._copy_built_binaries(tools_src, staging)
+
+        # 5. Copy shared libraries
+        self._copy_shared_libs(staging)
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "Opus Audio Codec (RFC 6716)\n"
+            "Source: https://opus-codec.org / Xiph.org\n"
+            "\n"
+            "Opus is licensed under the BSD 3-Clause License.\n"
+            "Commercial use is permitted. The specification is royalty-free.\n"
+            "\n"
+            "See: https://opus-codec.org/license/\n"
+        )
+
+    def _copy_built_binaries(self, tools_src: Path, staging: Path) -> None:
+        """Copy built binaries from staging to bin dir."""
         for bin_name in (self.ENCODER_NAME, self.DECODER_NAME):
             src = staging / "bin" / bin_name
             if not src.is_file():
@@ -187,7 +191,8 @@ class OpusProvider(SetupProvider):
                 )
             shutil.copy2(str(src), str(self._bin_dir / bin_name))
 
-        # 5. Copy shared libraries
+    def _copy_shared_libs(self, staging: Path) -> None:
+        """Copy shared libraries from staging to lib dir."""
         lib_dir = self.build_dir / "lib"
         lib_dir.mkdir(parents=True, exist_ok=True)
         if sys.platform == "win32":
@@ -198,19 +203,26 @@ class OpusProvider(SetupProvider):
             for lib_file in staging.rglob(pattern):
                 shutil.copy2(str(lib_file), str(lib_dir / lib_file.name))
 
-        return self._bin_dir
+    def _do_source_build(self) -> Path:
+        """Download and build from source, wrapping errors."""
+        if not self.is_available():
+            raise BuildError(self.codec_name, "Prerequisites not met")
 
-    @override
-    def license_text(self) -> str:
-        return (
-            "Opus Audio Codec (RFC 6716)\n"
-            "Source: https://opus-codec.org / Xiph.org\n"
-            "\n"
-            "Opus is licensed under the BSD 3-Clause License.\n"
-            "Commercial use is permitted. The specification is royalty-free.\n"
-            "\n"
-            "See: https://opus-codec.org/license/\n"
-        )
+        self.build_dir.mkdir(parents=True, exist_ok=True)
+
+        try:
+            source_dir = self.download()
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Download failed: {exc}") from exc
+
+        try:
+            return self.build(source_dir)
+        except BuildError:
+            raise
+        except Exception as exc:
+            raise BuildError(self.codec_name, f"Build failed: {exc}") from exc
 
     def _find_extracted_dir(self, prefix: str, exclude: str = "") -> Path:
         """Find an extracted source directory by name prefix."""

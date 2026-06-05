@@ -201,50 +201,35 @@ class MP3Provider(SetupProvider):
         """Download pre-built mpg123 + LAME for Windows; check PATH first."""
         self._ensure_bin_dir()
 
-        # Check if lame is already on PATH
-        lame_on_path = shutil.which("lame") or shutil.which("lame.exe")
-        if lame_on_path is not None:
-            shutil.copy2(str(lame_on_path), str(self._bin_dir / exe_name("lame")))
-
-        # Check if mpg123 is already on PATH
-        mpg123_on_path = shutil.which("mpg123") or shutil.which("mpg123.exe")
-        if mpg123_on_path is not None:
-            shutil.copy2(str(mpg123_on_path), str(self._bin_dir / exe_name("mpg123")))
-
-        # Download pre-built LAME if not already available
-        if not (self._bin_dir / exe_name("lame")).is_file():
-            try:
-                lame_dir = self._download_lame_prebuilt()
-                if lame_dir is not None:
-                    lame_bin = self._find_exe_in_dir(lame_dir, "lame")
-                    if lame_bin is not None:
-                        shutil.copy2(str(lame_bin), str(self._bin_dir / exe_name("lame")))
-            except BuildError:
-                pass  # Fall through to check if we have enough
-
-        # Download pre-built mpg123 if not already available
-        if not (self._bin_dir / exe_name("mpg123")).is_file():
-            try:
-                mpg123_dir = self._download_mpg123_prebuilt()
-                if mpg123_dir is not None:
-                    mpg123_bin = self._find_exe_in_dir(mpg123_dir, "mpg123")
-                    if mpg123_bin is not None:
-                        shutil.copy2(str(mpg123_bin), str(self._bin_dir / exe_name("mpg123")))
-            except BuildError:
-                pass  # Fall through to check if we have enough
+        self._acquire_prebuilt_bin("lame", self._download_lame_prebuilt)
+        self._acquire_prebuilt_bin("mpg123", self._download_mpg123_prebuilt)
 
         if self.is_installed():
             return self._bin_dir
 
-        # If we have at least one binary, report what's missing
         has_lame = (self._bin_dir / exe_name("lame")).is_file()
         has_mpg123 = (self._bin_dir / exe_name("mpg123")).is_file()
-        if has_lame and not has_mpg123:
-            return None  # Let source build handle mpg123
-        if has_mpg123 and not has_lame:
-            return None  # Need to build or find lame
+        if has_lame != has_mpg123:
+            return None
 
         return None
+
+    def _acquire_prebuilt_bin(self, name: str, download_fn: object) -> None:
+        """Try PATH then download to acquire a pre-built binary."""
+        if not (self._bin_dir / exe_name(name)).is_file():
+            found = shutil.which(name) or shutil.which(f"{name}.exe")
+            if found is not None:
+                shutil.copy2(str(found), str(self._bin_dir / exe_name(name)))
+
+        if not (self._bin_dir / exe_name(name)).is_file():
+            try:
+                prebuilt_dir = download_fn()
+                if prebuilt_dir is not None:
+                    bin_path = self._find_exe_in_dir(prebuilt_dir, name)
+                    if bin_path is not None:
+                        shutil.copy2(str(bin_path), str(self._bin_dir / exe_name(name)))
+            except BuildError:
+                pass
 
     def _download_mpg123_prebuilt(self) -> Path | None:
         """Download and extract pre-built mpg123 for Windows."""

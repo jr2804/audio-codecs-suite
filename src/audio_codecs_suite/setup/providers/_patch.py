@@ -57,51 +57,57 @@ def apply_patch(
         target.write_text(patched, encoding="utf-8")
 
 
+def _flush_hunk(
+    current_file: str | None,
+    old_lines: list[str],
+    new_lines: list[str],
+    result: dict[str, list[tuple[str, str]]],
+) -> None:
+    """Flush accumulated hunk lines into result dict."""
+    if current_file and old_lines:
+        old = "".join(old_lines)
+        new = "".join(new_lines)
+        if old != new:
+            result.setdefault(current_file, []).append((old, new))
+
+
+def _process_hunk_line(line: str, old_lines: list[str], new_lines: list[str]) -> None:
+    """Add a hunk line to the appropriate accumulator."""
+    if line.startswith("-"):
+        old_lines.append(line[1:])
+    elif line.startswith("+"):
+        new_lines.append(line[1:])
+    elif line.startswith(" "):
+        old_lines.append(line[1:])
+        new_lines.append(line[1:])
+
+
 def _parse_unified_diff(text: str) -> dict[str, list[tuple[str, str]]]:
     """Parse a unified diff into {file_path: [(old, new), ...]}."""
     result: dict[str, list[tuple[str, str]]] = {}
     current_file = None
-    current_old_lines: list[str] = []
-    current_new_lines: list[str] = []
+    old_lines: list[str] = []
+    new_lines: list[str] = []
     in_hunk = False
 
     for line in text.split("\n"):
         if line.startswith("--- "):
             continue
         if line.startswith("+++ "):
-            # Extract path, removing leading a/ or b/
-            path = line[4:].strip()
-            current_file = path
-            result.setdefault(current_file, [])
+            _flush_hunk(current_file, old_lines, new_lines, result)
+            current_file = line[4:].strip()
+            old_lines = []
+            new_lines = []
+            in_hunk = False
             continue
         if line.startswith("@@"):
-            # Flush previous hunk
-            if in_hunk and current_old_lines and current_file:
-                old = "".join(current_old_lines)
-                new = "".join(current_new_lines)
-                if old != new:
-                    result[current_file].append((old, new))
-            current_old_lines = []
-            current_new_lines = []
+            _flush_hunk(current_file, old_lines, new_lines, result)
+            old_lines = []
+            new_lines = []
             in_hunk = True
             continue
         if in_hunk:
-            if line.startswith("-"):
-                current_old_lines.append(line[1:])
-            elif line.startswith("+"):
-                current_new_lines.append(line[1:])
-            elif line.startswith(" "):
-                current_old_lines.append(line[1:])
-                current_new_lines.append(line[1:])
-            else:
-                # Context line or empty
-                pass
+            _process_hunk_line(line, old_lines, new_lines)
 
-    # Flush last hunk
-    if in_hunk and current_old_lines and current_file:
-        old = "".join(current_old_lines)
-        new = "".join(current_new_lines)
-        if old != new:
-            result[current_file].append((old, new))
-
+    _flush_hunk(current_file, old_lines, new_lines, result)
     return result
