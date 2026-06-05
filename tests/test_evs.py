@@ -229,9 +229,8 @@ class TestEVSDecodeErrors:
         encoded = tmp_dir / "input.evs"
         encoded.write_bytes(b"dummy")
 
-        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
-            with pytest.raises(CodecError, match="produced no output"):
-                codec.decode(encoded, tmp_dir / "out.wav")
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"), pytest.raises(CodecError, match="produced no output"):
+            codec.decode(encoded, tmp_dir / "out.wav")
 
     def test_decode_invalid_sample_rate(self, tmp_dir: Path) -> None:
         """Test that decoding with unsupported sample rate in options works (auto-selects)."""

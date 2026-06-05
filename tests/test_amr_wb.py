@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from conftest import PLAT_DIR, plat_bin, write_fake_script
@@ -124,8 +125,6 @@ class TestAMRWBEncodeErrors:
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
 
-        from unittest.mock import patch
-
         with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command") as mock_run:
             mock_run.side_effect = CodecError("amr-wb encoding failed")
             with pytest.raises(CodecError, match="encoding failed"):
@@ -138,8 +137,6 @@ class TestAMRWBEncodeErrors:
         bin_dir = tmp_dir / f"cache/amr-wb/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
-
-        from unittest.mock import patch
 
         with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
             output = tmp_dir / "out.amr"
@@ -165,8 +162,6 @@ class TestAMRWBEncodeErrors:
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("decoder")).write_text("fake")
 
-        from unittest.mock import patch
-
         encoded = tmp_dir / "input.amr"
         encoded.write_bytes(b"dummy")
 
@@ -186,8 +181,5 @@ class TestAMRWBEncodeErrors:
         encoded = tmp_dir / "input.amr"
         encoded.write_bytes(b"dummy")
 
-        from unittest.mock import patch
-
-        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
-            with pytest.raises(CodecError, match="produced no output"):
-                codec.decode(encoded, tmp_dir / "out.wav")
+        with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"), pytest.raises(CodecError, match="produced no output"):
+            codec.decode(encoded, tmp_dir / "out.wav")

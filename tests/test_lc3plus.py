@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from conftest import PLAT_DIR, plat_bin, write_fake_script
@@ -130,15 +131,12 @@ class TestLC3PlusEncodeErrors:
 
         captured_cmd: list[str] = []
 
-        from unittest.mock import patch
-
-        def capture_cmd(cmd, **kwargs):
+        def capture_cmd(cmd: list[str], **kwargs: object) -> None:
             captured_cmd.extend(cmd)
 
         opts = LC3PlusEncodeOptions(bitrate=64.0, frame_duration_ms=5.0)
-        with patch("audio_codecs_suite.codecs.lc3plus.run_codec_command", side_effect=capture_cmd):
-            with pytest.raises(CodecError, match="produced no output"):
-                codec.encode(wav_16k, opts, tmp_dir / "out.lc3")
+        with patch("audio_codecs_suite.codecs.lc3plus.run_codec_command", side_effect=capture_cmd), pytest.raises(CodecError, match="produced no output"):
+            codec.encode(wav_16k, opts, tmp_dir / "out.lc3")
 
         assert "-frame_ms" in captured_cmd
         assert "5.0" in captured_cmd
@@ -150,8 +148,6 @@ class TestLC3PlusEncodeErrors:
         bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
-
-        from unittest.mock import patch
 
         with patch("audio_codecs_suite.codecs.lc3plus.run_codec_command") as mock_run:
             mock_run.side_effect = CodecError("lc3plus encoding failed")
@@ -165,8 +161,6 @@ class TestLC3PlusEncodeErrors:
         bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
-
-        from unittest.mock import patch
 
         with patch("audio_codecs_suite.codecs.lc3plus.run_codec_command"):
             output = tmp_dir / "out.lc3"
@@ -196,8 +190,6 @@ class TestLC3PlusDecodeErrors:
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 
-        from unittest.mock import patch
-
         encoded = tmp_dir / "input.lc3"
         encoded.write_bytes(b"dummy")
 
@@ -214,11 +206,8 @@ class TestLC3PlusDecodeErrors:
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 
-        from unittest.mock import patch
-
         encoded = tmp_dir / "input.lc3"
         encoded.write_bytes(b"dummy")
 
-        with patch("audio_codecs_suite.codecs.lc3plus.run_codec_command"):
-            with pytest.raises(CodecError, match="produced no output"):
-                codec.decode(encoded, tmp_dir / "out.wav")
+        with patch("audio_codecs_suite.codecs.lc3plus.run_codec_command"), pytest.raises(CodecError, match="produced no output"):
+            codec.decode(encoded, tmp_dir / "out.wav")

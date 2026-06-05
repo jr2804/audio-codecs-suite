@@ -100,15 +100,6 @@ class LC3PlusProvider(SetupProvider):
         shutil.copy2(str(exe_file), str(self._bin_dir / exe_name("LC3plus")))
         return self._bin_dir
 
-    @staticmethod
-    def _patch_makefile_for_windows(makefile: Path) -> None:
-        """Patch LC3plus Makefile for Windows/MinGW compatibility."""
-        if not makefile.is_file():
-            return
-        content = makefile.read_text()
-        content = content.replace("mkdir -p $(BUILD)", "mkdir $(BUILD) 2>nul || cd .")
-        makefile.write_text(content)
-
     @override
     def license_text(self) -> str:
         return (
@@ -121,3 +112,12 @@ class LC3PlusProvider(SetupProvider):
             "\n"
             "See ETSI website for full terms: https://www.etsi.org/\n"
         )
+
+    @staticmethod
+    def _patch_makefile_for_windows(makefile: Path) -> None:
+        """Patch LC3plus Makefile for Windows/MinGW compatibility."""
+        if not makefile.is_file():
+            return
+        content = makefile.read_text()
+        content = content.replace("mkdir -p $(BUILD)", "mkdir $(BUILD) 2>nul || cd .")
+        makefile.write_text(content)

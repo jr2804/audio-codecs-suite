@@ -84,6 +84,18 @@ class SBCProvider(SetupProvider):
 
         return self._bin_dir
 
+    @override
+    def license_text(self) -> str:
+        return (
+            "SBC (Bluetooth Sub-band Codec)\n"
+            "Reference implementation: https://github.com/google/libsbc\n"
+            "\n"
+            "Licensed under the Apache License 2.0.\n"
+            "SBC is defined by the Bluetooth SIG.\n"
+            "\n"
+            "See: https://www.bluetooth.com/specifications/assigned-numbers/audio\n"
+        )
+
     def _build_direct(self, source_dir: Path, compiler: str) -> None:
         """Compile SBC tools directly with gcc (Windows fallback).
 
@@ -110,18 +122,6 @@ class SBCProvider(SetupProvider):
                 codec_name=self.codec_name,
                 cwd=source_dir,
             )
-
-    @override
-    def license_text(self) -> str:
-        return (
-            "SBC (Bluetooth Sub-band Codec)\n"
-            "Reference implementation: https://github.com/google/libsbc\n"
-            "\n"
-            "Licensed under the Apache License 2.0.\n"
-            "SBC is defined by the Bluetooth SIG.\n"
-            "\n"
-            "See: https://www.bluetooth.com/specifications/assigned-numbers/audio\n"
-        )
 
     def _patch_esbc_for_msbc(self, source_dir: Path) -> None:
         """Patch tools/esbc.c to add -m flag for mSBC (HFP) encoding.

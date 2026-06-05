@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from conftest import PLAT_DIR, plat_bin, write_fake_script
@@ -125,8 +126,6 @@ class TestG722EncodeErrors:
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("g722_encoder")).write_text("fake")
 
-        from unittest.mock import patch
-
         with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command") as mock_run:
             mock_run.side_effect = CodecError("g722 encoding failed")
             with pytest.raises(CodecError, match="encoding failed"):
@@ -140,8 +139,6 @@ class TestG722EncodeErrors:
         bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("g722_encoder")).write_text("fake")
-
-        from unittest.mock import patch
 
         with patch("audio_codecs_suite.core.subprocess_codec.run_codec_command"):
             output = tmp_dir / "out.g722"
@@ -168,8 +165,6 @@ class TestG722EncodeErrors:
         bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("g722_decoder")).write_text("fake")
-
-        from unittest.mock import patch
 
         encoded = tmp_dir / "input.g722"
         encoded.write_bytes(b"dummy")
