@@ -253,6 +253,11 @@ class SetupManager:
     def __init__(self, config: CodecConfig | None = None) -> None:
         self._config = config or CodecConfig()
 
+    @property
+    def config(self) -> CodecConfig:
+        """Return the codec configuration."""
+        return self._config
+
     def setup_codec(self, codec_name: str) -> Path:
         """Download and build a codec's reference implementation.
 
