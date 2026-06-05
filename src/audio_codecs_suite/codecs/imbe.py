@@ -219,6 +219,4 @@ class IMBECodec(SubprocessCodec):
         return cmd
 
 
-def _register() -> None:
-    """Register IMBE codec with the global registry."""
-    registry.register(IMBECodec)
+
