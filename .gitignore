@@ -47,3 +47,4 @@ skills-lock.json
 *.db
 .beads-credential-key
 .claude/
+CLAUDE.md
