@@ -13,9 +13,12 @@ from audio_codecs_suite.setup.providers.evs import EVSProvider
 from audio_codecs_suite.setup.providers.g718 import G718Provider
 from audio_codecs_suite.setup.providers.g719 import G719Provider
 from audio_codecs_suite.setup.providers.g722 import G722Provider
+from audio_codecs_suite.setup.providers.g723 import G723Provider
+from audio_codecs_suite.setup.providers.g726 import G726Provider
+from audio_codecs_suite.setup.providers.g729 import G729Provider
+from audio_codecs_suite.setup.providers.g729_1 import G729_1Provider
 from audio_codecs_suite.setup.providers.g7221 import G7221Provider
 from audio_codecs_suite.setup.providers.imbe import IMBEProvider
-from audio_codecs_suite.setup.providers.itu_codecs import G723Provider, G726Provider, G729_1Provider, G729Provider
 from audio_codecs_suite.setup.providers.ivas import IVASProvider
 from audio_codecs_suite.setup.providers.lc3 import LC3Provider
 from audio_codecs_suite.setup.providers.lc3plus import LC3PlusProvider

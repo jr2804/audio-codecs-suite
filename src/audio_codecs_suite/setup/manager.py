@@ -71,10 +71,6 @@ class SetupProvider(ABC):
         available = detect_build_tools()
         return self.required_tools.issubset(set(available))
 
-    def _ensure_bin_dir(self) -> None:
-        """Create the binary output directory if it does not exist."""
-        self._bin_dir.mkdir(parents=True, exist_ok=True)
-
     @abstractmethod
     def license_text(self) -> str:
         """Return the codec's license text for display."""
@@ -174,6 +170,10 @@ class SetupProvider(ABC):
             Path to the binary directory, or None if not available.
         """
         return None
+
+    def _ensure_bin_dir(self) -> None:
+        """Create the binary output directory if it does not exist."""
+        self._bin_dir.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass

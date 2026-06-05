@@ -20,15 +20,17 @@ build subprocess.
 Usage::
 
     from audio_codecs_suite.setup.providers._shims import (
-        ensure_shims, prepend_shims_to_path,
+        ensure_shims,
+        prepend_shims_to_path,
     )
 
-    ensure_shims()                    # compile once, no-op on subsequent calls
-    prepend_shims_to_path()           # mutates os.environ for the current process
+    ensure_shims()  # compile once, no-op on subsequent calls
+    prepend_shims_to_path()  # mutates os.environ for the current process
 """
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -37,7 +39,6 @@ from pathlib import Path
 
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
-
 
 _GREP_C = r"""
 #include <stdio.h>
@@ -290,10 +291,8 @@ def _compile(name: str, source: str, dst: Path) -> None:
             check=False,
         )
     finally:
-        try:
+        with contextlib.suppress(OSError):
             tmp_src.unlink()
-        except OSError:
-            pass
     if result.returncode != 0:
         raise BuildError(
             name,

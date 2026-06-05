@@ -19,7 +19,6 @@ from dataclasses import dataclass, field
 from audio_codecs_suite.setup.manager import SetupManager, _providers, get_provider, list_provider_names
 from audio_codecs_suite.setup.platform import (
     detect_build_tools,
-    detect_compiler,
     detect_platform,
     has_compiler,
 )
