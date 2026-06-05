@@ -7,14 +7,23 @@ Clones two repos from GitHub and builds them with ``make``:
 Requires ``g++``, ``make``, and ``libsndfile`` development headers.
 
 Detection strategy for libsndfile (in priority order):
-1. ``pkg-config --variable=includedir sndfile`` (MSYS2 / Linux / macOS)
+0. Vendored static libsndfile built from source in the cache (always used when
+   no system libsndfile is available — see :func:`_ensure_vendored_sndfile`).
+1. ``pkg-config --variable=includedir sndfile`` (MSYS2 / Linux / macOS).
 2. Probe well-known include paths (Homebrew, MSYS2 roots, winlibs,
    vcpkg, and the official Mega-Nerd installer).
+
+Vendored libsndfile is built with ``ENABLE_EXTERNAL_LIBS=OFF`` and
+``ENABLE_MPEG=OFF`` so it has no runtime dependency on FLAC/ogg/vorbis/opus
+or LAME/mpg123.  The result is statically linked into ``wav2ambe`` and
+``ambe2wav`` to satisfy the project's "single binary, no DLL dependencies"
+constraint.
 
 On Linux: ``apt install libsndfile1-dev`` (or equivalent for your distro).
 On macOS: ``brew install libsndfile``.
 On Windows (MSYS2): ``pacman -S mingw-w64-ucrt-x86_64-libsndfile``.
-On Windows (winlibs): libsndfile is not included — use MSYS2 or install separately.
+On Windows (winlibs): libsndfile is not included — the vendored source build
+is used automatically.
 
 Supports building on Linux, macOS, and Windows (MinGW/MSYS2).
 """
@@ -24,6 +33,8 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 from pathlib import Path
 from typing import ClassVar, override
 
@@ -31,12 +42,19 @@ from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, make_command
+from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._git import clone_at_commit
 
 _IMBE_VOCODER_REPO = "https://github.com/g4klx/imbe_vocoder.git"
 _IMBE_VOCODER_COMMIT = "8a6800d3"
 _AMBETOOLS_REPO = "https://github.com/g4klx/AMBETools.git"
 _AMBETOOLS_COMMIT = "cc5501bd"
+
+# Vendored libsndfile (built from source when no system libsndfile is found)
+_SNDFILE_VERSION = "1.2.2"
+_SNDFILE_URL = f"https://github.com/libsndfile/libsndfile/releases/download/{_SNDFILE_VERSION}/libsndfile-{_SNDFILE_VERSION}.tar.xz"
+# Tag-prefix for the cache subdir so we can bump _SNDFILE_VERSION cleanly
+_SNDFILE_CACHE_TAG = f"vendored-sndfile-{_SNDFILE_VERSION}"
 
 # Standard include paths to search for sndfile.h as a last-resort fallback
 # when pkg-config is not available.  This list covers:
@@ -89,9 +107,7 @@ def _has_sndfile_header() -> bool:
     Tries ``pkg-config --variable=includedir sndfile`` first; falls
     back to probing well-known include paths.
     """
-    pkg_config = shutil.which("pkg-config") or (
-        shutil.which("pkg-config.exe") if sys.platform == "win32" else None
-    )
+    pkg_config = shutil.which("pkg-config") or (shutil.which("pkg-config.exe") if sys.platform == "win32" else None)
     if pkg_config is not None:
         try:
             result = subprocess.run(  # noqa: S603 list argv, no shell
@@ -115,9 +131,7 @@ def _has_sndfile_library() -> bool:
     Returns True when ``pkg-config --libs sndfile`` succeeds, which is
     sufficient for the linker step.
     """
-    pkg_config = shutil.which("pkg-config") or (
-        shutil.which("pkg-config.exe") if sys.platform == "win32" else None
-    )
+    pkg_config = shutil.which("pkg-config") or (shutil.which("pkg-config.exe") if sys.platform == "win32" else None)
     if pkg_config is None:
         return False
     try:
@@ -141,9 +155,7 @@ def _sndfile_pkg_config_flags() -> tuple[str, str]:
         Either string may be empty when pkg-config is unavailable or
         libsndfile is not registered with it.
     """
-    pkg_config = shutil.which("pkg-config") or (
-        shutil.which("pkg-config.exe") if sys.platform == "win32" else None
-    )
+    pkg_config = shutil.which("pkg-config") or (shutil.which("pkg-config.exe") if sys.platform == "win32" else None)
     if pkg_config is None:
         return "", ""
     cflags = ""
@@ -171,6 +183,122 @@ def _sndfile_pkg_config_flags() -> tuple[str, str]:
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
         pass
     return cflags, ldflags
+
+
+def _vendored_sndfile_paths(build_dir: Path) -> tuple[Path, Path] | None:
+    """Return ``(include_dir, lib_dir)`` for a previously built vendored libsndfile.
+
+    Returns ``None`` when the vendored libsndfile has not been built yet or
+    is incomplete (i.e. the install dir is missing the static library).
+    """
+    install_dir = build_dir / _SNDFILE_CACHE_TAG
+    include_dir = install_dir / "include"
+    lib_dir = install_dir / "lib"
+    if (include_dir / "sndfile.h").is_file() and (lib_dir / "libsndfile.a").is_file():
+        return include_dir, lib_dir
+    return None
+
+
+def _ensure_vendored_sndfile(build_dir: Path) -> tuple[Path, Path]:
+    """Build libsndfile from source into the IMBE cache dir, if not already built.
+
+    The vendored build is a self-contained static library with
+    ``ENABLE_EXTERNAL_LIBS=OFF`` and ``ENABLE_MPEG=OFF`` so it has no
+    runtime dependency on FLAC/ogg/vorbis/opus or LAME/mpg123.  IMBE only
+    needs WAV, so the reduced codec set is sufficient.
+
+    The source's ``CMakeLists.txt`` declares
+    ``cmake_minimum_required (VERSION 3.1..3.18)`` which fails on cmake 4.x
+    because the upper bound is below the current major version.  We relax
+    the lower bound to 3.5 (cmake 4's minimum) to make it configure.
+
+    Returns:
+        A pair ``(include_dir, lib_dir)`` for use as ``-I<include> -L<lib>``.
+
+    Raises:
+        BuildError: If cmake/make is missing, the download fails, or the
+            cmake build/install step fails.
+    """
+    cached = _vendored_sndfile_paths(build_dir)
+    if cached is not None:
+        return cached
+
+    cmake_bin = shutil.which("cmake") or (shutil.which("cmake.exe") if sys.platform == "win32" else None)
+    if cmake_bin is None:
+        msg = (
+            "libsndfile is not installed system-wide and cmake is not on PATH. "
+            "Install libsndfile-dev (Linux), libsndfile (Homebrew), "
+            "mingw-w64-x86_64-libsndfile (MSYS2), or install cmake and retry."
+        )
+        raise BuildError("imbe", msg)
+
+    install_dir = build_dir / _SNDFILE_CACHE_TAG
+    src_dir = build_dir / _SNDFILE_CACHE_TAG / "src"
+    install_dir.mkdir(parents=True, exist_ok=True)
+    src_dir.mkdir(parents=True, exist_ok=True)
+
+    archive = src_dir / f"libsndfile-{_SNDFILE_VERSION}.tar.xz"
+    if not archive.is_file():
+        download_file(_SNDFILE_URL, archive)
+
+    extracted = src_dir / f"libsndfile-{_SNDFILE_VERSION}"
+    if not extracted.is_dir():
+        with tarfile.open(archive) as tf:
+            tf.extractall(src_dir, filter="data")
+
+    # Relax the cmake_minimum_required upper bound so cmake 4.x can configure
+    cmake_lists = extracted / "CMakeLists.txt"
+    original = cmake_lists.read_text(encoding="utf-8")
+    patched = original.replace(
+        "cmake_minimum_required (VERSION 3.1..3.18)",
+        "cmake_minimum_required (VERSION 3.5)",
+    )
+    if patched != original:
+        cmake_lists.write_text(patched, encoding="utf-8")
+
+    build_subdir = src_dir / "build"
+    build_subdir.mkdir(exist_ok=True)
+
+    with tempfile.TemporaryDirectory() as tmp_prefix:
+        tmp_install = Path(tmp_prefix)
+        configure_cmd = [
+            cmake_bin,
+            "-G",
+            "MinGW Makefiles" if sys.platform == "win32" else "Unix Makefiles",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DBUILD_SHARED_LIBS=OFF",
+            "-DBUILD_TESTING=OFF",
+            "-DBUILD_PROGRAMS=OFF",
+            "-DBUILD_EXAMPLES=OFF",
+            "-DENABLE_EXTERNAL_LIBS=OFF",
+            "-DENABLE_MPEG=OFF",
+            f"-DCMAKE_INSTALL_PREFIX={tmp_install}",
+            str(extracted),
+        ]
+        run_build_command(configure_cmd, codec_name="imbe", cwd=build_subdir)
+
+        make_bin_list = make_command()
+        run_build_command([*make_bin_list], codec_name="imbe", cwd=build_subdir, timeout=900)
+        run_build_command(
+            [*make_bin_list, "install"],
+            codec_name="imbe",
+            cwd=build_subdir,
+            timeout=300,
+        )
+
+        for sub in ("include", "lib"):
+            src_sub = tmp_install / sub
+            dst_sub = install_dir / sub
+            if src_sub.is_dir():
+                if dst_sub.exists():
+                    shutil.rmtree(dst_sub)
+                shutil.copytree(src_sub, dst_sub)
+
+    result = _vendored_sndfile_paths(build_dir)
+    if result is None:
+        msg = "Vendored libsndfile build did not produce expected files"
+        raise BuildError("imbe", msg)
+    return result
 
 
 @register_provider
@@ -202,11 +330,19 @@ class IMBEProvider(SetupProvider):
 
     @override
     def is_available(self) -> bool:
-        """Check for g++, make, and libsndfile headers."""
+        """Check for g++, make, and libsndfile headers.
+
+        Returns True when a system libsndfile header is discoverable, OR
+        when the build dir already contains a vendored libsndfile (i.e. a
+        previous build cached one).  When neither is true the caller will
+        need to build the vendored copy, which additionally requires
+        ``cmake`` on PATH.
+        """
         if not super().is_available():
             return False
-        # Check for sndfile.h (required by AMBETools WAVFileReader/Writer)
-        return _has_sndfile_header()
+        if _has_sndfile_header():
+            return True
+        return _vendored_sndfile_paths(self.build_dir) is not None
 
     @override
     def download(self) -> Path:
@@ -233,12 +369,24 @@ class IMBEProvider(SetupProvider):
         imbe_dir = source_dir / "imbe_vocoder"
         ambe_dir = source_dir / "AMBETools"
 
-        # When pkg-config knows about libsndfile, propagate cflags/libs
-        # so the upstream Makefiles pick up the right -I/-L flags without
-        # us having to patch them.  Otherwise leave the user's CFLAGS
-        # environment alone (Homebrew/Linux distros that do not ship
-        # a pkg-config .pc file).
+        # Resolution priority for libsndfile:
+        # 1. System pkg-config (MSYS2 / Homebrew / Linux distros)
+        # 2. Vendored static libsndfile built from source into the cache
+        #    (covers winlibs / bare MinGW / systems without libsndfile)
+        # 3. Otherwise the upstream Makefile's CFLAGS env wins (user
+        #    override); wav2ambe/ambe2wav will fail to link if no
+        #    libsndfile is reachable.
         cflags, ldflags = self._sndfile_pkg_config_flags()
+        if not cflags:
+            vendored = _vendored_sndfile_paths(self.build_dir)
+            if vendored is None:
+                vendored = _ensure_vendored_sndfile(self.build_dir)
+            include_dir, lib_dir = vendored
+            cflags = f"-I{include_dir}"
+            ldflags = f"-L{lib_dir}"
+            extra_libs = "-lsndfile"
+        else:
+            extra_libs = ""
 
         # Build imbe_vocoder static library
         imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
@@ -263,6 +411,11 @@ class IMBEProvider(SetupProvider):
                 make_args.append(f"CFLAGS={cflags}")
             if ldflags:
                 make_args.append(f"LDFLAGS={ldflags}")
+            if extra_libs:
+                # Append libsndfile to the link line so the vendored
+                # static lib is consumed; the upstream Makefile only
+                # references -lsndfile via the LIBS variable.
+                make_args.append(f"LIBS={extra_libs}")
             run_build_command(
                 make_args,
                 codec_name=self.codec_name,
