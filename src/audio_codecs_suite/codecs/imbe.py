@@ -217,6 +217,3 @@ class IMBECodec(SubprocessCodec):
             cmd.extend(["-f", "0"])
         cmd.extend([str(encoded_file), str(output_file)])
         return cmd
-
-
-
