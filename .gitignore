@@ -23,6 +23,10 @@ uv.lock
 /tmp
 /temp
 
+# Test stub / scratch directories
+foo*/
+shimtest*/
+
 # Copier answers (regenerated on update)
 .copier-answers.yml
 
