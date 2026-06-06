@@ -26,7 +26,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name, make_command, math_lib_flag
+from audio_codecs_suite.setup.platform import exe_name, has_mingw_toolchain, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -90,7 +90,11 @@ class G718Provider(SetupProvider):
             raise BuildError(self.codec_name, f"Download failed: {exc}") from exc
 
         # On Windows: try pre-built Part 1 binaries (NB + WB only)
-        if platform.system().lower() == "windows":
+        # when no MinGW toolchain is present. The prebuilt binaries
+        # ship in Cygwin-built form and require cygwin1.dll at
+        # runtime, which a MinGW-only system does not have — so
+        # prefer the source build (Part 3) in that case.
+        if platform.system().lower() == "windows" and not has_mingw_toolchain():
             prebuilt = self._try_prebuilt_part1()
             if prebuilt is not None:
                 return prebuilt

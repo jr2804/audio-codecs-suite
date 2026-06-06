@@ -10,6 +10,7 @@ from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.setup.manager import SetupProvider
 from audio_codecs_suite.setup.providers import (
     Codec2Provider,
+    G718Provider,
     G722Provider,
     G729Provider,
     LC3PlusProvider,
@@ -175,3 +176,89 @@ class TestG729Provider:
         p = _make_provider(G729Provider, tmp_dir)
         text = p.license_text()
         assert len(text) > 0
+
+
+class TestG718Provider:
+    """Tests for G.718 setup() prebuilt/source-build branching.
+
+    The prebuilt Part 1 binaries in the ITU archive are Cygwin-built
+    and need cygwin1.dll at runtime.  On a MinGW-only system we must
+    skip them and build Part 3 from source instead.
+    """
+
+    def test_properties(self, tmp_dir: Path) -> None:
+        p = _make_provider(G718Provider, tmp_dir)
+        assert p.codec_name == "g718"
+        assert p.encoder_name == "vbr_enc"
+        assert p.decoder_name == "vbr_dec"
+
+    def test_license_text(self, tmp_dir: Path) -> None:
+        p = _make_provider(G718Provider, tmp_dir)
+        text = p.license_text()
+        assert "G.718" in text
+
+    @patch("audio_codecs_suite.setup.providers.g718.platform.system", return_value="Windows")
+    @patch("audio_codecs_suite.setup.providers.g718.has_mingw_toolchain", return_value=True)
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider._try_prebuilt_part1")
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.download")
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.build", return_value=Path("/fake/bin"))
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.is_available", return_value=True)
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.is_installed", return_value=False)
+    def test_windows_with_mingw_skips_prebuilt(
+        self,
+        mock_installed: MagicMock,
+        mock_avail: MagicMock,
+        mock_build: MagicMock,
+        mock_dl: MagicMock,
+        mock_prebuilt: MagicMock,
+        mock_mingw: MagicMock,
+        mock_sys: MagicMock,
+        tmp_dir: Path,
+    ) -> None:
+        p = _make_provider(G718Provider, tmp_dir)
+        p.setup()
+        # Prebuilt must not be consulted when MinGW is present
+        mock_prebuilt.assert_not_called()
+        # Source build must run
+        mock_build.assert_called_once()
+
+    @patch("audio_codecs_suite.setup.providers.g718.platform.system", return_value="Windows")
+    @patch("audio_codecs_suite.setup.providers.g718.has_mingw_toolchain", return_value=False)
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider._try_prebuilt_part1", return_value=Path("/fake/bin"))
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.download")
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.is_installed", return_value=False)
+    def test_windows_without_mingw_uses_prebuilt(
+        self,
+        mock_installed: MagicMock,
+        mock_dl: MagicMock,
+        mock_prebuilt: MagicMock,
+        mock_mingw: MagicMock,
+        mock_sys: MagicMock,
+        tmp_dir: Path,
+    ) -> None:
+        p = _make_provider(G718Provider, tmp_dir)
+        p.setup()
+        # Prebuilt must be tried on bare Windows
+        mock_prebuilt.assert_called_once()
+
+    @patch("audio_codecs_suite.setup.providers.g718.platform.system", return_value="Linux")
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider._try_prebuilt_part1")
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.download")
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.build", return_value=Path("/fake/bin"))
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.is_available", return_value=True)
+    @patch("audio_codecs_suite.setup.providers.g718.G718Provider.is_installed", return_value=False)
+    def test_linux_never_uses_prebuilt(
+        self,
+        mock_installed: MagicMock,
+        mock_avail: MagicMock,
+        mock_build: MagicMock,
+        mock_dl: MagicMock,
+        mock_prebuilt: MagicMock,
+        mock_sys: MagicMock,
+        tmp_dir: Path,
+    ) -> None:
+        p = _make_provider(G718Provider, tmp_dir)
+        p.setup()
+        # On non-Windows, prebuilt is never tried
+        mock_prebuilt.assert_not_called()
+        mock_build.assert_called_once()
