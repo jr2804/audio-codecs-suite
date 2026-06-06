@@ -435,8 +435,8 @@ class IMBEProvider(SetupProvider):
             if vendored is None:
                 vendored = _ensure_vendored_sndfile(self.build_dir)
             include_dir, lib_dir = vendored
-            cflags = f"-I{include_dir}"
-            ldflags = f"-L{lib_dir}"
+            cflags = f"-I{include_dir}".replace("\\", "/")
+            ldflags = f"-L{lib_dir}".replace("\\", "/")
             extra_libs = "-lsndfile"
         else:
             extra_libs = ""
@@ -448,8 +448,12 @@ class IMBEProvider(SetupProvider):
         # AMBETools), but our layout puts imbe_vocoder next to AMBETools
         # under source_dir.  Append the correct -I path so the
         # compilation finds imbe_vocoder.h on every layout.
+        #
+        # Use forward slashes even on Windows — mingw32-make interprets
+        # backslashes in command-line variable values as escape sequences,
+        # silently corrupting paths like C:\Users\... → C<garbage>ers\...
         imbe_header_dir = imbe_dir / "src" / "lib"
-        cflags = f"{cflags} -I{imbe_header_dir}".strip()
+        cflags = f"{cflags} -I{imbe_header_dir}".replace("\\", "/").strip()
 
         return cflags, ldflags, extra_libs, win_libs
 
@@ -458,9 +462,10 @@ class IMBEProvider(SetupProvider):
         imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
         if imbe_lib.is_file():
             return
-        make_args = [*make_command(), "-j", "LDFLAGS=-static"]
+        make_args = [*make_command(), "-j"]
         if cflags:
             make_args.append(f"CFLAGS={cflags}")
+        make_args.append("LDFLAGS=-static")
         run_build_command(
             make_args,
             codec_name=self.codec_name,
@@ -487,11 +492,15 @@ class IMBEProvider(SetupProvider):
         if encoder_bin.is_file() and decoder_bin.is_file():
             return
 
-        make_args = [*make_command(), "-j", "LDFLAGS=-static"]
+        make_args = [*make_command(), "-j"]
         if cflags:
             make_args.append(f"CFLAGS={cflags}")
-        if ldflags:
-            make_args.append(f"LDFLAGS={ldflags}")
+        # Merge -static into ldflags so it is not overridden by a second
+        # LDFLAGS= argument (GNU make uses the last value on the command
+        # line, discarding earlier ones).
+        combined_ldflags = f"-static {ldflags}".strip().replace("\\", "/")
+        if combined_ldflags:
+            make_args.append(f"LDFLAGS={combined_ldflags}")
 
         # The upstream AMBETools Makefile references imbe.a with
         # the relative path ``../../imbe_vocoder/src/lib/imbe.a``,
@@ -502,7 +511,7 @@ class IMBEProvider(SetupProvider):
         # absolute path of imbe.a, the vendored libsndfile, and
         # (on Windows) winmm.
         imbe_lib_path = imbe_dir / "src" / "lib" / "imbe.a"
-        libs_parts = [str(imbe_lib_path), extra_libs, win_libs]
+        libs_parts = [str(imbe_lib_path).replace("\\", "/"), extra_libs, win_libs]
         libs_parts = [p for p in libs_parts if p]
         if libs_parts:
             make_args.append(f"LIBS={' '.join(libs_parts)}")
