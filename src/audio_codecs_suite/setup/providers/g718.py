@@ -29,6 +29,7 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import exe_name, has_mingw_toolchain, make_command, math_lib_flag
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
+from audio_codecs_suite.setup.providers._itu_helpers import patch_typedef_gcc
 
 _DOWNLOAD_URL = "https://www.itu.int/rec/dologin.asp?lang=e&id=T-REC-G.718-201101-I!Cor3!SOFT-ZST-E&type=items"
 
@@ -146,6 +147,10 @@ class G718Provider(SetupProvider):
             raise BuildError(self.codec_name, msg)
 
         self._patch_makefile(makefile)
+
+        # Patch typedef.h for GCC/MinGW — the ITU typedef.h has no
+        # __GNUC__ branch, so Word16/Word32/Flag types are undefined.
+        patch_typedef_gcc(source_dir / "src" / "basic_op")
 
         # Create required directories
         bin_gcc = source_dir / "bin_gcc"
