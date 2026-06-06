@@ -6,6 +6,7 @@ codec's SDO reference implementation from source.
 
 from __future__ import annotations
 
+import re
 import shutil
 import sys
 import tempfile
@@ -19,6 +20,7 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
+from audio_codecs_suite.setup.providers._itu_helpers import patch_typedef_gcc
 
 
 @register_provider
@@ -100,10 +102,15 @@ class EVSProvider(SetupProvider):
         if sys.platform == "win32":
             self._patch_makefile_for_windows(makefile)
 
+        # Patch typedef.h for GCC/MinGW support when not already patched.
+        # EVS uses ITU-T STL types (Word16, Word32, Flag) that need
+        # __GNUC__ branches in typedef.h.
+        patch_typedef_gcc(source_dir / "lib_com")
         compiler = detect_compiler()
         (source_dir / "build").mkdir(exist_ok=True)
+        make_args = [*make_command(), f"CC={compiler}", "OPTIM=2"]
         run_build_command(
-            [*make_command(), f"CC={compiler}", "OPTIM=2", "CFLAGS+=-pipe"],
+            make_args,
             codec_name=self.codec_name,
             cwd=source_dir,
         )
@@ -136,28 +143,28 @@ class EVSProvider(SetupProvider):
         """Patch EVS Makefile for Windows/MinGW compatibility.
 
         - Replace ``mkdir -p`` with ``mkdir`` (parent dir pre-created by provider)
-        - Remove ``cp``/``sed`` dependency-tracking lines (requires POSIX tools)
+        - Replace the ``@cp`` / ``sed`` / ``rm`` dependency-tracking block with
+          a simple ``rm`` — the ``sed`` / ``cp`` lines use POSIX shell syntax
+          that fails when ``sh`` is not available.  MinGW's ``sh`` can handle
+          them, but the patcher removes them for robustness.
+        - Add ``-lws2_32`` to link commands for ntohl/ntohs (Winsock).
         """
         content = makefile.read_text()
         if "mkdir -p" in content:
             content = content.replace("mkdir -p $(BUILD)", "mkdir $(BUILD)")
-        if "sed -e" in content:
-            lines = content.split("\n")
-            patched = []
-            skip_next = False
-            for line in lines:
-                if skip_next:
-                    skip_next = False
-                    continue
-                if "sed -e" in line:
-                    prev = patched[-1] if patched else ""
-                    if prev.rstrip().endswith("\\"):
-                        patched[-1] = prev.rstrip().rstrip("\\")
-                    continue
-                if line.strip().startswith("cp ") and "$*.d" in line:
-                    continue
-                if "@cp " in line:
-                    continue
-                patched.append(line)
-            content = "\n".join(patched)
+
+        # Remove the @cp / sed / rm dependency-tracking continuation block.
+        content = re.sub(
+            r"\t@cp \$\(BUILD\)/\$\*\.d[^;]*;[^\n]*\\\n"
+            r"\tsed -e[^\n]*\\\n"
+            r"\t\s*-e[^\n]*\\\n"
+            r"\t\$\(RM\) \$\(BUILD\)/\$\*\.d",
+            "\t$(RM) $(BUILD)/$*.d",
+            content,
+        )
+
+        # Add -lws2_32 for ntohl/ntohs (Winsock) to the link commands.
+        content = content.replace("-lm -o $(CLI_ENC)", "-lm -lws2_32 -o $(CLI_ENC)")
+        content = content.replace("-lm -o $(CLI_DEC)", "-lm -lws2_32 -o $(CLI_DEC)")
+
         makefile.write_text(content)
