@@ -15,6 +15,7 @@ import pytest
 from audio_codecs_suite.codecs.imbe import IMBECodec
 from audio_codecs_suite.core.options import IMBEDecodeOptions, IMBEEncodeOptions
 from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.setup.platform import exe_name
 
 # ── Fixture ──────────────────────────────────────────────────────────────
 
@@ -116,7 +117,7 @@ def test_imbe_encode_auto_output_extension(codec: IMBECodec, tmp_dir: Path) -> N
     """Auto-generated output should use .imbe extension."""
     # Use tmp_dir to avoid clobbering real cached binaries
     codec._bin_dir = tmp_dir  # type: ignore[assignment]
-    encoder = tmp_dir / "wav2ambe"
+    encoder = tmp_dir / exe_name("wav2ambe")
     encoder.write_text("#!/bin/bash\ntouch $@")
     encoder.chmod(0o755)
 
@@ -134,7 +135,7 @@ def test_imbe_encode_auto_output_extension(codec: IMBECodec, tmp_dir: Path) -> N
 
     with (
         patch("subprocess.run", side_effect=fake_run),
-        patch("soundfile.info", side_effect=Exception("mock")),
+        patch("soundfile.info", return_value=MagicMock(samplerate=8000, channels=1, duration=1.0)),
     ):
         output = codec.encode(input_file, IMBEEncodeOptions())
         assert output.suffix == ".imbe"
@@ -148,7 +149,7 @@ def test_imbe_decode_auto_output_extension(codec: IMBECodec, tmp_dir: Path) -> N
     """Auto-generated output should use .wav extension."""
     # Use tmp_dir to avoid clobbering real cached binaries
     codec._bin_dir = tmp_dir  # type: ignore[assignment]
-    decoder = tmp_dir / "ambe2wav"
+    decoder = tmp_dir / exe_name("ambe2wav")
     decoder.write_text("#!/bin/bash\ntouch $@")
     decoder.chmod(0o755)
 

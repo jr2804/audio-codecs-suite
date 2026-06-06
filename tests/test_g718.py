@@ -17,6 +17,7 @@ import soundfile as sf
 from audio_codecs_suite.codecs.g718 import G718Codec
 from audio_codecs_suite.core.options import G718DecodeOptions, G718EncodeOptions
 from audio_codecs_suite.core.registry import registry
+from audio_codecs_suite.setup.platform import exe_name
 
 
 @pytest.fixture
@@ -118,7 +119,7 @@ class TestG718DecodeArgs:
 
 def test_g718_encode_auto_output_extension(codec: G718Codec, tmp_dir: Path) -> None:
     codec._bin_dir = tmp_dir  # type: ignore[assignment]
-    encoder = tmp_dir / "vbr_enc"
+    encoder = tmp_dir / exe_name("vbr_enc")
     encoder.write_text("#!/bin/bash\ntouch $@")
     encoder.chmod(0o755)
 
@@ -147,7 +148,7 @@ def test_g718_encode_auto_output_extension(codec: G718Codec, tmp_dir: Path) -> N
 
 def test_g718_decode_auto_output_extension(codec: G718Codec, tmp_dir: Path) -> None:
     codec._bin_dir = tmp_dir  # type: ignore[assignment]
-    decoder = tmp_dir / "vbr_dec"
+    decoder = tmp_dir / exe_name("vbr_dec")
     decoder.write_text("#!/bin/bash\ntouch $@")
     decoder.chmod(0o755)
 

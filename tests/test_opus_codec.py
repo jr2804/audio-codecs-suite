@@ -12,6 +12,7 @@ from audio_codecs_suite.codecs.opus import OpusCodec
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.options import OpusEncodeOptions
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
+from audio_codecs_suite.setup.platform import exe_name
 
 
 @pytest.fixture
@@ -19,8 +20,8 @@ def opus(tmp_dir: Path) -> OpusCodec:
     config = CodecConfig(cache_dir=tmp_dir / "cache")
     codec = OpusCodec(config=config)
     codec._bin_dir.mkdir(parents=True, exist_ok=True)
-    (codec._bin_dir / "opusenc").write_text("#!/bin/sh\ntouch $2")
-    (codec._bin_dir / "opusdec").write_text("#!/bin/sh\ntouch $2")
+    (codec._bin_dir / exe_name("opusenc")).write_text("#!/bin/sh\ntouch $2")
+    (codec._bin_dir / exe_name("opusdec")).write_text("#!/bin/sh\ntouch $2")
     return codec
 
 
