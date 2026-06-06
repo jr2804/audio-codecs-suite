@@ -10,7 +10,9 @@ from audio_codecs_suite.setup.platform import (
     detect_compiler,
     detect_platform,
     has_compiler,
+    has_make,
     has_mingw_toolchain,
+    make_command,
 )
 
 
@@ -185,3 +187,56 @@ class TestHasMingwToolchain:
 
             mock_shutil.which.side_effect = fake_which
             assert has_mingw_toolchain() is True
+
+
+class TestHasMake:
+    """Tests for has_make()."""
+
+    def test_true_when_make_on_path(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.side_effect = lambda name: "/usr/bin/make" if name == "make" else None
+            assert has_make() is True
+
+    def test_true_when_mingw32_make_on_path(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.side_effect = lambda name: r"C:\msys64\mingw64\bin\mingw32-make.exe" if name == "mingw32-make" else None
+            assert has_make() is True
+
+    def test_false_when_neither_on_path(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.return_value = None
+            assert has_make() is False
+
+    def test_prefers_make_over_mingw32_make(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.side_effect = lambda name: f"/usr/bin/{name}"
+            # Both are on PATH — has_make() should still return True
+            assert has_make() is True
+
+
+class TestMakeCommand:
+    """Tests for make_command()."""
+
+    def test_returns_make_when_available(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_shutil.which.side_effect = lambda name: "/usr/bin/make" if name == "make" else None
+            assert make_command() == ["make"]
+
+    def test_falls_back_to_mingw32_make_on_windows(self) -> None:
+        with (
+            patch("audio_codecs_suite.setup.platform.sys") as mock_sys,
+            patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil,
+        ):
+            mock_sys.platform = "win32"
+            mock_shutil.which.side_effect = lambda name: r"C:\msys64\mingw64\bin\mingw32-make.exe" if name == "mingw32-make" else None
+            assert make_command() == ["mingw32-make"]
+
+    def test_default_to_make_on_linux(self) -> None:
+        with (
+            patch("audio_codecs_suite.setup.platform.sys") as mock_sys,
+            patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil,
+        ):
+            mock_sys.platform = "linux"
+            mock_shutil.which.return_value = None
+            # On Linux with no make, falls back to ["make"] as a best-effort default
+            assert make_command() == ["make"]

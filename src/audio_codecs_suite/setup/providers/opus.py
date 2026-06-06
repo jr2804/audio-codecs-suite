@@ -19,7 +19,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name, has_mingw_toolchain, make_command
+from audio_codecs_suite.setup.platform import exe_name, has_make, has_mingw_toolchain, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -118,7 +118,7 @@ class OpusProvider(SetupProvider):
         """
         self._ensure_bin_dir()
 
-        if shutil.which("make") is None:
+        if not has_make():
             raise BuildError(self.codec_name, "make not found — cannot build opus from source")
 
         cmake_bin = shutil.which("cmake")

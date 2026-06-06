@@ -152,6 +152,23 @@ def make_command() -> list[str]:
     return ["make"]
 
 
+def has_make() -> bool:
+    """Return True when GNU make is available on PATH.
+
+    Considers both ``make`` (Linux, macOS, MSYS2 with make shim) and
+    ``mingw32-make`` (canonical MinGW make name on Windows).  Used by
+    providers that need to short-circuit early when no make is
+    available, since :func:`make_command` always returns a list (it
+    cannot itself signal "not found").
+
+    Returns:
+        True if either ``make`` or ``mingw32-make`` is on PATH.
+    """
+    if shutil.which("make"):
+        return True
+    return bool(shutil.which("mingw32-make"))
+
+
 def build_job_count() -> int:
     """Return a reasonable parallel build job count.
 
