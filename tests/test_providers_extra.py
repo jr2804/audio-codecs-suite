@@ -18,7 +18,7 @@ from audio_codecs_suite.setup.providers import (
     SBCProvider,
 )
 
-from .conftest import plat_bin
+from .helpers import plat_bin
 
 
 def _make_provider(cls: type[SetupProvider], tmp_dir: Path) -> SetupProvider:
