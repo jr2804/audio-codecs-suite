@@ -10,6 +10,7 @@ The module provides:
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar
@@ -17,6 +18,7 @@ from typing import ClassVar
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.platform import (
+    build_job_count,
     detect_build_tools,
     exe_name,
 )
@@ -271,21 +273,32 @@ class SetupManager:
         return provider.setup()
 
     def setup_all(self) -> SetupAllResult:
-        """Set up all registered codecs gracefully.
+        """Set up all registered codecs gracefully in parallel.
 
-        Individual codec failures are recorded but do not abort the
-        remaining setups.
+        Each provider runs in its own build directory and does not share
+        state with the others, so they are safe to build concurrently.
+        Per-provider errors are captured without aborting the remaining
+        builds, and all failures are reported at the end.
+
+        Concurrency is bounded by :func:`build_job_count` (typically
+        ``os.cpu_count()``).
 
         Returns:
             SetupAllResult with succeeded and failed mappings.
         """
         result = SetupAllResult()
         provider_names = list_provider_names()
-        for name in provider_names:
-            try:
-                result.succeeded[name] = self.setup_codec(name)
-            except BuildError as exc:
-                result.failed[name] = str(exc)
+        if not provider_names:
+            return result
+        max_workers = max(1, min(len(provider_names), build_job_count()))
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = {pool.submit(self.setup_codec, name): name for name in provider_names}
+            for future in as_completed(futures):
+                name = futures[future]
+                try:
+                    result.succeeded[name] = future.result()
+                except BuildError as exc:
+                    result.failed[name] = str(exc)
         return result
 
     def is_codec_installed(self, codec_name: str) -> bool:
