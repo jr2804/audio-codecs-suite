@@ -230,9 +230,14 @@ class MP3Provider(SetupProvider):
                     bin_path = self._find_exe_in_dir(prebuilt_dir, name)
                     if bin_path is not None:
                         shutil.copy2(str(bin_path), str(self._bin_dir / exe_name(name)))
-                        # Copy companion DLLs (e.g. libmpg123-0.dll for mpg123)
-                        dll_dir = bin_path.parent
-                        for dll in dll_dir.glob("*.dll"):
+                        # Copy companion shared-library DLLs that the
+                        # exe links at runtime (lib*.dll).  These are part of
+                        # the upstream distribution (e.g. mpg123 ships
+                        # libmpg123/libout123/libsyn123 alongside the exe).
+                        # Skip codec/front-end DLLs like lame_enc.dll which
+                        # are libraries *for other programs*, not runtime
+                        # dependencies of the exe itself.
+                        for dll in bin_path.parent.glob("lib*.dll"):
                             if not (self._bin_dir / dll.name).is_file():
                                 shutil.copy2(str(dll), str(self._bin_dir / dll.name))
             except BuildError:
