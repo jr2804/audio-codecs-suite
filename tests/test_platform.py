@@ -145,15 +145,13 @@ class TestHasMingwToolchain:
             assert has_mingw_toolchain() is False
 
     def test_false_when_gcc_missing(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
             mock_sys.platform = "win32"
             mock_shutil.which.return_value = None
             assert has_mingw_toolchain() is False
 
     def test_false_when_make_missing(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
             mock_sys.platform = "win32"
 
             def fake_which(name: str) -> str | None:
@@ -163,8 +161,7 @@ class TestHasMingwToolchain:
             assert has_mingw_toolchain() is False
 
     def test_true_with_make(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
             mock_sys.platform = "win32"
 
             def fake_which(name: str) -> str | None:
@@ -176,8 +173,7 @@ class TestHasMingwToolchain:
             assert has_mingw_toolchain() is True
 
     def test_true_with_mingw32_make(self) -> None:
-        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
-                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
             mock_sys.platform = "win32"
 
             def fake_which(name: str) -> str | None:

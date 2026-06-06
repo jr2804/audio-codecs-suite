@@ -396,6 +396,22 @@ class IMBEProvider(SetupProvider):
 
         return self._bin_dir
 
+    @override
+    def license_text(self) -> str:
+        return (
+            "IMBE Vocoder — TIA-102.BABA-1 (APCO Project 25 Phase 1)\n"
+            "\n"
+            "Encoder/Decoder: g4klx/imbe_vocoder by Pavel Yazev — GPLv2\n"
+            "  https://github.com/g4klx/imbe_vocoder\n"
+            "\n"
+            "CLI tools: g4klx/AMBETools by Jonathan Naylor G4KLX — GPLv2\n"
+            "  https://github.com/g4klx/AMBETools\n"
+            "\n"
+            "Note: This software implementation is for educational and\n"
+            "evaluation purposes. The IMBE vocoder is subject to patents\n"
+            "held by DVSI (Digital Voice Systems, Inc.).\n"
+        )
+
     def _resolve_sndfile_flags(
         self,
         imbe_dir: Path,
@@ -512,19 +528,3 @@ class IMBEProvider(SetupProvider):
             else:
                 msg = f"Build output not found: {ambe_dir / sub_dir / bin_name}"
                 raise BuildError(self.codec_name, msg)
-
-    @override
-    def license_text(self) -> str:
-        return (
-            "IMBE Vocoder — TIA-102.BABA-1 (APCO Project 25 Phase 1)\n"
-            "\n"
-            "Encoder/Decoder: g4klx/imbe_vocoder by Pavel Yazev — GPLv2\n"
-            "  https://github.com/g4klx/imbe_vocoder\n"
-            "\n"
-            "CLI tools: g4klx/AMBETools by Jonathan Naylor G4KLX — GPLv2\n"
-            "  https://github.com/g4klx/AMBETools\n"
-            "\n"
-            "Note: This software implementation is for educational and\n"
-            "evaluation purposes. The IMBE vocoder is subject to patents\n"
-            "held by DVSI (Digital Voice Systems, Inc.).\n"
-        )
