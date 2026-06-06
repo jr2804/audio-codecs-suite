@@ -6,6 +6,7 @@ Downloads and builds the 3GPP TS 26.258 floating-point C reference implementatio
 from __future__ import annotations
 
 import shutil
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -17,6 +18,7 @@ from audio_codecs_suite.setup.manager import SetupProvider, register_provider
 from audio_codecs_suite.setup.platform import detect_compiler, exe_name, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
+from audio_codecs_suite.setup.providers._itu_helpers import patch_typedef_gcc
 
 
 @register_provider
@@ -113,10 +115,44 @@ class IVASProvider(SetupProvider):
             raise BuildError(self.codec_name, f"Makefile not found in {source_dir}")
 
         compiler = detect_compiler()
+
+        # Patch typedef.h for GCC/MinGW — the ITU typedef.h has no
+        # __GNUC__ branch, so Word16/Word32/Flag types are undefined.
+        patch_typedef_gcc(source_dir / "lib_com")
+
+        # Patch renderer.c to define min/max on Windows — the upstream
+        # code gates min/max behind #ifndef _WIN32, assuming Windows
+        # has them from <windows.h>.  MinGW builds don't include
+        # <windows.h>, so we remove the #ifndef guard entirely.
+        renderer_c = source_dir / "apps" / "renderer.c"
+        if renderer_c.is_file():
+            text = renderer_c.read_text()
+            old_block = (
+                "#ifndef _WIN32\n"
+                "#define max( a, b ) ( ( ( a ) > ( b ) ) ? ( a ) : ( b ) )\n"
+                "#define min( a, b ) ( ( ( a ) < ( b ) ) ? ( a ) : ( b ) )\n"
+                "#endif"
+            )
+            new_block = (
+                "#define max( a, b ) ( ( ( a ) > ( b ) ) ? ( a ) : ( b ) )\n"
+                "#define min( a, b ) ( ( ( a ) < ( b ) ) ? ( a ) : ( b ) )"
+            )
+            if old_block in text:
+                text = text.replace(old_block, new_block)
+                renderer_c.write_text(text)
+
+        make_args = [*make_command(), f"CC={compiler}", "OPTIM=2"]
+        if sys.platform == "win32":
+            # htons/htonl used by g192.c are in ws2_32 (Winsock).
+            # Must include -lm too since command-line LDLIBS overrides
+            # the Makefile's LDLIBS += -lm.
+            make_args.append("LDLIBS=-lm -lws2_32")
+
         run_build_command(
-            [*make_command(), f"CC={compiler}", "OPTIM=2"],
+            make_args,
             codec_name=self.codec_name,
             cwd=source_dir,
+            timeout=1800,  # IVAS is very large: 200+ source files
         )
 
         # Copy all built executables
