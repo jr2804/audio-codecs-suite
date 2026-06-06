@@ -19,7 +19,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name, make_command
+from audio_codecs_suite.setup.platform import exe_name, has_mingw_toolchain, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -76,7 +76,10 @@ class OpusProvider(SetupProvider):
 
         system = platform.system().lower()
 
-        if system == "windows":
+        # Windows: try pre-built first, unless MinGW/MSYS2 toolchain is
+        # available — in that case prefer a clean source build over a
+        # third-party binary archive.
+        if system == "windows" and not has_mingw_toolchain():
             key = "windows"
             if key in self.PREBUILT_URLS:
                 result = self._download_prebuilt(key)

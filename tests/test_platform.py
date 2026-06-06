@@ -10,6 +10,7 @@ from audio_codecs_suite.setup.platform import (
     detect_compiler,
     detect_platform,
     has_compiler,
+    has_mingw_toolchain,
 )
 
 
@@ -133,3 +134,58 @@ class TestDetectBuildTools:
         tools = detect_build_tools()
         valid = {"make", "cmake", "nmake", "g++", "gcc"}
         assert all(t in valid for t in tools)
+
+
+class TestHasMingwToolchain:
+    """Tests for has_mingw_toolchain()."""
+
+    def test_false_on_non_windows(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys:
+            mock_sys.platform = "linux"
+            assert has_mingw_toolchain() is False
+
+    def test_false_when_gcc_missing(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_sys.platform = "win32"
+            mock_shutil.which.return_value = None
+            assert has_mingw_toolchain() is False
+
+    def test_false_when_make_missing(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_sys.platform = "win32"
+
+            def fake_which(name: str) -> str | None:
+                return r"C:\msys64\mingw64\bin\gcc.exe" if name == "gcc" else None
+
+            mock_shutil.which.side_effect = fake_which
+            assert has_mingw_toolchain() is False
+
+    def test_true_with_make(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_sys.platform = "win32"
+
+            def fake_which(name: str) -> str | None:
+                if name in ("gcc", "make"):
+                    return f"/usr/bin/{name}"
+                return None
+
+            mock_shutil.which.side_effect = fake_which
+            assert has_mingw_toolchain() is True
+
+    def test_true_with_mingw32_make(self) -> None:
+        with patch("audio_codecs_suite.setup.platform.sys") as mock_sys, \
+                patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
+            mock_sys.platform = "win32"
+
+            def fake_which(name: str) -> str | None:
+                if name == "gcc":
+                    return r"C:\msys64\mingw64\bin\gcc.exe"
+                if name == "mingw32-make":
+                    return r"C:\msys64\mingw64\bin\mingw32-make.exe"
+                return None
+
+            mock_shutil.which.side_effect = fake_which
+            assert has_mingw_toolchain() is True

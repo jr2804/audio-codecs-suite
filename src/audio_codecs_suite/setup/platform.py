@@ -168,6 +168,24 @@ def build_job_count() -> int:
     return max(1, count) if count else 2
 
 
+def has_mingw_toolchain() -> bool:
+    """Return True when a MinGW / MSYS2 toolchain is available on PATH.
+
+    Checks for ``gcc`` (MinGW gcc) and ``mingw32-make`` (or ``make``).
+    Used by MP3 and Opus providers to prefer source builds over
+    third-party prebuilt binaries on Windows when a proper toolchain
+    is available.
+
+    Returns:
+        True when gcc and make are both on PATH.
+    """
+    if sys.platform != "win32":
+        return False
+    if not shutil.which("gcc"):
+        return False
+    return bool(shutil.which("make") or shutil.which("mingw32-make"))
+
+
 def math_lib_flag() -> list[str]:
     """Return the linker flag for the math library, if needed.
 

@@ -23,7 +23,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import build_job_count, exe_name, make_command
+from audio_codecs_suite.setup.platform import build_job_count, exe_name, has_mingw_toolchain, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -77,8 +77,10 @@ class MP3Provider(SetupProvider):
 
         system = platform.system().lower()
 
-        # Windows: try pre-built binaries first
-        if system == "windows":
+        # Windows: try pre-built binaries first, unless a MinGW/MSYS2
+        # toolchain is on PATH — in that case prefer a clean source build
+        # over a third-party binary archive.
+        if system == "windows" and not has_mingw_toolchain():
             prebuilt = self._try_prebuilt_windows()
             if prebuilt is not None:
                 return prebuilt
