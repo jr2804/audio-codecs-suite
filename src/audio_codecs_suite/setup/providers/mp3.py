@@ -23,7 +23,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import build_job_count, exe_name, has_mingw_toolchain, make_command
+from audio_codecs_suite.setup.platform import build_job_count, configure_argv, exe_name, has_mingw_toolchain, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -146,7 +146,7 @@ class MP3Provider(SetupProvider):
         lame_install = self.build_dir / "lame-install"
         if not (lame_install / "bin" / exe_name("lame")).is_file():
             run_build_command(
-                ["./configure", "--disable-shared", "--enable-static", f"--prefix={lame_install}"],
+                configure_argv("./configure", "--disable-shared", "--enable-static", f"--prefix={lame_install}"),
                 codec_name=self.codec_name,
                 cwd=lame_dir,
             )
@@ -166,7 +166,7 @@ class MP3Provider(SetupProvider):
         mpg123_install = self.build_dir / "mpg123-install"
         if not (mpg123_install / "bin" / exe_name("mpg123")).is_file():
             run_build_command(
-                ["./configure", "--disable-shared", "--enable-static", f"--prefix={mpg123_install}"],
+                configure_argv("./configure", "--disable-shared", "--enable-static", f"--prefix={mpg123_install}"),
                 codec_name=self.codec_name,
                 cwd=mpg123_dir,
             )

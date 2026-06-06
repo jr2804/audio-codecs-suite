@@ -17,6 +17,7 @@ from audio_codecs_suite.core.options import OpusDecodeOptions, OpusEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
+from audio_codecs_suite.setup.platform import exe_name
 
 
 @registry.register
@@ -148,8 +149,8 @@ class OpusCodec(CodecProtocol):
 
     @override
     def _encoder_file(self) -> Path:
-        return self._bin_dir / "opusenc"
+        return self._bin_dir / exe_name("opusenc")
 
     @override
     def _decoder_file(self) -> Path:
-        return self._bin_dir / "opusdec"
+        return self._bin_dir / exe_name("opusdec")

@@ -203,6 +203,26 @@ def has_mingw_toolchain() -> bool:
     return bool(shutil.which("make") or shutil.which("mingw32-make"))
 
 
+def configure_argv(script: str, *extra_args: str) -> list[str]:
+    """Build an argv list for running an autotools configure script.
+
+    On Windows, configure scripts are POSIX shell scripts that cannot
+    be executed directly.  This helper wraps the invocation with
+    ``bash`` when needed.
+
+    Args:
+        script: Path to the configure script.
+        *extra_args: Additional arguments forwarded to configure.
+
+    Returns:
+        Argv list suitable for :func:`run_build_command`.
+    """
+    script_str = str(script)
+    if detect_platform().is_windows:
+        return ["bash", script_str, *extra_args]
+    return [script_str, *extra_args]
+
+
 def math_lib_flag() -> list[str]:
     """Return the linker flag for the math library, if needed.
 

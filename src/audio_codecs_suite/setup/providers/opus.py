@@ -19,7 +19,7 @@ from typing import ClassVar, override
 from audio_codecs_suite.core.runners import run_build_command
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupProvider, register_provider
-from audio_codecs_suite.setup.platform import exe_name, has_make, has_mingw_toolchain, make_command
+from audio_codecs_suite.setup.platform import configure_argv, exe_name, has_make, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 
@@ -76,10 +76,10 @@ class OpusProvider(SetupProvider):
 
         system = platform.system().lower()
 
-        # Windows: try pre-built first, unless MinGW/MSYS2 toolchain is
-        # available — in that case prefer a clean source build over a
-        # third-party binary archive.
-        if system == "windows" and not has_mingw_toolchain():
+        # Windows: use pre-built binaries.  Autotools configure does not
+        # work reliably under MinGW/MSYS2 (cross-compile detection issues,
+        # conftest path problems), so prebuilt is the only supported path.
+        if system == "windows":
             key = "windows"
             if key in self.PREBUILT_URLS:
                 result = self._download_prebuilt(key)
@@ -265,13 +265,13 @@ class OpusProvider(SetupProvider):
         )
         nproc = str(os.cpu_count() or 1)
         run_build_command(
-            [*make_command(), "-j", nproc],
+            [cmake_bin, "--build", ".", "-j", nproc],
             codec_name=self.codec_name,
             cwd=build_sub,
             timeout=300,
         )
         run_build_command(
-            [*make_command(), "install"],
+            [cmake_bin, "--install", "."],
             codec_name=self.codec_name,
             cwd=build_sub,
             timeout=120,
@@ -293,7 +293,7 @@ class OpusProvider(SetupProvider):
         try:
             nproc = str(os.cpu_count() or 1)
             run_build_command(
-                [str(cfg), f"--prefix={staging}", "--disable-doc", "--disable-oggtest"],
+                configure_argv(cfg, f"--prefix={staging}", "--disable-doc", "--disable-oggtest"),
                 codec_name=self.codec_name,
                 cwd=tools_src,
                 timeout=120,
