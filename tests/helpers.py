@@ -10,20 +10,17 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from audio_codecs_suite.setup.platform import detect_platform, exe_name
-
-PLAT_DIR: str = detect_platform().dir_name
-"""Platform directory name (e.g. ``\"linux-x86_64\"``, ``\"windows-x86_64\"``)."""
+from audio_codecs_suite.setup.platform import exe_name
 
 
 def plat_bin(name: str) -> str:
     r"""Return platform-aware binary name (with ``.exe`` on Windows).
 
     Args:
-        name: Base executable name (e.g. ``\"encoder\"``).
+        name: Base executable name (e.g. ``"encoder"``).
 
     Returns:
-        ``\"encoder.exe\"`` on Windows, ``\"encoder\"`` on Unix.
+        ``"encoder.exe"`` on Windows, ``"encoder"`` on Unix.
     """
     return exe_name(name)
 

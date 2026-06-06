@@ -16,7 +16,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-from tests.helpers import PLAT_DIR, plat_bin
+from tests.helpers import plat_bin
 
 
 class TestEVSCodecRegistration:
@@ -140,12 +140,12 @@ class TestEVSPaths:
     def test_encoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = EVSCodec(config=config)
-        assert codec._encoder_file() == tmp_dir / f"evs/{PLAT_DIR}/bin/{plat_bin('EVS_cod')}"
+        assert codec._encoder_file() == tmp_dir / f"evs/bin/{plat_bin('EVS_cod')}"
 
     def test_decoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = EVSCodec(config=config)
-        assert codec._decoder_file() == tmp_dir / f"evs/{PLAT_DIR}/bin/{plat_bin('EVS_dec')}"
+        assert codec._decoder_file() == tmp_dir / f"evs/bin/{plat_bin('EVS_dec')}"
 
 
 class TestEVSEncodeErrors:
@@ -155,7 +155,7 @@ class TestEVSEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/evs/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("EVS_cod")).write_text("fake")
 
@@ -168,7 +168,7 @@ class TestEVSEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/evs/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("EVS_cod")).write_text("fake")
 
@@ -195,7 +195,7 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/evs/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 
@@ -206,7 +206,7 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/evs/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 
@@ -222,7 +222,7 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/evs/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 
@@ -237,7 +237,7 @@ class TestEVSDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = EVSCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/evs/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/evs/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("EVS_dec")).write_text("fake")
 

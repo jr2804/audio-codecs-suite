@@ -14,7 +14,7 @@ from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.manager import SetupManager
 from audio_codecs_suite.setup.providers import AMRProvider, AMRWBProvider, EVSProvider
 
-from .helpers import PLAT_DIR, plat_bin
+from .helpers import plat_bin
 
 
 class TestAMRProviderDownload:
@@ -312,7 +312,7 @@ class TestSetupManagerSetupAll:
 
         source_dir = tmp_dir / "src"
         source_dir.mkdir()
-        bin_dir = tmp_dir / f"cache/amr-nb/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr-nb/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
         (bin_dir / plat_bin("decoder")).write_text("fake")

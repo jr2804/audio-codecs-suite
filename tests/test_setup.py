@@ -38,7 +38,7 @@ from audio_codecs_suite.setup.providers import (
     OpusProvider,
     SBCProvider,
 )
-from tests.helpers import PLAT_DIR, plat_bin
+from tests.helpers import plat_bin
 
 
 class TestSetupProviderABC:
@@ -51,7 +51,7 @@ class TestSetupProviderABC:
     def test_build_dir_property(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = AMRProvider(config=config)
-        assert provider.build_dir == tmp_dir / "test-cache" / "amr" / PLAT_DIR
+        assert provider.build_dir == tmp_dir / "test-cache" / "amr"
 
 
 class TestProviderRegistry:
@@ -99,8 +99,8 @@ class TestAMRProvider:
     def test_encoder_decoder_files(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = AMRProvider(config=config)
-        assert provider.encoder_file == tmp_dir / f"test-cache/amr/{PLAT_DIR}/bin/{plat_bin('encoder')}"
-        assert provider.decoder_file == tmp_dir / f"test-cache/amr/{PLAT_DIR}/bin/{plat_bin('decoder')}"
+        assert provider.encoder_file == tmp_dir / f"test-cache/amr/bin/{plat_bin('encoder')}"
+        assert provider.decoder_file == tmp_dir / f"test-cache/amr/bin/{plat_bin('decoder')}"
 
     def test_license_text(self) -> None:
         provider = AMRProvider()
@@ -125,7 +125,7 @@ class TestAMRProvider:
     def test_is_installed_true_when_binaries_exist(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
-        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
         (bin_dir / plat_bin("decoder")).write_text("fake")
@@ -134,7 +134,7 @@ class TestAMRProvider:
     def test_setup_returns_early_if_installed(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         provider = AMRProvider(config=config)
-        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
         (bin_dir / plat_bin("decoder")).write_text("fake")
@@ -161,8 +161,8 @@ class TestAMRWBProvider:
     def test_encoder_decoder_files(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = AMRWBProvider(config=config)
-        assert provider.encoder_file == tmp_dir / f"test-cache/amr-wb/{PLAT_DIR}/bin/{plat_bin('encoder')}"
-        assert provider.decoder_file == tmp_dir / f"test-cache/amr-wb/{PLAT_DIR}/bin/{plat_bin('decoder')}"
+        assert provider.encoder_file == tmp_dir / f"test-cache/amr-wb/bin/{plat_bin('encoder')}"
+        assert provider.decoder_file == tmp_dir / f"test-cache/amr-wb/bin/{plat_bin('decoder')}"
 
     def test_license_text(self) -> None:
         provider = AMRWBProvider()
@@ -200,8 +200,8 @@ class TestEVSProvider:
     def test_encoder_decoder_files(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir / "test-cache")
         provider = EVSProvider(config=config)
-        assert provider.encoder_file == tmp_dir / f"test-cache/evs/{PLAT_DIR}/bin/{plat_bin('EVS_cod')}"
-        assert provider.decoder_file == tmp_dir / f"test-cache/evs/{PLAT_DIR}/bin/{plat_bin('EVS_dec')}"
+        assert provider.encoder_file == tmp_dir / f"test-cache/evs/bin/{plat_bin('EVS_cod')}"
+        assert provider.decoder_file == tmp_dir / f"test-cache/evs/bin/{plat_bin('EVS_dec')}"
 
     def test_license_text(self) -> None:
         provider = EVSProvider()
@@ -295,7 +295,7 @@ class TestSetupManager:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         manager = SetupManager(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
         (bin_dir / plat_bin("decoder")).write_text("fake")

@@ -16,7 +16,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-from tests.helpers import PLAT_DIR, plat_bin
+from tests.helpers import plat_bin
 
 
 class TestLC3PlusCodecRegistration:
@@ -104,12 +104,12 @@ class TestLC3PlusPaths:
     def test_encoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = LC3PlusCodec(config=config)
-        assert codec._encoder_file() == tmp_dir / f"lc3plus/{PLAT_DIR}/bin/{plat_bin('LC3plus')}"
+        assert codec._encoder_file() == tmp_dir / f"lc3plus/bin/{plat_bin('LC3plus')}"
 
     def test_decoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = LC3PlusCodec(config=config)
-        assert codec._decoder_file() == tmp_dir / f"lc3plus/{PLAT_DIR}/bin/{plat_bin('LC3plus')}"
+        assert codec._decoder_file() == tmp_dir / f"lc3plus/bin/{plat_bin('LC3plus')}"
 
     def test_same_executable_for_encode_decode(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
@@ -125,7 +125,7 @@ class TestLC3PlusEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/lc3plus/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 
@@ -145,7 +145,7 @@ class TestLC3PlusEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/lc3plus/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 
@@ -158,7 +158,7 @@ class TestLC3PlusEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/lc3plus/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 
@@ -175,7 +175,7 @@ class TestLC3PlusDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/lc3plus/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 
@@ -186,7 +186,7 @@ class TestLC3PlusDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/lc3plus/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 
@@ -202,7 +202,7 @@ class TestLC3PlusDecodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = LC3PlusCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/lc3plus/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/lc3plus/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("LC3plus")).write_text("fake")
 

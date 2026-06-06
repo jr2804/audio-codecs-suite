@@ -21,7 +21,6 @@ from audio_codecs_suite.core.options import SBCDecodeOptions, SBCEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
-from audio_codecs_suite.setup.platform import detect_platform
 
 
 @registry.register
@@ -65,8 +64,7 @@ class SBCCodec(CodecProtocol):
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
-        platform_info = detect_platform()
-        self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
+        self._bin_dir = self._config.cache_dir / self.name / "bin"
 
     @override
     def encode(

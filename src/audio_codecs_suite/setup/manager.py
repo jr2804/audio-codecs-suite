@@ -18,7 +18,6 @@ from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.exceptions import BuildError
 from audio_codecs_suite.setup.platform import (
     detect_build_tools,
-    detect_platform,
     exe_name,
 )
 
@@ -44,7 +43,6 @@ class SetupProvider(ABC):
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         self._config = config or CodecConfig()
-        self._platform_info = detect_platform()
         self._bin_dir = self.build_dir / "bin"
 
     @property
@@ -52,10 +50,9 @@ class SetupProvider(ABC):
         """Directory where the codec's source is built.
 
         Returns:
-            Platform-aware path like
-            ``~/.cache/audio-codecs-suite/<codec-name>/<platform>/``.
+            Path like ``~/.cache/audio-codecs-suite/<codec-name>/``.
         """
-        return self._config.cache_dir / self.codec_name / self._platform_info.dir_name
+        return self._config.cache_dir / self.codec_name
 
     @property
     def bin_dir(self) -> Path:

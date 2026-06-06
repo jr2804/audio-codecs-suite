@@ -34,7 +34,6 @@ from audio_codecs_suite.exceptions import (
     CodecNotInstalledError,
 )
 from audio_codecs_suite.io.audio import resample, to_int16
-from audio_codecs_suite.setup.platform import detect_platform
 
 # ── IVAS format → channel count mapping ──────────────────────────────────
 
@@ -336,8 +335,7 @@ class IVASCodec(CodecProtocol):
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
-        platform_info = detect_platform()
-        self._bin_dir = self._config.cache_dir / self.name / platform_info.dir_name / "bin"
+        self._bin_dir = self._config.cache_dir / self.name / "bin"
 
     @property
     def sample_rate(self) -> int:

@@ -17,7 +17,7 @@ from audio_codecs_suite.core.options import LC3DecodeOptions, LC3EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.runners import run_codec_command
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
-from audio_codecs_suite.setup.platform import detect_platform, exe_name
+from audio_codecs_suite.setup.platform import exe_name
 
 
 @registry.register
@@ -52,8 +52,7 @@ class LC3Codec(CodecProtocol):
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
-        platform_info = detect_platform()
-        codec_dir = self._config.cache_dir / self.name / platform_info.dir_name
+        codec_dir = self._config.cache_dir / self.name
         self._bin_dir = codec_dir / "bin"
         # LC3 binaries need liblc3.so from the build tree
         self._lib_dir = codec_dir / "src" / "bin"

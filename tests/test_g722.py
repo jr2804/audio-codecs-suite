@@ -16,7 +16,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-from tests.helpers import PLAT_DIR, plat_bin
+from tests.helpers import plat_bin
 
 
 class TestG722CodecRegistration:
@@ -106,12 +106,12 @@ class TestG722Paths:
     def test_encoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = G722Codec(config=config)
-        assert codec._encoder_file() == tmp_dir / f"g722/{PLAT_DIR}/bin/{plat_bin('g722_encoder')}"
+        assert codec._encoder_file() == tmp_dir / f"g722/bin/{plat_bin('g722_encoder')}"
 
     def test_decoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = G722Codec(config=config)
-        assert codec._decoder_file() == tmp_dir / f"g722/{PLAT_DIR}/bin/{plat_bin('g722_decoder')}"
+        assert codec._decoder_file() == tmp_dir / f"g722/bin/{plat_bin('g722_decoder')}"
 
 
 class TestG722EncodeErrors:
@@ -122,7 +122,7 @@ class TestG722EncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/g722/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("g722_encoder")).write_text("fake")
 
@@ -136,7 +136,7 @@ class TestG722EncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/g722/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("g722_encoder")).write_text("fake")
 
@@ -150,7 +150,7 @@ class TestG722EncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/g722/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("g722_decoder")).write_text("fake")
 
@@ -162,7 +162,7 @@ class TestG722EncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = G722Codec(config=config)
 
-        bin_dir = tmp_dir / f"cache/g722/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/g722/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("g722_decoder")).write_text("fake")
 

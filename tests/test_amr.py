@@ -16,7 +16,7 @@ from audio_codecs_suite.exceptions import (
     CodecError,
     CodecNotInstalledError,
 )
-from tests.helpers import PLAT_DIR, plat_bin
+from tests.helpers import plat_bin
 
 
 class TestAMRCodecRegistration:
@@ -105,12 +105,12 @@ class TestAMRNBPaths:
     def test_encoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = AMRCodec(config=config)
-        assert codec._encoder_file() == tmp_dir / f"amr/{PLAT_DIR}/bin/{plat_bin('encoder')}"
+        assert codec._encoder_file() == tmp_dir / f"amr/bin/{plat_bin('encoder')}"
 
     def test_decoder_file(self, tmp_dir: Path) -> None:
         config = CodecConfig(cache_dir=tmp_dir)
         codec = AMRCodec(config=config)
-        assert codec._decoder_file() == tmp_dir / f"amr/{PLAT_DIR}/bin/{plat_bin('decoder')}"
+        assert codec._decoder_file() == tmp_dir / f"amr/bin/{plat_bin('decoder')}"
 
 
 class TestAMRNBEncodeErrors:
@@ -121,7 +121,7 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
 
@@ -135,7 +135,7 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("encoder")).write_text("fake")
 
@@ -149,7 +149,7 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("decoder")).write_text("fake")
 
@@ -161,7 +161,7 @@ class TestAMRNBEncodeErrors:
         config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
         codec = AMRCodec(config=config)
 
-        bin_dir = tmp_dir / f"cache/amr/{PLAT_DIR}/bin"
+        bin_dir = tmp_dir / "cache/amr/bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / plat_bin("decoder")).write_text("fake")
 
