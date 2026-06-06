@@ -94,6 +94,14 @@ class Codec2Provider(SetupProvider):
                 raise BuildError(self.codec_name, f"Built executable '{bin_name}' not found")
             shutil.copy2(str(src_file), str(self._bin_dir / exe_name(bin_name)))
 
+        # If codec2 was built as a shared library, the executables
+        # depend on libcodec2.<ext> at runtime.  Copy any matching file
+        # alongside the binaries so the codec works in-place without
+        # requiring the user to set LD_LIBRARY_PATH / PATH.
+        for lib_file in build_dir.rglob("libcodec2*"):
+            if lib_file.is_file() and lib_file.suffix in (".dll", ".so", ".dylib"):
+                shutil.copy2(str(lib_file), str(self._bin_dir / lib_file.name))
+
         return self._bin_dir
 
     @override

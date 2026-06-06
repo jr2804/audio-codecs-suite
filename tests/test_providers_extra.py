@@ -65,6 +65,48 @@ class TestCodec2Provider:
         assert result == p._bin_dir
         assert mock_run.call_count == 2
 
+    @patch("audio_codecs_suite.setup.providers.codec2.detect_compiler", return_value="gcc")
+    @patch("audio_codecs_suite.setup.providers.codec2.run_build_command")
+    def test_build_copies_shared_lib(self, mock_run: MagicMock, mock_cc: MagicMock, tmp_dir: Path) -> None:
+        """When codec2 builds a shared lib, it must be copied to bin/.
+
+        On Windows this is libcodec2.dll; on Linux it's libcodec2.so.
+        Without this, c2enc/c2dec raise STATUS_DLL_NOT_FOUND (0xC0000135)
+        at runtime.
+        """
+        p = _make_provider(Codec2Provider, tmp_dir)
+        source_dir = p.build_dir / "src"
+        source_dir.mkdir(parents=True)
+        build_src = source_dir / "build" / "src"
+        build_src.mkdir(parents=True)
+        (build_src / plat_bin("c2enc")).write_text("#!/bin/sh")
+        (build_src / plat_bin("c2dec")).write_text("#!/bin/sh")
+        # Place a fake libcodec2 in the build tree
+        lib_ext = ".dll" if __import__("sys").platform == "win32" else ".so"
+        (source_dir / "build" / f"libcodec2{lib_ext}").write_bytes(b"fake-shared-lib")
+
+        p.build(source_dir)
+
+        assert (p._bin_dir / f"libcodec2{lib_ext}").is_file()
+
+    @patch("audio_codecs_suite.setup.providers.codec2.detect_compiler", return_value="gcc")
+    @patch("audio_codecs_suite.setup.providers.codec2.run_build_command")
+    def test_build_skips_static_lib_only(self, mock_run: MagicMock, mock_cc: MagicMock, tmp_dir: Path) -> None:
+        """libcodec2.a (static) must not be copied to bin/ (it's linked in)."""
+        p = _make_provider(Codec2Provider, tmp_dir)
+        source_dir = p.build_dir / "src"
+        source_dir.mkdir(parents=True)
+        build_src = source_dir / "build" / "src"
+        build_src.mkdir(parents=True)
+        (build_src / plat_bin("c2enc")).write_text("#!/bin/sh")
+        (build_src / plat_bin("c2dec")).write_text("#!/bin/sh")
+        (source_dir / "build" / "libcodec2.a").write_bytes(b"fake-static-lib")
+
+        p.build(source_dir)
+
+        # Static lib stays in build/, never reaches bin/
+        assert not (p._bin_dir / "libcodec2.a").exists()
+
     def test_license_text(self, tmp_dir: Path) -> None:
         p = _make_provider(Codec2Provider, tmp_dir)
         assert "LGPL" in p.license_text()
