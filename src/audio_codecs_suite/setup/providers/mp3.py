@@ -230,6 +230,11 @@ class MP3Provider(SetupProvider):
                     bin_path = self._find_exe_in_dir(prebuilt_dir, name)
                     if bin_path is not None:
                         shutil.copy2(str(bin_path), str(self._bin_dir / exe_name(name)))
+                        # Copy companion DLLs (e.g. libmpg123-0.dll for mpg123)
+                        dll_dir = bin_path.parent
+                        for dll in dll_dir.glob("*.dll"):
+                            if not (self._bin_dir / dll.name).is_file():
+                                shutil.copy2(str(dll), str(self._bin_dir / dll.name))
             except BuildError:
                 pass
 
