@@ -388,13 +388,31 @@ class IMBEProvider(SetupProvider):
         imbe_dir = source_dir / "imbe_vocoder"
         ambe_dir = source_dir / "AMBETools"
 
-        # Resolution priority for libsndfile:
-        # 1. System pkg-config (MSYS2 / Homebrew / Linux distros)
-        # 2. Vendored static libsndfile built from source into the cache
-        #    (covers winlibs / bare MinGW / systems without libsndfile)
-        # 3. Otherwise the upstream Makefile's CFLAGS env wins (user
-        #    override); wav2ambe/ambe2wav will fail to link if no
-        #    libsndfile is reachable.
+        cflags, ldflags, extra_libs, win_libs = self._resolve_sndfile_flags(imbe_dir)
+
+        self._build_imbe_vocoder_lib(imbe_dir, cflags)
+        self._build_ambetools(ambe_dir, imbe_dir, cflags, ldflags, extra_libs, win_libs)
+        self._install_ambetools_binaries(ambe_dir)
+
+        return self._bin_dir
+
+    def _resolve_sndfile_flags(
+        self,
+        imbe_dir: Path,
+    ) -> tuple[str, str, str, str]:
+        """Resolve ``(cflags, ldflags, extra_libs, win_libs)`` for the build.
+
+        Resolution priority for libsndfile:
+        1. System pkg-config (MSYS2 / Homebrew / Linux distros).
+        2. Vendored static libsndfile built from source into the cache
+           (covers winlibs / bare MinGW / systems without libsndfile).
+        3. Otherwise the upstream Makefile's CFLAGS env wins (user
+           override); wav2ambe/ambe2wav will fail to link if no
+           libsndfile is reachable.
+
+        On Windows, ``-lwinmm`` is added for the Win32 multimedia APIs
+        used by AMBETools/Common (``mmioOpenA`` etc.).
+        """
         cflags, ldflags = _sndfile_pkg_config_flags()
         if not cflags:
             vendored = _vendored_sndfile_paths(self.build_dir)
@@ -407,11 +425,6 @@ class IMBEProvider(SetupProvider):
         else:
             extra_libs = ""
 
-        # On Windows, AMBETools/Common uses the Win32 multimedia API
-        # (mmioOpenA, mmioDescend, mmioRead, mmioClose) from winmm.dll.
-        # winmm is not auto-linked by libsndfile's static link, so add
-        # it to LIBS explicitly on Windows.  On other platforms this
-        # is a no-op.
         win_libs = "-lwinmm" if sys.platform == "win32" else ""
 
         # The upstream AMBETools Makefile expects imbe_vocoder.h at
@@ -422,50 +435,69 @@ class IMBEProvider(SetupProvider):
         imbe_header_dir = imbe_dir / "src" / "lib"
         cflags = f"{cflags} -I{imbe_header_dir}".strip()
 
-        # Build imbe_vocoder static library
-        imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
-        if not imbe_lib.is_file():
-            make_args = [*make_command(), "-j", "LDFLAGS=-static"]
-            if cflags:
-                make_args.append(f"CFLAGS={cflags}")
-            run_build_command(
-                make_args,
-                codec_name=self.codec_name,
-                cwd=imbe_dir / "src" / "lib",
-            )
+        return cflags, ldflags, extra_libs, win_libs
 
-        # Build AMBETools (expects imbe_vocoder at ../../imbe_vocoder relative to AMBETools)
-        # The directory layout already matches since both are under source_dir
+    def _build_imbe_vocoder_lib(self, imbe_dir: Path, cflags: str) -> None:
+        """Build the ``imbe.a`` static library if not already present."""
+        imbe_lib = imbe_dir / "src" / "lib" / "imbe.a"
+        if imbe_lib.is_file():
+            return
+        make_args = [*make_command(), "-j", "LDFLAGS=-static"]
+        if cflags:
+            make_args.append(f"CFLAGS={cflags}")
+        run_build_command(
+            make_args,
+            codec_name=self.codec_name,
+            cwd=imbe_dir / "src" / "lib",
+        )
+
+    def _build_ambetools(
+        self,
+        ambe_dir: Path,
+        imbe_dir: Path,
+        cflags: str,
+        ldflags: str,
+        extra_libs: str,
+        win_libs: str,
+    ) -> None:
+        """Build the wav2ambe + ambe2wav CLI binaries if not already present.
+
+        AMBETools/Common also depends on winmm.dll on Windows, which is
+        not auto-linked by libsndfile's static link, so we add ``-lwinmm``
+        to ``LIBS`` on Windows.
+        """
         encoder_bin = ambe_dir / "WAV2AMBE" / exe_name("wav2ambe")
         decoder_bin = ambe_dir / "AMBE2WAV" / exe_name("ambe2wav")
+        if encoder_bin.is_file() and decoder_bin.is_file():
+            return
 
-        if not encoder_bin.is_file() or not decoder_bin.is_file():
-            make_args = [*make_command(), "-j", "LDFLAGS=-static"]
-            if cflags:
-                make_args.append(f"CFLAGS={cflags}")
-            if ldflags:
-                make_args.append(f"LDFLAGS={ldflags}")
-            # The upstream AMBETools Makefile references imbe.a with
-            # the relative path ``../../imbe_vocoder/src/lib/imbe.a``,
-            # which assumes a side-by-side clone layout built from the
-            # parent directory.  Our cache puts imbe_vocoder *next* to
-            # AMBETools under source_dir, so the relative path would
-            # resolve one level too high.  We override LIBS to pass the
-            # absolute path of imbe.a, the vendored libsndfile, and
-            # (on Windows) winmm for the Win32 mmio* APIs the
-            # Common.a/WAVFileReader uses.
-            imbe_lib_path = imbe_dir / "src" / "lib" / "imbe.a"
-            libs_parts = [str(imbe_lib_path), extra_libs, win_libs]
-            libs_parts = [p for p in libs_parts if p]
-            if libs_parts:
-                make_args.append(f"LIBS={' '.join(libs_parts)}")
-            run_build_command(
-                make_args,
-                codec_name=self.codec_name,
-                cwd=ambe_dir,
-            )
+        make_args = [*make_command(), "-j", "LDFLAGS=-static"]
+        if cflags:
+            make_args.append(f"CFLAGS={cflags}")
+        if ldflags:
+            make_args.append(f"LDFLAGS={ldflags}")
 
-        # Copy binaries to install dir (with platform-correct naming)
+        # The upstream AMBETools Makefile references imbe.a with
+        # the relative path ``../../imbe_vocoder/src/lib/imbe.a``,
+        # which assumes a side-by-side clone layout built from the
+        # parent directory.  Our cache puts imbe_vocoder *next* to
+        # AMBETools under source_dir, so the relative path would
+        # resolve one level too high.  We override LIBS to pass the
+        # absolute path of imbe.a, the vendored libsndfile, and
+        # (on Windows) winmm.
+        imbe_lib_path = imbe_dir / "src" / "lib" / "imbe.a"
+        libs_parts = [str(imbe_lib_path), extra_libs, win_libs]
+        libs_parts = [p for p in libs_parts if p]
+        if libs_parts:
+            make_args.append(f"LIBS={' '.join(libs_parts)}")
+        run_build_command(
+            make_args,
+            codec_name=self.codec_name,
+            cwd=ambe_dir,
+        )
+
+    def _install_ambetools_binaries(self, ambe_dir: Path) -> None:
+        """Copy built wav2ambe / ambe2wav into the install bin_dir."""
         for sub_dir, bin_name in [
             ("WAV2AMBE", "wav2ambe"),
             ("AMBE2WAV", "ambe2wav"),
@@ -480,8 +512,6 @@ class IMBEProvider(SetupProvider):
             else:
                 msg = f"Build output not found: {ambe_dir / sub_dir / bin_name}"
                 raise BuildError(self.codec_name, msg)
-
-        return self._bin_dir
 
     @override
     def license_text(self) -> str:
