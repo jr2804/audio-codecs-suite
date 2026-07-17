@@ -8,7 +8,7 @@ bun = "latest"
 # Linter/formatter/type checker tools
 "ruff" = "latest"
 "ty" = "latest"
-"pipx:mdformat" = {version = "latest", uvx = "true", uvx_args = "--with mdformat-frontmatter"}
+"rumdl" = "latest"
 "pipx:undersort" = "latest"
 "pipx:codespell" = "latest"
 

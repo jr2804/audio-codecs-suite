@@ -1,0 +1,9 @@
+# rumdl Markdown linter configuration
+# https://github.com/davidenu/rumdl
+
+# Disable rules that conflict with our docs style
+disable = [
+  "MD013",  # line-length — we don't enforce line length on Markdown
+  "MD033",  # no-inline-html — we use <br>, <details>, etc. in docs
+  "MD041",  # first-line-h1 — some files start with frontmatter
+]
