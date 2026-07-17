@@ -392,7 +392,7 @@ class OpusProvider(SetupProvider):
                 if target.exists():
                     return target
                 for m in members:
-                    tf.extract(m, src_dir)
+                    tf.extract(m, src_dir, filter="data")
 
         extracted = src_dir / prefix
         if not extracted.is_dir():
