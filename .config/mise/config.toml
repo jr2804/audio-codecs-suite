@@ -16,10 +16,6 @@ bun = "latest"
 ripgrep = "latest"
 "github:peteretelej/tree" = { version = "latest", rename_exe = "tree-cli" }
 
-
-"github:brechtsanders/winlibs_mingw" = { version = "latest", asset_pattern = "*i686-posix-dwarf*.zip" }
-"github:uutils/coreutils" = "latest"
-
 cmake = "latest"
 "pipx:ai-slop-detector[all]" = "latest"
 "github:gastownhall/beads" = "latest"

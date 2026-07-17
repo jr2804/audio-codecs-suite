@@ -239,3 +239,11 @@ grepai trace graph "ValidateToken" --depth 3 --json
 3. Use `Read` tool to examine files from results
 4. Only use Grep for exact string searches if needed
 
+
+## Platform-Specific Configuration
+
+- **Cross-platform tools/tasks** — in `.config/mise/config.toml` and `.config/mise/conf.d/*.toml`
+- **Windows-specific** — in `.config/mise/config.windows.toml` (auto-loaded by mise on Windows only)
+- **Linux-specific** — in `.config/mise/config.linux.toml` if needed
+- Tools: use `os = "windows"` on individual tool entries for fine-grained control
+- Tasks: use runtime `platform.system()` checks since mise tasks lack native OS filtering

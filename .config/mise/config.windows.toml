@@ -1,0 +1,62 @@
+# Windows-specific tools and tasks
+# This file is auto-loaded by mise on Windows only
+# (mise auto-discovers: config.windows.toml alongside config.toml)
+
+[tools]
+# MinGW/GCC toolchain for building codec reference implementations on Windows
+"github:brechtsanders/winlibs_mingw" = { version = "latest", asset_pattern = "*i686-posix-dwarf*.zip" }
+
+# Rust coreutils — provides GNU-compatible coreutils on Windows (where no native ones exist)
+"github:uutils/coreutils" = "latest"
+
+[tasks.setup-mingw]
+description = "Download and install winlibs MinGW/GNU toolchain (Windows only)"
+run = """import platform
+import sys
+import urllib.request
+import zipfile
+import os
+from pathlib import Path
+
+if platform.system() != 'Windows':
+    print('This task is for Windows only.')
+    print('On Linux/macOS, install gcc and make via your package manager.')
+    sys.exit(0)
+
+VERSION = '15.2.0posix-14.0.0-ucrt-r7'
+INSTALL_DIR = Path(os.environ.get('MINGW_HOME', Path.home() / '.local' / 'share' / 'mingw'))
+ZIP_URL = f'https://github.com/brechtsanders/winlibs_mingw/releases/download/{VERSION}/winlibs-x86_64-posix-seh-gcc-15.2.0-mingw-w64ucrt-14.0.0-r7.zip'
+
+bin_dir = INSTALL_DIR / 'mingw64' / 'bin'
+if bin_dir.is_dir():
+    gcc = bin_dir / 'gcc.exe'
+    if gcc.is_file():
+        print(f'MinGW already installed at {bin_dir}')
+        print(f'GCC version: {gcc}')
+        sys.exit(0)
+
+print(f'Downloading winlibs MinGW {VERSION}...')
+print(f'URL: {ZIP_URL}')
+print(f'Install dir: {INSTALL_DIR}')
+print('This is a ~255 MB download. Please wait...')
+
+INSTALL_DIR.mkdir(parents=True, exist_ok=True)
+zip_path = INSTALL_DIR / 'winlibs.zip'
+
+urllib.request.urlretrieve(ZIP_URL, zip_path)
+print('Extracting...')
+with zipfile.ZipFile(zip_path) as zf:
+    zf.extractall(INSTALL_DIR)
+zip_path.unlink()
+
+if bin_dir.is_dir() and (bin_dir / 'gcc.exe').is_file():
+    print(f'\nMinGW installed successfully!')
+    print(f'Binaries: {bin_dir}')
+    print(f'\nAdd to PATH:')
+    print(f'  set PATH={bin_dir};%PATH%')
+    print(f'\nOr in PowerShell:')
+    print(f'  $env:PATH = \"{bin_dir};\" + $env:PATH')
+else:
+    print(f'ERROR: Expected binaries not found at {bin_dir}')
+    sys.exit(1)
+"""
