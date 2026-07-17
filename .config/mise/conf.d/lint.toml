@@ -1,10 +1,10 @@
 [tasks.lint]
 description = "Run linter (ruff)"
-run = 'uv run ruff check src tests --fix --unsafe-fixes'
+run = 'ruff check src tests --fix --unsafe-fixes'
 
 [tasks.typecheck]
 description = "Run type checker (ty)"
-run = 'uv run ty check src tests'
+run = 'ty check src tests'
 
 [tasks.fix]
 description = "Auto-fix lint and format issues"
@@ -16,3 +16,4 @@ run = [
 [tasks.spell]
 description = "Run spell checker (codespell)"
 run = "codespell src tests"
+

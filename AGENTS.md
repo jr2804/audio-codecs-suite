@@ -18,7 +18,7 @@ mise test         # pytest with coverage (100% requirement)
 mise lint         # ruff check
 mise format       # ruff format
 mise typecheck    # ty type checker (see Known Issues below)
-mise format-md    # mdformat for Markdown files
+mise format-md    # rumdl for Markdown files
 
 # Build individual codecs
 mise run build-amr       # AMR
