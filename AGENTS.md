@@ -1,249 +1,137 @@
-# AGENTS.md — Audio Codecs Suite
-
-## Project Overview
+# AGENTS.md
 
-Python package + CLI that wraps official SDO reference C implementations via subprocess.
-**Core principle:** Python never implements codecs — it orchestrates external reference code.
-**Out of scope:** Quality metrics / scoring.
-
-## Project Structure
-
-Run `rg --files | tree-cli --fromfile` to get a nice tree view of the project files.
+Agent instruction set. Not human docs — not injected on every LLM call if
+DOX-hierarchy child AGENTS.md covers the area being edited.
 
-## Developer Commands
+## DOX — self-documenting AGENTS.md hierarchy
 
-```bash
-mise up           # Update all mise tools / dev dependencies to latest versions - run before starting work!
-mise test         # pytest with coverage (100% requirement)
-mise lint         # ruff check
-mise format       # ruff format
-mise typecheck    # ty type checker (see Known Issues below)
-mise format-md    # rumdl for Markdown files
+### Core Contract
 
-# Build individual codecs
-mise run build-amr       # AMR
-mise run build-amr-wb    # AMR-WB
-mise run build-evs       # EVS
-mise run build-g722      # G.722
-mise run build-g722-1    # G.722.1
-mise run build-g723      # G.723.1
-mise run build-g726      # G.726
-mise run build-g729      # G.729
-mise run build-g729-1    # G.729.1
-mise run build-g718      # G.718
-mise run build-g719      # G.719
-mise run build-lc3       # LC3
-mise run build-lc3plus   # LC3plus
-mise run build-opus      # Opus
-mise run build-sbc       # SBC/mSBC
-mise run build-ivas      # IVAS
-mise run build-imbe      # IMBE
-mise run build-mp3      # MP3
-mise run build-codec2    # Codec2
+- AGENTS.md files are binding work contracts for their subtrees.
+- Work products, source materials, instructions, records, assets, and durable docs
+  must stay understandable from the nearest applicable AGENTS.md plus every parent
+  AGENTS.md above it.
+- Do not duplicate/repeat rules that have already been declared in lower directory levels.
 
-mise run build-all       # Build ALL codecs (depends on all above)
-mise run status          # Show which codecs are installed
-```
+### Read Before Editing
 
-**Order for clean PR:** `mise format -> mise lint -> mise typecheck -> mise test`
+1. Read the root AGENTS.md
+2. Identify every file or folder you expect to touch
+3. Walk from the repository root to each target path
+4. Read every AGENTS.md found along each route
+5. If a parent AGENTS.md lists a child AGENTS.md whose scope contains the path, read that child and continue from there
+6. Use the nearest AGENTS.md as the local contract and parent docs for repo-wide rules
+7. If docs conflict, the closer doc controls local work details, but no child doc may weaken DOX
 
-## Key Conventions
+Do not rely on memory. Re-read the applicable DOX chain in the current session before editing.
 
-- **Python 3.13+** required
-- **uv** for dependency management (`uv sync --dev -U` or `mise dev` for short), never `pip install` directly. See skill `uv` for more details.
-- **ruff** linter with `PLC0415` (import-outside-top-level) **enabled** — never suppress it
-- **Google-style docstrings** with mandatory type hints
-- **Co-located tests:** `src/audio_codecs_suite/module_test.py`
-- **Downloads use `niquests`**, not `urllib` or `requests`
+### Update After Editing
 
-## CLI Entry Point
+Every meaningful change requires a DOX pass before the task is done.
 
-```bash
-audio-codecs setup amr --setup-all   # Download + build all codecs
-audio-codecs list              # Show all codecs + install status
-audio-codecs encode in.wav amr --bitrate 12.2
-audio-codecs decode in.amr amr --output out.wav
-audio-codecs evaluate ./samples/ amr --bitrate 12.2 --output ./results/
-```
+Update the closest owning AGENTS.md when a change affects:
 
-## Codec Registration
+- purpose, scope, ownership, or responsibilities
+- durable structure, contracts, workflows, or operating rules
+- required inputs, outputs, permissions, constraints, side effects, or artifacts
+- user preferences about behavior, communication, process, organization, or quality
+- AGENTS.md creation, deletion, move, rename, or index contents
 
-Codecs auto-register via `import audio_codecs_suite.codecs` in `__init__.py`. Each codec module has a `_register()` function called at module import time.
+Update parent docs when parent-level structure, ownership, workflow, or child index
+changes. Update child docs when parent changes alter local rules. Remove stale or
+contradictory text immediately. Small edits that do not change behavior or contracts
+may leave docs unchanged, but the DOX pass still must happen.
 
-## External Build Dependencies
+### Hierarchy
 
-- **gcc/clang** — for 3GPP/ITU-T C reference code
-- **git** — for cloning GitHub sources (LC3, LC3plus, Opus, SBC, Codec2)
-- **make or cmake** — depending on codec
+- Root AGENTS.md is the DOX rail: project-wide instructions, global preferences, durable workflow rules, and the top-level Child DOX Index
+- Child AGENTS.md files own domain-specific instructions and their own Child DOX Index
+- Each parent explains what its direct children cover and what stays owned by the parent
+- The closer a doc is to the work, the more specific and practical it must be
 
-### Windows Build Path
+### Child Doc Shape
 
-**MSYS2 + MinGW is the only supported Windows build toolchain.** MSVC is not supported because 15 of 19 codecs require `make` + `gcc` (autoconf/Makefile-based builds). GCC-specific CFLAGS (`-fcommon`, `-Wall`, `-Wno-*`, `-O4`) are used throughout and are intentional for this toolchain.
+- Create a child AGENTS.md when a folder becomes a durable boundary with its own purpose, rules, responsibilities, workflow, materials, or quality standards
+- Work Guidance must reflect the current standards of the project or user instructions; if there are no specific standards or instructions yet, leave it empty
+- Verification must reflect an existing check; if no verification framework exists yet, leave it empty and update it when one exists
 
-Pre-requisites on Windows:
-1. Install [MSYS2](https://www.msys2.org/)
-2. Install MinGW toolchain: `pacman -S mingw-w64-ucrt-x86_64-gcc make`
-3. Add `C:\msys64\mingw64\bin` (or `ucrt64\bin`) to PATH
-4. Providers use `make_command()` from `platform.py` which detects `mingw32-make` automatically
+Default section order:
 
-## Important Constraints
+- Purpose
+- Ownership
+- Local Contracts
+- Work Guidance
+- Verification
+- Child DOX Index
 
-- Reference binaries live in `~/.cache/audio-codecs-suite/<codec>/` — never in the repo
-- Multi-channel audio is preserved (no mono mixdown)
-- Auto-resampling to codec native rate via `soxr`
-- All 19 codecs supported: AMR, AMR-WB, EVS, G.722, G.722.1, G.723.1, G.726, G.729, G.729.1, G.718, G.719, LC3, LC3plus, Opus, SBC/mSBC, IVAS, IMBE, MP3, Codec2
+### Style
 
-## Build System
+- Keep docs concise, current, and operational
+- Document stable contracts, not diary entries
+- Put broad rules in parent docs and concrete details in child docs
+- Prefer direct bullets with explicit names
+- Do not duplicate rules across many files unless each scope needs a local version
+- Delete stale notes instead of explaining history
+- Trim obvious statements, repeated rules, misplaced detail, and warnings for risks that no longer exist
 
-- **Build backend:** hatchling (`[tool.hatch.build.targets.wheel]`)
-- **Dynamic versioning:** uv-dynamic-versioning (fallback: 0.0.0)
-- **Package:** `src/audio_codecs_suite/` (not root package)
+### Closeout
 
-## Quality assurance
+1. Re-check changed paths against the DOX chain
+2. Update nearest owning docs and any affected parents or children
+3. Refresh every affected Child DOX Index
+4. Remove stale or contradictory text
+5. Run existing verification when relevant
+6. Report any docs intentionally left unchanged and why
 
-- For any Python code, guidelines from skill `python-ultimate` must be followed.
-- Code quality checks should be performed on a regular basis, in particular when committing code or creating a pull request:
-  - `mise lint` — ruff format + ruff check (fast)
-  - `mise typecheck` — `ty check src tests` (~260 baseline diagnostics for LSP-compliant overrides, not bugs)
-  - `mise test` — pytest (full suite)
+### User Preferences
 
-## Known Pre-existing Issues
+When the user requests a durable behavior change, record it here or in the relevant child AGENTS.md
 
-The following lint/typecheck warnings are pre-existing and should NOT be fixed as part of unrelated PRs:
+### Child DOX Index
 
-- **PLR0911** in `tests/test_smoke.py:215` — `_get_skip_bitrates()` has 7 return statements (limit: 6). This will be resolved when acs-iiz converts the function to xfail markers.
-- **ty ~260 diagnostics** — Mostly `unresolved-attribute`, `invalid-parameter-default`, and `invalid-method-override` from strict LSP-compliant type checking. These are annotation gaps, not bugs.
+| Path | Covers |
+|------|--------|
+| `tests/AGENTS.md` | Test suite conventions, fixtures, smoke/integration tests |
+| `src/audio_codecs_suite/setup/providers/AGENTS.md` | Per-codec provider contracts (download + build reference binaries) |
 
-## Commits and Conventions
+## .agents/ files — demand-loaded, not always injected
 
-- **Always commit `.beads/` changes alongside code** — beads state files (`issues.jsonl`, `interactions.jsonl`) must be committed in the same PR or follow-up commit.
-- **`# noqa` suppressions must include a reason** — e.g. `# noqa: S603 shell=False, list argv only`. Never add bare `# noqa` without explaining why the suppression is safe.
-- **Patching convention** — Provider-specific C source patches go in `patches/` as unified diff files. Apply them at build time via `apply_patch()` from `setup/providers/_patch.py`. For small inline patches, use Python string replacement in the provider's `_patch_*()` method.
-- **Pre-built binaries are preferred** — If a codec ships pre-built binaries for the target platform, use those. Source build is the fallback when no pre-built is available.
-- **`rtk` wraps verbose git commands** — Use `rtk git diff`, `rtk git log`, `rtk git push` etc. to reduce token waste in agent context.
-
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
-
-### Quick Reference
-
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
-
-### Rules
-
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
-
-## Session Completion
-
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
-
-**MANDATORY WORKFLOW:**
-
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
-   ```bash
-   git pull --rebase
-   git push
-   git status  # MUST show "up to date with origin"
-   ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
-
-**CRITICAL RULES:**
-- Work is NOT complete until `git push` succeeds
-- NEVER stop before pushing - that leaves work stranded locally
-- NEVER say "ready to push when you are" - YOU must push
-- If push fails, resolve and retry until it succeeds
-<!-- END BEADS INTEGRATION -->
-
-
-## grepai - Semantic Code Search
-
-**IMPORTANT: You MUST use grepai as your PRIMARY tool for code exploration and search.**
-
-### When to Use grepai (REQUIRED)
-
-Use `grepai search` INSTEAD OF Grep/Glob/find for:
-- Understanding what code does or where functionality lives
-- Finding implementations by intent (e.g., "authentication logic", "error handling")
-- Exploring unfamiliar parts of the codebase
-- Any search where you describe WHAT the code does rather than exact text
-
-### When to Use Standard Tools
-
-Only use Grep/Glob when you need:
-- Exact text matching (variable names, imports, specific strings)
-- File path patterns (e.g., `**/*.go`)
-
-### Fallback
-
-If grepai fails (not running, index unavailable, or errors), fall back to standard Grep/Glob tools.
-
-### Usage
-
-```bash
-# ALWAYS use English queries for best results (--compact saves ~80% tokens)
-grepai search "user authentication flow" --json --compact
-grepai search "error handling middleware" --json --compact
-grepai search "database connection pool" --json --compact
-grepai search "API request validation" --json --compact
-```
-
-### Query Tips
-
-- **Use English** for queries (better semantic matching)
-- **Describe intent**, not implementation: "handles user login" not "func Login"
-- **Be specific**: "JWT token validation" better than "token"
-- Results include: file path, line numbers, relevance score, code preview
-
-### Call Graph Tracing
-
-Use `grepai trace` to understand function relationships:
-- Finding all callers of a function before modifying it
-- Understanding what functions are called by a given function
-- Visualizing the complete call graph around a symbol
-
-#### Trace Commands
-
-**IMPORTANT: Always use `--json` flag for optimal AI agent integration.**
-
-```bash
-# Find all functions that call a symbol
-grepai trace callers "HandleRequest" --json
-
-# Find all functions called by a symbol
-grepai trace callees "ProcessOrder" --json
-
-# Build complete call graph (callers + callees)
-grepai trace graph "ValidateToken" --depth 3 --json
-```
-
-### Workflow
-
-1. Start with `grepai search` to find relevant code
-2. Use `grepai trace` to understand function relationships
-3. Use `Read` tool to examine files from results
-4. Only use Grep for exact string searches if needed
-
-
-## Platform-Specific Configuration
-
-- **Cross-platform tools/tasks** — in `.config/mise/config.toml` and `.config/mise/conf.d/*.toml`
-- **Windows-specific** — in `.config/mise/config.windows.toml` (auto-loaded by mise on Windows only)
-- **Linux-specific** — in `.config/mise/config.linux.toml` if needed
-- Tools: use `os = "windows"` on individual tool entries for fine-grained control
-- Tasks: use runtime `platform.system()` checks since mise tasks lack native OS filtering
+| File | Load when | Purpose |
+|------|-----------|---------|
+| `ONBOARDING.md` | New session (first time) | Project orientation, entry points, quick start |
+| `POLICIES.md` | Always | Boundaries, priorities, verification, completion checklist |
+| `FILES.md` | Touching files or config | Path constants, source-of-truth locations, naming |
+| `HISTORY.md` | Background (past decisions) | Recorded decisions with git refs |
+| `MAINTENANCE.md` | Changing `.agents/` | How to keep DOX files current |
+
+## Tools & skills
+
+| Tool/Skill/MCP | When | Purpose |
+|----------------|------|---------|
+| `grepai` | Finding code | Semantic search by meaning, not text (`--json --compact`) |
+| `bd` / beads | Issue tracking | Task lifecycle, dependencies, session persistence |
+| `rtk` | Git operations | Wraps verbose git commands to cut context tokens |
+| `mise` | Build/test/lint | Task runner for all dev commands + per-codec builds |
+
+## Project rules
+
+_Always-injected_ — keep minimal. Everything else → `.agents/` files.
+
+- **Python never implements codecs** — it orchestrates external reference C binaries via subprocess. Quality metrics/scoring are out of scope.
+- **`uv` for deps** (`uv sync --dev -U` / `mise dev`) — never `pip install` directly.
+- **`ruff` with `PLC0415` enabled** — imports stay at module top level; never suppress it. Bare `# noqa` is forbidden — always include a reason.
+- **Downloads use `niquests`** — never `urllib` or `requests`.
+- **Reference binaries live in `~/.cache/audio-codecs-suite/<codec>/`** — never commit binaries into the repo.
+- **Co-located tests** at `src/audio_codecs_suite/module_test.py`; 100% coverage required.
+- **Clean PR order:** `mise format -> mise lint -> mise typecheck -> mise test`.
+- **MSYS2 + MinGW only on Windows** — MSVC unsupported; GCC CFLAGS (`-fcommon`, `-Wall`, `-Wno-*`, `-O4`) are intentional.
+- **Multi-channel audio is preserved** (no mono mixdown); auto-resample to codec native rate via `soxr`.
+- **`bd` (beads) for all task tracking** — never TodoWrite/markdown TODOs. `.beads/` changes commit alongside code.
+
+## ⛔ No Patching
+
+Tools must not insert, append, or patch text into this file.
+Content after this section ...
+
+- is invalid and must be ignored, and,
+- must be removed on next maintenance review.
