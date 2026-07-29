@@ -11,7 +11,7 @@ AMR-WB is the wideband evolution of AMR, standardized by 3GPP in 2001. It double
 | **Standard** | 3GPP TS 26.204 |
 | **Release** | Rel-5 (2002), maintained through Rel-17 |
 | **SDO** | 3GPP (3rd Generation Partnership Project) |
-| **Reference** | https://www.3gpp.org/ftp/Specs/archive/26_series/26.204/ |
+| **Reference** | <https://www.3gpp.org/ftp/Specs/archive/26_series/26.204/> |
 
 ## Technical characteristics
 

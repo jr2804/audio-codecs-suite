@@ -11,7 +11,7 @@ LC3plus (Low Complexity Communication Codec Plus) is the audio codec standardize
 | **Standard** | ETSI TS 103 634 (2020) |
 | **Release** | v1.1.1 (2020), v1.2 (2022) |
 | **SDO** | ETSI (European Telecommunications Standards Institute) |
-| **Reference** | https://github.com/arkq/LC3plus |
+| **Reference** | <https://github.com/arkq/LC3plus> |
 
 The reference implementation on GitHub (arkq/LC3plus) provides the floating-point variant used in this toolkit.
 

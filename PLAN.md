@@ -51,9 +51,9 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 | IMBE | g4klx/imbe_vocoder | `github.com/g4klx/imbe_vocoder` + `g4klx/AMBETools` | C++ source (Make) | ✅ compile |
 
 > **Note on LC3:** Google's `liblc3` is the qualified reference for Bluetooth SIG LC3. Fraunhofer also provides reference code; both are derived from the ETSI standard (TS 103 634).
-
+>
 > **Note on LC3+:** Defined by ETSI (not Bluetooth SIG — LC3+ is NOT royalty-free and NOT compatible with standard LC3). Fraunhofer provides the reference implementation. Available from ETSI portal (requires account) or via Fraunhofer GitHub mirror.
-
+>
 > **Note on licensing:** All 3GPP reference code is available for evaluation purposes. ITU-T G.722 reference code is freely available. LC3 is royalty-free. LC3+ has licensing terms via Fraunhofer. Each codec's setup should display its license terms before downloading.
 
 ### Key Files (planned)
@@ -248,6 +248,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 ---
 
 ### Phase 1: Provider + EVS-Mono Interop
+
 **Goal:** Download, build, and run IVAS codec in EVS-mono mode (simplest path, validates build).
 
 - [ ] IVAS provider (`setup/providers/ivas.py`): download `26258-j20.zip`, extract inner ZIP, `make` in `c-code/`
@@ -257,6 +258,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - [ ] Register `ivas` in codec registry
 
 ### Phase 2: Multi-Channel Formats (Stereo, MC, SBA)
+
 **Goal:** Support multi-channel interleaved WAV I/O and format-specific encoder flags.
 
 - [ ] Extend I/O layer for multi-channel WAV (interleaved channels)
@@ -267,6 +269,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - [ ] Tests for stereo, 5.1, FOA roundtrips
 
 ### Phase 3: Object-Based Audio (ISM) with Metadata
+
 **Goal:** Support ISM 1–4 with CSV metadata sidecar files.
 
 - [ ] ISM metadata model: parse/generate ISM CSV files (azimuth, elevation, radius, spread, gain, yaw, pitch, non-diegetic)
@@ -275,6 +278,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - [ ] Tests with synthetic ISM metadata + multi-object audio
 
 ### Phase 4: MASA + Combined Formats (ISM-SBA, ISM-MASA)
+
 **Goal:** Full IVAS format coverage including MASA metadata.
 
 - [ ] MASA metadata model: parse `.met` files
@@ -284,6 +288,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - [ ] Tests for all combined formats
 
 ### Phase 5: Decoder Rendering + Binaural Output
+
 **Goal:** Full decoder output rendering capabilities.
 
 - [ ] Binaural rendering with head tracking (quaternion/Euler trajectory files)
@@ -294,6 +299,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - [ ] Custom loudspeaker layout files
 
 ### Phase 6: Format Switching + Utilities
+
 **Goal:** Advanced IVAS features.
 
 - [ ] `IVAS_cod_fmtsw` wrapper (format switching across frames)

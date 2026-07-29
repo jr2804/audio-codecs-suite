@@ -11,7 +11,7 @@ Codec 2 is an open-source, patent-free speech codec created by David Rowe and fi
 | **Standard** | Codec 2 (community reference) |
 | **Release** | 2009 (initial), actively maintained |
 | **SDO** | Open-source (David Rowe / VK5DGR) |
-| **Reference** | https://github.com/drowe67/codec2 |
+| **Reference** | <https://github.com/drowe67/codec2> |
 
 The reference implementation is the C library and CLI tools (`c2enc`, `c2dec`) maintained on GitHub, built with CMake.
 

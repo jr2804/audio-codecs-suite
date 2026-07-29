@@ -11,7 +11,7 @@ SBC (Sub-Band Codec) is the mandatory audio codec for Bluetooth A2DP (Advanced A
 | **Standard** | Bluetooth SIG A2DP Spec (SBC), HFP Spec (mSBC) |
 | **Release** | 2003 (A2DP v1.0), 2011 (HFP 1.6 with mSBC) |
 | **SDO** | Bluetooth SIG |
-| **Reference** | https://github.com/google/libsbc |
+| **Reference** | <https://github.com/google/libsbc> |
 
 The reference implementation used in this toolkit is Google's [libsbc](https://github.com/google/libsbc), providing the `esbc` encoder and `dsbc` decoder.
 

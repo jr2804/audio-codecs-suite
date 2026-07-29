@@ -10,7 +10,7 @@ The MBE family is the dominant codec technology in professional and amateur land
 
 The naming is confusing. Here's the lineage:
 
-```
+```text
 MBE (Multi-Band Excitation) — MIT/DVSI, ~1987
 ├── IMBE (Improved MBE) — DVSI, 1990s
 │   ├── IMBE 7200x4400 — APCO P25 Phase 1 (public safety)
@@ -111,7 +111,7 @@ The `mbelib` / `mbelib-neo` open-source implementations were created through pub
 
 This toolkit uses **mbelib-neo** — a performance-enhanced fork of the original mbelib, with modern CMake packaging, SIMD acceleration (SSE2/NEON), FFT-based unvoiced synthesis (JMBE-parity), and WOLA frame transitions.
 
-**Repository:** https://github.com/arancormonk/mbelib-neo
+**Repository:** <https://github.com/arancormonk/mbelib-neo>
 
 ### Build
 
@@ -214,10 +214,10 @@ decoded = codec.decode(result.encoded_path, opts=AMBEDecodeOptions())
 
 - TIA-102.BABA-1 — IMBE vocoder specification (APCO P25)
 - DVSI AMBE-2020 product sheet
-- mbelib-neo: https://github.com/arancormonk/mbelib-neo
-- Original mbelib: https://github.com/szechyjs/mbelib
+- mbelib-neo: <https://github.com/arancormonk/mbelib-neo>
+- Original mbelib: <https://github.com/szechyjs/mbelib>
 - Bruce Perens, "AMBE Exposed" (2014 DCC talk)
-- David Rowe, Codec 2: http://www.rowetel.com/?page_id=452
+- David Rowe, Codec 2: <http://www.rowetel.com/?page_id=452>
 
 ## License
 

@@ -11,7 +11,7 @@ EVS is the latest 3GPP speech and audio codec, standardized in 2014 (Rel-12). It
 | **Standard** | 3GPP TS 26.443 |
 | **Release** | Rel-12 (2014), Rel-13/14/15 extended |
 | **SDO** | 3GPP (3rd Generation Partnership Project) |
-| **Reference** | https://www.3gpp.org/ftp/Specs/archive/26_series/26.443/ |
+| **Reference** | <https://www.3gpp.org/ftp/Specs/archive/26_series/26.443/> |
 
 ## Technical characteristics
 

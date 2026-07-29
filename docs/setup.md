@@ -254,7 +254,7 @@ audio-codecs list
 
 Expected output (example with all 20 codecs installed):
 
-```
+```text
 ┌─────────┬───────────┐
 │ Codec   │ Installed │
 ├─────────┼───────────┤
@@ -284,7 +284,7 @@ Expected output (example with all 20 codecs installed):
 
 ### Missing compiler
 
-```
+```text
 Error: Prerequisites not met for codec 'amr'
 ```
 

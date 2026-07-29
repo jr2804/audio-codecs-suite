@@ -13,7 +13,7 @@ IVAS supports 8 audio format families, covering traditional mono/stereo, object-
 | **Standard** | 3GPP TS 26.258 |
 | **Release** | Rel-18 (2022) |
 | **SDO** | 3GPP |
-| **Reference** | https://www.3gpp.org/ftp/Specs/archive/26_series/26.258/ |
+| **Reference** | <https://www.3gpp.org/ftp/Specs/archive/26_series/26.258/> |
 
 ## Technical characteristics
 

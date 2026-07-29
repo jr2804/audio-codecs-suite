@@ -11,7 +11,7 @@ MP3 (MPEG-1/2 Audio Layer III) is arguably the most widely known audio codec in 
 | **Standard** | ISO/IEC 11172-3 (MPEG-1, 1993), ISO/IEC 13818-3 (MPEG-2) |
 | **Release** | 1993 (MPEG-1), 1995 (MPEG-2 BC) |
 | **SDO** | ISO/IEC JTC 1/SC 29 (MPEG) |
-| **Reference** | https://www.iso.org/standard/22412.html |
+| **Reference** | <https://www.iso.org/standard/22412.html> |
 
 Encoder: [LAME](https://lame.sourceforge.io/) (LGPL v2.1+). Decoder: [mpg123](https://www.mpg123.de/) (LGPL v2.1).
 

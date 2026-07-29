@@ -11,7 +11,7 @@ LC3 (Low Complexity Communications Codec) is a royalty-free audio codec develope
 | **Standard** | ETSI TS 103 634 (2020) |
 | **Release** | 2020, maintained |
 | **SDO** | Bluetooth SIG + ETSI |
-| **Reference** | https://github.com/google/liblc3 |
+| **Reference** | <https://github.com/google/liblc3> |
 
 The reference implementation used in this toolkit is Google's [liblc3](https://github.com/google/liblc3), providing the `elc3` encoder and `dlc3` decoder.
 

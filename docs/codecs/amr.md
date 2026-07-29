@@ -11,7 +11,7 @@ AMR is a patented speech codec developed by 3GPP, standardized in 1999 as part o
 | **Standard** | 3GPP TS 26.104 |
 | **Release** | Rel-4 (1999), maintained through Rel-17 |
 | **SDO** | 3GPP (3rd Generation Partnership Project) |
-| **Reference** | https://www.3gpp.org/ftp/Specs/archive/26_series/26.104/ |
+| **Reference** | <https://www.3gpp.org/ftp/Specs/archive/26_series/26.104/> |
 
 The reference implementation is the floating-point ANSI-C source code published by 3GPP for evaluation purposes.
 

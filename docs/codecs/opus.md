@@ -11,7 +11,7 @@ Opus is a royalty-free, general-purpose audio codec standardized by the IETF in 
 | **Standard** | IETF RFC 6716 (2012) |
 | **Release** | September 2012, actively maintained |
 | **SDO** | IETF (Internet Engineering Task Force) |
-| **Reference** | https://datatracker.ietf.org/doc/rfc6716/ |
+| **Reference** | <https://datatracker.ietf.org/doc/rfc6716/> |
 
 Implementation: [Xiph.org libopus](https://opus-codec.org/) + [opus-tools](https://github.com/xiph/opus-tools). Pre-built binaries from Mozilla.
 
