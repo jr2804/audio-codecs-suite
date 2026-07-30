@@ -6,6 +6,7 @@ codec's SDO reference implementation from source.
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 import zipfile
@@ -96,8 +97,18 @@ class AMRWBProvider(SetupProvider):
             raise BuildError(self.codec_name, f"makefile.gcc not found in {source_dir}")
 
         compiler = detect_compiler()
+        # Pass TMP as make variable to override the makefile's TMP=$(MODE:NORM=)
+        # which shadows the environment TMP and breaks GCC temp file creation on Windows.
+        tmp_dir = os.environ.get("TMP", os.environ.get("TEMP", tempfile.gettempdir()))
         run_build_command(
-            [*make_command(), "-f", "makefile.gcc", f"CC={compiler}", "CFLAGS=-pipe -Wall -I. -O4 -fcommon -Wno-implicit-function-declaration"],
+            [
+                *make_command(),
+                "-f",
+                "makefile.gcc",
+                f"CC={compiler}",
+                "CFLAGS=-pipe -Wall -I. -O4 -fcommon -Wno-implicit-function-declaration",
+                f"TMP={tmp_dir}",
+            ],
             codec_name=self.codec_name,
             cwd=source_dir,
         )

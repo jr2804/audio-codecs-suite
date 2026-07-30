@@ -128,18 +128,26 @@ class IVASProvider(SetupProvider):
         if renderer_c.is_file():
             text = renderer_c.read_text()
             old_block = (
-                "#ifndef _WIN32\n"
-                "#define max( a, b ) ( ( ( a ) > ( b ) ) ? ( a ) : ( b ) )\n"
-                "#define min( a, b ) ( ( ( a ) < ( b ) ) ? ( a ) : ( b ) )\n"
-                "#endif"
+                "#ifndef _WIN32\n#define max( a, b ) ( ( ( a ) > ( b ) ) ? ( a ) : ( b ) )\n#define min( a, b ) ( ( ( a ) < ( b ) ) ? ( a ) : ( b ) )\n#endif"
             )
-            new_block = (
-                "#define max( a, b ) ( ( ( a ) > ( b ) ) ? ( a ) : ( b ) )\n"
-                "#define min( a, b ) ( ( ( a ) < ( b ) ) ? ( a ) : ( b ) )"
-            )
+            new_block = "#define max( a, b ) ( ( ( a ) > ( b ) ) ? ( a ) : ( b ) )\n#define min( a, b ) ( ( ( a ) < ( b ) ) ? ( a ) : ( b ) )"
             if old_block in text:
                 text = text.replace(old_block, new_block)
                 renderer_c.write_text(text)
+
+        # Patch the dependency-file rule for MSYS2/MinGW on Windows.
+        # The upstream Makefile uses `cp ... .d .P; sed ... < .d >> .P; rm .d`
+        # which races with the Windows filesystem: GCC writes .d, then
+        # MSYS2 /usr/bin/cp (from coreutils) cannot find it reliably.
+        # Replace with `mv` (atomic) so the dependency conversion works.
+        makefile_path = source_dir / "Makefile"
+        if makefile_path.is_file() and sys.platform == "win32":
+            mf_text = makefile_path.read_text()
+            old_rule = "\t@cp $(OBJDIR)/$*.d $(OBJDIR)/$*.P; \\"
+            new_rule = "\t@mv $(OBJDIR)/$*.d $(OBJDIR)/$*.P; \\"
+            if old_rule in mf_text:
+                mf_text = mf_text.replace(old_rule, new_rule)
+                makefile_path.write_text(mf_text)
 
         make_args = [*make_command(), f"CC={compiler}", "OPTIM=2"]
         if sys.platform == "win32":
