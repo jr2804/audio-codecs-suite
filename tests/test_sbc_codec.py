@@ -12,6 +12,7 @@ from audio_codecs_suite.codecs.sbc import SBCCodec, _bitrate_to_bitpool
 from audio_codecs_suite.config import CodecConfig
 from audio_codecs_suite.core.options import SBCEncodeOptions
 from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNotInstalledError
+from audio_codecs_suite.setup.platform import exe_name
 
 
 @pytest.fixture
@@ -21,8 +22,8 @@ def sbc(tmp_dir: Path) -> SBCCodec:
     codec = SBCCodec(config=config)
     # Create fake encoder/decoder
     codec._bin_dir.mkdir(parents=True, exist_ok=True)
-    (codec._bin_dir / "esbc").write_text("#!/bin/sh\ntouch $2")
-    (codec._bin_dir / "dsbc").write_text("#!/bin/sh\ntouch $2")
+    (codec._bin_dir / exe_name("esbc")).write_text("#!/bin/sh\ntouch $2")
+    (codec._bin_dir / exe_name("dsbc")).write_text("#!/bin/sh\ntouch $2")
     return codec
 
 

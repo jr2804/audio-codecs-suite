@@ -26,6 +26,7 @@ from audio_codecs_suite.core.options import (
 )
 from audio_codecs_suite.exceptions import CodecError, CodecNotInstalledError
 from audio_codecs_suite.setup.manager import get_provider
+from audio_codecs_suite.setup.platform import exe_name
 from audio_codecs_suite.setup.providers.ivas import IVASProvider
 
 # ── Fixtures ─────────────────────────────────────────────────────────────
@@ -211,7 +212,7 @@ class TestBuildEncodeCmd:
             tmp_dir / "out.ivas",
             opts,
         )
-        assert cmd[0].endswith("IVAS_cod")
+        assert cmd[0].endswith(exe_name("IVAS_cod"))
         assert "13200" in cmd  # bitrate in bps
         assert "48" in cmd  # 48 kHz
         assert str(tmp_dir / "in.wav") in cmd
@@ -278,7 +279,7 @@ class TestBuildDecodeCmd:
             tmp_dir / "out.wav",
             opts,
         )
-        assert cmd[0].endswith("IVAS_dec")
+        assert cmd[0].endswith(exe_name("IVAS_dec"))
         assert "-evs" in cmd  # mono uses EVS decode mode
         assert "48" in cmd
 
@@ -400,7 +401,7 @@ class TestIVASCodecMocked:
     ) -> None:
         """Test that encode creates output in temp dir by default."""
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
-        encoder = codec._bin_dir / "IVAS_cod"
+        encoder = codec._bin_dir / exe_name("IVAS_cod")
         encoder.write_text("#!/bin/bash\ntouch $@")
         encoder.chmod(0o755)
 
@@ -427,7 +428,7 @@ class TestIVASCodecMocked:
     ) -> None:
         """Test that decode creates output in temp dir by default."""
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
-        decoder = codec._bin_dir / "IVAS_dec"
+        decoder = codec._bin_dir / exe_name("IVAS_dec")
         decoder.write_text("#!/bin/bash\ntouch $@")
         decoder.chmod(0o755)
 
@@ -448,7 +449,7 @@ class TestIVASCodecMocked:
     def test_encode_failure(self, codec: IVASCodec, tmp_dir: Path) -> None:
         """Test that encode raises on non-zero exit."""
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
-        (codec._bin_dir / "IVAS_cod").write_text("fake")
+        (codec._bin_dir / exe_name("IVAS_cod")).write_text("fake")
 
         input_file = tmp_dir / "input.wav"
         input_file.write_bytes(b"data")
@@ -696,7 +697,7 @@ class TestRendererCmd:
 
     def test_render_mocked(self, codec: IVASCodec, tmp_dir: Path) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
-        (codec._bin_dir / "IVAS_rend").write_text("fake")
+        (codec._bin_dir / exe_name("IVAS_rend")).write_text("fake")
 
         input_file = tmp_dir / "input.wav"
         input_file.write_bytes(b"fake wav")
@@ -780,7 +781,7 @@ class TestIsarCmd:
 
     def test_isar_mocked(self, codec: IVASCodec, tmp_dir: Path) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
-        (codec._bin_dir / "ISAR_post_rend").write_text("fake")
+        (codec._bin_dir / exe_name("ISAR_post_rend")).write_text("fake")
 
         input_file = tmp_dir / "split_binaural.wav"
         input_file.write_bytes(b"fake split pcm")
@@ -808,7 +809,7 @@ class TestAmbiConverterCmd:
 
     def test_basic_conversion(self, codec: IVASCodec, tmp_dir: Path) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
-        (codec._bin_dir / "ambi_converter").write_text("fake")
+        (codec._bin_dir / exe_name("ambi_converter")).write_text("fake")
 
         input_file = tmp_dir / "ambisonics.wav"
         input_file.write_bytes(b"fake ambisonics")
@@ -833,7 +834,7 @@ class TestAmbiConverterCmd:
         tmp_dir: Path,
     ) -> None:
         codec._bin_dir.mkdir(parents=True, exist_ok=True)
-        (codec._bin_dir / "ambi_converter").write_text("fake")
+        (codec._bin_dir / exe_name("ambi_converter")).write_text("fake")
 
         input_file = tmp_dir / "ambisonics.wav"
         input_file.write_bytes(b"fake")
