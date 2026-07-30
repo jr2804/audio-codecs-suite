@@ -34,6 +34,7 @@ from audio_codecs_suite.exceptions import (
     CodecNotInstalledError,
 )
 from audio_codecs_suite.io.audio import resample, to_int16
+from audio_codecs_suite.setup.platform import exe_name
 
 # ── IVAS format → channel count mapping ──────────────────────────────────
 
@@ -584,10 +585,10 @@ class IVASCodec(CodecProtocol):
             raise CodecError(msg)
 
     def _encoder_file(self) -> Path:
-        return self._bin_dir / "IVAS_cod"
+        return self._bin_dir / exe_name("IVAS_cod")
 
     def _decoder_file(self) -> Path:
-        return self._bin_dir / "IVAS_dec"
+        return self._bin_dir / exe_name("IVAS_dec")
 
     def _build_encode_cmd(
         self,
@@ -705,15 +706,15 @@ class IVASCodec(CodecProtocol):
 
     def _renderer_file(self) -> Path:
         """Path to IVAS_rend executable."""
-        return self._bin_dir / "IVAS_rend"
+        return self._bin_dir / exe_name("IVAS_rend")
 
     def _post_rend_file(self) -> Path:
         """Path to ISAR_post_rend executable."""
-        return self._bin_dir / "ISAR_post_rend"
+        return self._bin_dir / exe_name("ISAR_post_rend")
 
     def _ambi_converter_file(self) -> Path:
         """Path to ambi_converter executable."""
-        return self._bin_dir / "ambi_converter"
+        return self._bin_dir / exe_name("ambi_converter")
 
     # ── CLI builders for utility methods ──────────────────────────────────
 
