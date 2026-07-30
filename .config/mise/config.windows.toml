@@ -7,7 +7,7 @@
 "github:brechtsanders/winlibs_mingw" = { version = "latest", asset_pattern = "*i686-posix-dwarf*.zip" }
 
 # Rust coreutils — provides GNU-compatible coreutils on Windows (where no native ones exist)
-"github:uutils/coreutils" = "latest"
+"github:microsoft/coreutils" = "latest"
 
 [tasks.setup-mingw]
 description = "Download and install winlibs MinGW/GNU toolchain (Windows only)"
