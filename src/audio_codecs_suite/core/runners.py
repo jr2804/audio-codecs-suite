@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import platform
 import subprocess
 from pathlib import Path
 
@@ -52,12 +54,34 @@ def run_codec_command(
         raise CodecError(msg)
 
 
+def _build_env(env: dict[str, str] | None) -> dict[str, str] | None:
+    """Ensure TMP/TEMP point to a valid Windows path on Windows.
+
+    Some 3GPP makefiles use ``TMP`` as a make variable (e.g.
+    ``TMP=$(MODE:NORM=)``), which shadows the environment variable and
+    breaks GCC temp file creation.  This ensures a valid Windows-style
+    temp path is always available.
+    """
+    if platform.system() != "Windows":
+        return env
+    base = os.environ.copy()
+    if env is not None:
+        base.update(env)
+    # Ensure TMP/TEMP point to a Windows-valid path (not /tmp from MSYS2)
+    win_tmp = os.environ.get("TMP", os.environ.get("TEMP", os.environ.get("USERPROFILE", "")))
+    if win_tmp and not win_tmp.startswith("/"):
+        base.setdefault("TMP", win_tmp)
+        base.setdefault("TEMP", win_tmp)
+    return base
+
+
 def run_build_command(
     cmd: list[str],
     *,
     codec_name: str,
     cwd: Path | None = None,
     timeout: int = 600,
+    env: dict[str, str] | None = None,
 ) -> None:
     """Run a build command, raise BuildError on failure.
 
@@ -66,6 +90,7 @@ def run_build_command(
         codec_name: Name of the codec for error messages.
         cwd: Working directory for the build.
         timeout: Maximum execution time in seconds.
+        env: Optional environment variables for the subprocess.
 
     Raises:
         BuildError: If the command fails or times out.
@@ -81,6 +106,7 @@ def run_build_command(
             timeout=timeout,
             check=False,
             cwd=cwd,
+            env=_build_env(env),
         )
     except subprocess.TimeoutExpired:
         msg = f"Build timed out for {codec_name}"
