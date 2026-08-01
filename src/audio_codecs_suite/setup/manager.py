@@ -24,6 +24,24 @@ from audio_codecs_suite.setup.platform import (
 )
 
 
+@dataclass
+class SetupAllResult:
+    """Result of setting up all codecs.
+
+    Attributes:
+        succeeded: Mapping of codec name to binary directory path.
+        failed: Mapping of codec name to error message.
+    """
+
+    succeeded: dict[str, Path] = field(default_factory=dict)
+    failed: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def all_ok(self) -> bool:
+        """Whether all codecs were set up successfully."""
+        return not self.failed
+
+
 class SetupProvider(ABC):
     """Abstract base class for codec download/build recipes.
 
@@ -175,69 +193,8 @@ class SetupProvider(ABC):
         self._bin_dir.mkdir(parents=True, exist_ok=True)
 
 
-@dataclass
-class SetupAllResult:
-    """Result of setting up all codecs.
-
-    Attributes:
-        succeeded: Mapping of codec name to binary directory path.
-        failed: Mapping of codec name to error message.
-    """
-
-    succeeded: dict[str, Path] = field(default_factory=dict)
-    failed: dict[str, str] = field(default_factory=dict)
-
-    @property
-    def all_ok(self) -> bool:
-        """Whether all codecs were set up successfully."""
-        return not self.failed
-
-
 # Provider registry: maps codec name → provider class
 _providers: dict[str, type[SetupProvider]] = {}
-
-
-def register_provider(cls: type[SetupProvider]) -> type[SetupProvider]:
-    """Register a setup provider class.
-
-    Can be used as a decorator::
-
-        @register_provider
-        class AMRProvider(SetupProvider): ...
-
-    Args:
-        cls: The provider class to register.
-
-    Returns:
-        The same class, unchanged (for decorator use).
-    """
-    _providers[cls.codec_name] = cls
-    return cls
-
-
-def get_provider(codec_name: str, config: CodecConfig | None = None) -> SetupProvider:
-    """Get a setup provider instance for a codec.
-
-    Args:
-        codec_name: Name of the codec.
-        config: Optional configuration.
-
-    Returns:
-        An instance of the setup provider.
-
-    Raises:
-        BuildError: If no provider is registered for the codec.
-    """
-    if codec_name not in _providers:
-        available = ", ".join(sorted(_providers.keys())) or "(none)"
-        msg = f"No setup provider for codec '{codec_name}'. Available: {available}"
-        raise BuildError(codec_name, msg)
-    return _providers[codec_name](config=config)
-
-
-def list_provider_names() -> list[str]:
-    """Return sorted list of registered provider names."""
-    return sorted(_providers.keys())
 
 
 class SetupManager:
@@ -330,3 +287,46 @@ class SetupManager:
         """
         provider = get_provider(codec_name, self._config)
         return provider.license_text()
+
+
+def register_provider(cls: type[SetupProvider]) -> type[SetupProvider]:
+    """Register a setup provider class.
+
+    Can be used as a decorator::
+
+        @register_provider
+        class AMRProvider(SetupProvider): ...
+
+    Args:
+        cls: The provider class to register.
+
+    Returns:
+        The same class, unchanged (for decorator use).
+    """
+    _providers[cls.codec_name] = cls
+    return cls
+
+
+def get_provider(codec_name: str, config: CodecConfig | None = None) -> SetupProvider:
+    """Get a setup provider instance for a codec.
+
+    Args:
+        codec_name: Name of the codec.
+        config: Optional configuration.
+
+    Returns:
+        An instance of the setup provider.
+
+    Raises:
+        BuildError: If no provider is registered for the codec.
+    """
+    if codec_name not in _providers:
+        available = ", ".join(sorted(_providers.keys())) or "(none)"
+        msg = f"No setup provider for codec '{codec_name}'. Available: {available}"
+        raise BuildError(codec_name, msg)
+    return _providers[codec_name](config=config)
+
+
+def list_provider_names() -> list[str]:
+    """Return sorted list of registered provider names."""
+    return sorted(_providers.keys())

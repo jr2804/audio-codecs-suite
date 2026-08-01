@@ -57,31 +57,6 @@ def apply_patch(
         target.write_text(patched, encoding="utf-8")
 
 
-def _flush_hunk(
-    current_file: str | None,
-    old_lines: list[str],
-    new_lines: list[str],
-    result: dict[str, list[tuple[str, str]]],
-) -> None:
-    """Flush accumulated hunk lines into result dict."""
-    if current_file and old_lines:
-        old = "".join(old_lines)
-        new = "".join(new_lines)
-        if old != new:
-            result.setdefault(current_file, []).append((old, new))
-
-
-def _process_hunk_line(line: str, old_lines: list[str], new_lines: list[str]) -> None:
-    """Add a hunk line to the appropriate accumulator."""
-    if line.startswith("-"):
-        old_lines.append(line[1:])
-    elif line.startswith("+"):
-        new_lines.append(line[1:])
-    elif line.startswith(" "):
-        old_lines.append(line[1:])
-        new_lines.append(line[1:])
-
-
 def _parse_unified_diff(text: str) -> dict[str, list[tuple[str, str]]]:
     """Parse a unified diff into {file_path: [(old, new), ...]}."""
     result: dict[str, list[tuple[str, str]]] = {}
@@ -111,3 +86,28 @@ def _parse_unified_diff(text: str) -> dict[str, list[tuple[str, str]]]:
 
     _flush_hunk(current_file, old_lines, new_lines, result)
     return result
+
+
+def _flush_hunk(
+    current_file: str | None,
+    old_lines: list[str],
+    new_lines: list[str],
+    result: dict[str, list[tuple[str, str]]],
+) -> None:
+    """Flush accumulated hunk lines into result dict."""
+    if current_file and old_lines:
+        old = "".join(old_lines)
+        new = "".join(new_lines)
+        if old != new:
+            result.setdefault(current_file, []).append((old, new))
+
+
+def _process_hunk_line(line: str, old_lines: list[str], new_lines: list[str]) -> None:
+    """Add a hunk line to the appropriate accumulator."""
+    if line.startswith("-"):
+        old_lines.append(line[1:])
+    elif line.startswith("+"):
+        new_lines.append(line[1:])
+    elif line.startswith(" "):
+        old_lines.append(line[1:])
+        new_lines.append(line[1:])

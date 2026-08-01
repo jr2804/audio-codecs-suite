@@ -13,57 +13,6 @@ import soundfile as sf
 from audio_codecs_suite.transcode import TranscodePipeline
 
 
-@pytest.fixture
-def wav_file(tmp_path: Path) -> Path:
-    path = tmp_path / "input.wav"
-    samples = np.zeros(16000, dtype=np.float64)
-    sf.write(str(path), samples, 16000)
-    return path
-
-
-def _make_mock_codec(tmp_path: Path) -> MagicMock:
-    """Create a MagicMock codec that actually writes output files."""
-    mock = MagicMock()
-    mock.EncodeOptions = MagicMock(return_value=MagicMock())
-    mock.DecodeOptions = MagicMock(return_value=MagicMock())
-
-    def fake_encode(in_path: Path, opts: MagicMock, out_path: Path | None = None) -> Path:
-        if out_path is None:
-            out_path = tmp_path / "out.bin"
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_bytes(b"encoded_data")
-        return out_path
-
-    def fake_decode(in_path: Path, out_path: Path | None = None, opts: MagicMock | None = None) -> Path:
-        if out_path is None:
-            out_path = tmp_path / "out.wav"
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        # Write a minimal valid WAV header
-        sample_rate = 16000
-        data = np.zeros(1600, dtype=np.int16).tobytes()
-        len(data) // 2
-        with open(out_path, "wb") as f:
-            f.write(b"RIFF")
-            f.write(struct.pack("<I", 36 + len(data)))
-            f.write(b"WAVE")
-            f.write(b"fmt ")
-            f.write(struct.pack("<I", 16))
-            f.write(struct.pack("<H", 1))
-            f.write(struct.pack("<H", 1))
-            f.write(struct.pack("<I", sample_rate))
-            f.write(struct.pack("<I", sample_rate * 2))
-            f.write(struct.pack("<H", 2))
-            f.write(struct.pack("<H", 16))
-            f.write(b"data")
-            f.write(struct.pack("<I", len(data)))
-            f.write(data)
-        return out_path
-
-    mock.encode.side_effect = fake_encode
-    mock.decode.side_effect = fake_decode
-    return mock
-
-
 def test_transcode_pipeline(wav_file: Path, tmp_path: Path) -> None:
     """Basic two-step transcoding."""
     pipeline = TranscodePipeline()
@@ -154,6 +103,49 @@ def test_transcode_auto_output(wav_file: Path) -> None:
     assert result.name == "input_transcoded.wav"
 
 
+def _make_mock_codec(tmp_path: Path) -> MagicMock:
+    """Create a MagicMock codec that actually writes output files."""
+    mock = MagicMock()
+    mock.EncodeOptions = MagicMock(return_value=MagicMock())
+    mock.DecodeOptions = MagicMock(return_value=MagicMock())
+
+    def fake_encode(in_path: Path, opts: MagicMock, out_path: Path | None = None) -> Path:
+        if out_path is None:
+            out_path = tmp_path / "out.bin"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(b"encoded_data")
+        return out_path
+
+    def fake_decode(in_path: Path, out_path: Path | None = None, opts: MagicMock | None = None) -> Path:
+        if out_path is None:
+            out_path = tmp_path / "out.wav"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        # Write a minimal valid WAV header
+        sample_rate = 16000
+        data = np.zeros(1600, dtype=np.int16).tobytes()
+        len(data) // 2
+        with open(out_path, "wb") as f:
+            f.write(b"RIFF")
+            f.write(struct.pack("<I", 36 + len(data)))
+            f.write(b"WAVE")
+            f.write(b"fmt ")
+            f.write(struct.pack("<I", 16))
+            f.write(struct.pack("<H", 1))
+            f.write(struct.pack("<H", 1))
+            f.write(struct.pack("<I", sample_rate))
+            f.write(struct.pack("<I", sample_rate * 2))
+            f.write(struct.pack("<H", 2))
+            f.write(struct.pack("<H", 16))
+            f.write(b"data")
+            f.write(struct.pack("<I", len(data)))
+            f.write(data)
+        return out_path
+
+    mock.encode.side_effect = fake_encode
+    mock.decode.side_effect = fake_decode
+    return mock
+
+
 def test_transcode_nonexistent_codec(wav_file: Path, tmp_path: Path) -> None:
     """Codec registry returning None raises ValueError."""
     pipeline = TranscodePipeline()
@@ -172,3 +164,11 @@ def test_transcode_nonexistent_codec(wav_file: Path, tmp_path: Path) -> None:
 
         with pytest.raises(ValueError, match="Codec not found"):
             pipeline.transcode(wav_file, tmp_path / "out.wav")
+
+
+@pytest.fixture
+def wav_file(tmp_path: Path) -> Path:
+    path = tmp_path / "input.wav"
+    samples = np.zeros(16000, dtype=np.float64)
+    sf.write(str(path), samples, 16000)
+    return path

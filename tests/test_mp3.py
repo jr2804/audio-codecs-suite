@@ -102,17 +102,6 @@ class TestMP3EncodeArgs:
             assert args[idx_m + 1] == "m"
 
 
-def test_mp3_decode_args() -> None:
-    """Tests for decode argument building."""
-    codec = MP3Codec.__new__(MP3Codec)
-    with patch.object(codec, "_decoder_file", return_value=Path("/bin/mpg123")):
-        args = codec.decode_args(Path("/in.mp3"), Path("/out.wav"))
-        assert Path(args[0]) == Path("/bin/mpg123")
-        assert "-w" in args
-        assert str(Path("/out.wav")) in args
-        assert str(Path("/in.mp3")) in args
-
-
 class TestMP3Provider:
     """Tests for the MP3 setup provider."""
 
@@ -129,6 +118,17 @@ class TestMP3Provider:
         assert "LAME" in text
         assert "mpg123" in text
         assert "LGPL" in text
+
+
+def test_mp3_decode_args() -> None:
+    """Tests for decode argument building."""
+    codec = MP3Codec.__new__(MP3Codec)
+    with patch.object(codec, "_decoder_file", return_value=Path("/bin/mpg123")):
+        args = codec.decode_args(Path("/in.mp3"), Path("/out.wav"))
+        assert Path(args[0]) == Path("/bin/mpg123")
+        assert "-w" in args
+        assert str(Path("/out.wav")) in args
+        assert str(Path("/in.mp3")) in args
 
 
 def test_mp3_codec_registered() -> None:

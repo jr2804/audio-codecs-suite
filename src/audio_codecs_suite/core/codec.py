@@ -100,6 +100,22 @@ DecodeOptions = (
 )
 
 
+# ── Metadata requirements ────────────────────────────────────────────────
+
+
+class MetadataRequirement(Enum):
+    """Whether a codec format mode requires or accepts metadata."""
+
+    NONE = "none"
+    """No metadata files involved."""
+
+    OPTIONAL = "optional"
+    """Metadata files enhance the encode/decode but are not required."""
+
+    REQUIRED = "required"
+    """Encode/decode cannot proceed without metadata files."""
+
+
 # ── Channel constraints ──────────────────────────────────────────────────
 
 
@@ -123,22 +139,6 @@ class ChannelRange:
         if self.min == self.max:
             return f"ChannelRange({self.min})"
         return f"ChannelRange({self.min}–{self.max})"
-
-
-# ── Metadata requirements ────────────────────────────────────────────────
-
-
-class MetadataRequirement(Enum):
-    """Whether a codec format mode requires or accepts metadata."""
-
-    NONE = "none"
-    """No metadata files involved."""
-
-    OPTIONAL = "optional"
-    """Metadata files enhance the encode/decode but are not required."""
-
-    REQUIRED = "required"
-    """Encode/decode cannot proceed without metadata files."""
 
 
 # ── Format mode descriptor ───────────────────────────────────────────────

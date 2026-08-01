@@ -12,22 +12,6 @@ from audio_codecs_suite.exceptions import CodecError, CodecNotInstalledError
 from audio_codecs_suite.io.audio import read_audio_info
 
 
-def _build_encode_opts(codec_name: str, bitrate: float) -> EncodeOptions:
-    """Construct the correct encode options type for the given codec.
-
-    Args:
-        codec_name: Registered codec name.
-        bitrate: Target bitrate in kbps.
-
-    Returns:
-        A frozen dataclass instance with the codec's EncodeOptions type.
-    """
-    codec = registry.get(codec_name)
-    opts_cls = codec.EncodeOptions
-    # All EncodeOptions types have bitrate as first field via BitrateOptions
-    return opts_cls(bitrate=bitrate)
-
-
 class Pipeline:
     """Orchestrates the encode → decode pipeline for a given codec.
 
@@ -139,3 +123,19 @@ class Pipeline:
             results.append(result)
 
         return results
+
+
+def _build_encode_opts(codec_name: str, bitrate: float) -> EncodeOptions:
+    """Construct the correct encode options type for the given codec.
+
+    Args:
+        codec_name: Registered codec name.
+        bitrate: Target bitrate in kbps.
+
+    Returns:
+        A frozen dataclass instance with the codec's EncodeOptions type.
+    """
+    codec = registry.get(codec_name)
+    opts_cls = codec.EncodeOptions
+    # All EncodeOptions types have bitrate as first field via BitrateOptions
+    return opts_cls(bitrate=bitrate)

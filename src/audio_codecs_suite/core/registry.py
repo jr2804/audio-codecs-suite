@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
+from audio_codecs_suite.config import CodecConfig
+from audio_codecs_suite.core.codec import CodecProtocol
 from audio_codecs_suite.exceptions import CodecError
-
-if TYPE_CHECKING:
-    from audio_codecs_suite.config import CodecConfig
-    from audio_codecs_suite.core.codec import CodecProtocol
 
 
 class CodecRegistry:

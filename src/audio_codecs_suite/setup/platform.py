@@ -40,37 +40,6 @@ class PlatformInfo(NamedTuple):
         return ".exe" if self.is_windows else ""
 
 
-def detect_platform() -> PlatformInfo:
-    """Detect current OS and architecture.
-
-    Normalizes platform-specific values to consistent names:
-    - win32/darwin → windows/macos
-    - AMD64 → x86_64
-
-    Returns:
-        PlatformInfo with normalized os and arch.
-    """
-    # Normalize OS
-    os_name = sys.platform
-    if os_name == "win32":
-        os_name = "windows"
-    elif os_name == "darwin":
-        os_name = "macos"
-    else:
-        os_name = os_name.lower()
-
-    # Normalize architecture
-    machine = platform.machine().lower()
-    if machine in ("amd64", "x86_64"):
-        arch = "x86_64"
-    elif machine in ("aarch64", "arm64"):
-        arch = "arm64"
-    else:
-        arch = machine
-
-    return PlatformInfo(os=os_name, arch=arch)
-
-
 def detect_compiler() -> str:
     """Detect available C compiler.
 
@@ -235,3 +204,34 @@ def math_lib_flag() -> list[str]:
     if detect_platform().is_windows:
         return []
     return ["-lm"]
+
+
+def detect_platform() -> PlatformInfo:
+    """Detect current OS and architecture.
+
+    Normalizes platform-specific values to consistent names:
+    - win32/darwin → windows/macos
+    - AMD64 → x86_64
+
+    Returns:
+        PlatformInfo with normalized os and arch.
+    """
+    # Normalize OS
+    os_name = sys.platform
+    if os_name == "win32":
+        os_name = "windows"
+    elif os_name == "darwin":
+        os_name = "macos"
+    else:
+        os_name = os_name.lower()
+
+    # Normalize architecture
+    machine = platform.machine().lower()
+    if machine in ("amd64", "x86_64"):
+        arch = "x86_64"
+    elif machine in ("aarch64", "arm64"):
+        arch = "arm64"
+    else:
+        arch = machine
+
+    return PlatformInfo(os=os_name, arch=arch)

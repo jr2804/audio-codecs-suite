@@ -22,10 +22,6 @@ from audio_codecs_suite.setup.providers import (
 from .helpers import plat_bin
 
 
-def _make_provider(cls: type[SetupProvider], tmp_dir: Path) -> SetupProvider:
-    return cls(config=CodecConfig(cache_dir=tmp_dir / "cache"))
-
-
 class TestCodec2Provider:
     def test_properties(self, tmp_dir: Path) -> None:
         p = _make_provider(Codec2Provider, tmp_dir)
@@ -304,3 +300,7 @@ class TestG718Provider:
         # On non-Windows, prebuilt is never tried
         mock_prebuilt.assert_not_called()
         mock_build.assert_called_once()
+
+
+def _make_provider(cls: type[SetupProvider], tmp_dir: Path) -> SetupProvider:
+    return cls(config=CodecConfig(cache_dir=tmp_dir / "cache"))

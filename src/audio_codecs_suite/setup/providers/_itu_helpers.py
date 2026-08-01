@@ -21,6 +21,84 @@ from audio_codecs_suite.setup.providers._extract import safe_extract_zip
 from audio_codecs_suite.setup.providers._git import clone_at_tag
 
 
+class STLProvider(SetupProvider):
+    """Base for ITU-T codecs delivered via openitu/STL (G.191).
+
+    The STL contains G.711, G.722, G.726, G.727, G.728 among others.
+    Subclasses specify the CMake target for their specific codec.
+    """
+
+    required_tools: ClassVar[frozenset[str]] = frozenset({"cmake"})
+
+    ENCODER_NAME: ClassVar[str] = ""
+    DECODER_NAME: ClassVar[str] = ""
+    _cmake_target: ClassVar[str] = ""
+
+    SOURCE_URL = "https://github.com/openitu/STL.git"
+    PINNED_TAG: ClassVar[str] = "v2024"
+    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
+
+    @property
+    def encoder_name(self) -> str:
+        return self.ENCODER_NAME
+
+    @property
+    def decoder_name(self) -> str:
+        return self.DECODER_NAME
+
+    @override
+    def download(self) -> Path:
+        """Clone the openitu/STL repository."""
+        source_dir = self.build_dir / "src"
+        if source_dir.is_dir():
+            return source_dir
+
+        clone_at_tag(self.SOURCE_URL, source_dir, self.PINNED_TAG, codec_name=self.codec_name)
+        return source_dir
+
+    @override
+    def build(self, source_dir: Path) -> Path:
+        """Build the codec tool from the STL CMake project."""
+        self._ensure_bin_dir()
+
+        cmake_build_dir = source_dir / "build"
+        cmake_build_dir.mkdir(parents=True, exist_ok=True)
+
+        cmake_configured = (cmake_build_dir / "Makefile").is_file()
+        if not cmake_configured:
+            run_build_command(
+                ["cmake", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", ".."],
+                codec_name=self.codec_name,
+                cwd=cmake_build_dir,
+            )
+
+        run_build_command(
+            ["cmake", "--build", ".", "--target", self._cmake_target],
+            codec_name=self.codec_name,
+            cwd=cmake_build_dir,
+        )
+
+        exe_file = cmake_build_dir / "bin" / exe_name(self.ENCODER_NAME)
+        if not exe_file.is_file():
+            raise BuildError(self.codec_name, f"Built executable '{self.ENCODER_NAME}' not found")
+        shutil.copy2(str(exe_file), str(self._bin_dir / exe_name(self.ENCODER_NAME)))
+
+        return self._bin_dir
+
+    @override
+    def license_text(self) -> str:
+        return (
+            "ITU-T Software Tool Library (G.191)\n"
+            "Source: https://github.com/openitu/STL\n"
+            "\n"
+            "The STL is subject to the ITU-T General Public License (ITU-T GPL).\n"
+            "Commercial use of reference codec code may require licensing\n"
+            "from the respective patent holders.\n"
+            "\n"
+            "See: https://github.com/openitu/STL/blob/master/LICENSE.md\n"
+        )
+
+
 def find_source_dir(extract_dir: Path, marker: str) -> Path | None:
     """Find source directory containing *marker* file."""
     marker_lower = marker.lower()
@@ -133,81 +211,3 @@ def extract_itu_zip(url: str, zip_name: str, build_dir: Path) -> Path:
         safe_extract_zip(z, extract_dir)
 
     return source_dir
-
-
-class STLProvider(SetupProvider):
-    """Base for ITU-T codecs delivered via openitu/STL (G.191).
-
-    The STL contains G.711, G.722, G.726, G.727, G.728 among others.
-    Subclasses specify the CMake target for their specific codec.
-    """
-
-    required_tools: ClassVar[frozenset[str]] = frozenset({"cmake"})
-
-    ENCODER_NAME: ClassVar[str] = ""
-    DECODER_NAME: ClassVar[str] = ""
-    _cmake_target: ClassVar[str] = ""
-
-    SOURCE_URL = "https://github.com/openitu/STL.git"
-    PINNED_TAG: ClassVar[str] = "v2024"
-    PREBUILT_URLS: ClassVar[dict[str, str]] = {}
-
-    @property
-    def encoder_name(self) -> str:
-        return self.ENCODER_NAME
-
-    @property
-    def decoder_name(self) -> str:
-        return self.DECODER_NAME
-
-    @override
-    def download(self) -> Path:
-        """Clone the openitu/STL repository."""
-        source_dir = self.build_dir / "src"
-        if source_dir.is_dir():
-            return source_dir
-
-        clone_at_tag(self.SOURCE_URL, source_dir, self.PINNED_TAG, codec_name=self.codec_name)
-        return source_dir
-
-    @override
-    def build(self, source_dir: Path) -> Path:
-        """Build the codec tool from the STL CMake project."""
-        self._ensure_bin_dir()
-
-        cmake_build_dir = source_dir / "build"
-        cmake_build_dir.mkdir(parents=True, exist_ok=True)
-
-        cmake_configured = (cmake_build_dir / "Makefile").is_file()
-        if not cmake_configured:
-            run_build_command(
-                ["cmake", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", ".."],
-                codec_name=self.codec_name,
-                cwd=cmake_build_dir,
-            )
-
-        run_build_command(
-            ["cmake", "--build", ".", "--target", self._cmake_target],
-            codec_name=self.codec_name,
-            cwd=cmake_build_dir,
-        )
-
-        exe_file = cmake_build_dir / "bin" / exe_name(self.ENCODER_NAME)
-        if not exe_file.is_file():
-            raise BuildError(self.codec_name, f"Built executable '{self.ENCODER_NAME}' not found")
-        shutil.copy2(str(exe_file), str(self._bin_dir / exe_name(self.ENCODER_NAME)))
-
-        return self._bin_dir
-
-    @override
-    def license_text(self) -> str:
-        return (
-            "ITU-T Software Tool Library (G.191)\n"
-            "Source: https://github.com/openitu/STL\n"
-            "\n"
-            "The STL is subject to the ITU-T General Public License (ITU-T GPL).\n"
-            "Commercial use of reference codec code may require licensing\n"
-            "from the respective patent holders.\n"
-            "\n"
-            "See: https://github.com/openitu/STL/blob/master/LICENSE.md\n"
-        )

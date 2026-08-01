@@ -55,16 +55,6 @@ PACKAGES: dict[str, dict[str, str | list[str]]] = {
 }
 
 
-def _handle_exists(info: dict[str, str | list[str]]) -> int:
-    """Check existence requirements for a package."""
-    if "exists_dir" in info:
-        return 0 if Path(str(info["exists_dir"])).is_dir() else 1
-    if "exists_files" in info:
-        files = info["exists_files"]
-        return 0 if any(Path(str(f)).is_file() for f in files) else 1
-    return 0
-
-
 def main() -> int:
     args = sys.argv[1:]
 
@@ -91,6 +81,16 @@ def main() -> int:
         print(info["modversion"])
 
     return _handle_exists(info)
+
+
+def _handle_exists(info: dict[str, str | list[str]]) -> int:
+    """Check existence requirements for a package."""
+    if "exists_dir" in info:
+        return 0 if Path(str(info["exists_dir"])).is_dir() else 1
+    if "exists_files" in info:
+        files = info["exists_files"]
+        return 0 if any(Path(str(f)).is_file() for f in files) else 1
+    return 0
 
 
 if __name__ == "__main__":

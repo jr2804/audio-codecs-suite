@@ -21,13 +21,6 @@ from audio_codecs_suite.io.audio import (
 )
 
 
-def test_audio_info_fields() -> None:
-    info = AudioInfo(sample_rate=16000, channels=1, frames=16000, subtype="PCM_16", duration=1.0)
-    assert info.sample_rate == 16000
-    assert info.channels == 1
-    assert info.duration == 1.0
-
-
 class TestAudioData:
     """Tests for AudioData dataclass."""
 
@@ -171,6 +164,13 @@ class TestWriteAudio:
         samples = np.zeros(100, dtype=np.float64)
         path = write_audio(tmp_dir / "nested" / "dir" / "out.wav", samples, 8000)
         assert path.exists()
+
+
+def test_audio_info_fields() -> None:
+    info = AudioInfo(sample_rate=16000, channels=1, frames=16000, subtype="PCM_16", duration=1.0)
+    assert info.sample_rate == 16000
+    assert info.channels == 1
+    assert info.duration == 1.0
 
 
 def test_generate_test_wav(tmp_dir: Path) -> None:

@@ -29,23 +29,6 @@ from audio_codecs_suite.setup.manager import get_provider
 from audio_codecs_suite.setup.platform import exe_name
 from audio_codecs_suite.setup.providers.ivas import IVASProvider
 
-# ── Fixtures ─────────────────────────────────────────────────────────────
-
-
-@pytest.fixture
-def codec(tmp_dir: Path) -> IVASCodec:
-    """IVAS codec with a temp config."""
-    config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
-    return IVASCodec(config)
-
-
-def _make_encode_opts(**overrides: object) -> IVASEncodeOptions:
-    """Create encode options with sensible defaults."""
-    defaults = {"bitrate": 13.2}
-    defaults.update(overrides)
-    return IVASEncodeOptions(**defaults)  # type: ignore[arg-type]
-
-
 # ── Channel count tests ──────────────────────────────────────────────────
 
 
@@ -861,3 +844,20 @@ class TestAmbiConverterCmd:
         opts = IvasAmbiConvertOptions()
         with pytest.raises(CodecNotInstalledError, match="ambi_converter"):
             codec.convert_ambisonics(tmp_dir / "in.wav", opts)
+
+
+# ── Fixtures ─────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def codec(tmp_dir: Path) -> IVASCodec:
+    """IVAS codec with a temp config."""
+    config = CodecConfig(cache_dir=tmp_dir / "cache", temp_dir=tmp_dir / "tmp")
+    return IVASCodec(config)
+
+
+def _make_encode_opts(**overrides: object) -> IVASEncodeOptions:
+    """Create encode options with sensible defaults."""
+    defaults = {"bitrate": 13.2}
+    defaults.update(overrides)
+    return IVASEncodeOptions(**defaults)  # type: ignore[arg-type]

@@ -19,13 +19,6 @@ def tmp_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def data_dir() -> Path:
-    """Return the path to the test data directory."""
-    _data_dir.mkdir(exist_ok=True)
-    return _data_dir
-
-
-@pytest.fixture(scope="session")
 def wav_8k(data_dir: Path) -> Path:
     """Create a test WAV file at 8 kHz mono."""
     path = data_dir / "test_8k.wav"
@@ -41,3 +34,10 @@ def wav_16k(data_dir: Path) -> Path:
     if not path.exists():
         generate_test_wav(path, frequency=440.0, duration=0.5, sample_rate=16000)
     return path
+
+
+@pytest.fixture(scope="session")
+def data_dir() -> Path:
+    """Return the path to the test data directory."""
+    _data_dir.mkdir(exist_ok=True)
+    return _data_dir

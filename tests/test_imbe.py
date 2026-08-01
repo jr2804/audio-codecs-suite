@@ -17,14 +17,6 @@ from audio_codecs_suite.core.options import IMBEDecodeOptions, IMBEEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.setup.platform import exe_name
 
-# ── Fixture ──────────────────────────────────────────────────────────────
-
-
-@pytest.fixture
-def codec() -> IMBECodec:
-    return IMBECodec()
-
-
 # ── Registration ─────────────────────────────────────────────────────────
 
 
@@ -110,6 +102,32 @@ class TestIMBEDecodeArgs:
         assert "0" in cmd
 
 
+# ── Options ──────────────────────────────────────────────────────────────
+
+
+class TestIMBEOptions:
+    def test_encode_defaults(self) -> None:
+        opts = IMBEEncodeOptions()
+        assert opts.fec is True
+
+    def test_encode_no_fec(self) -> None:
+        opts = IMBEEncodeOptions(fec=False)
+        assert opts.fec is False
+
+    def test_decode_defaults(self) -> None:
+        opts = IMBEDecodeOptions()
+        assert opts.fec is True
+
+    def test_decode_no_fec(self) -> None:
+        opts = IMBEDecodeOptions(fec=False)
+        assert opts.fec is False
+
+    def test_frozen(self) -> None:
+        opts = IMBEEncodeOptions()
+        with pytest.raises(AttributeError):
+            opts.fec = False  # type: ignore[misc]
+
+
 # ── Encode auto-output ───────────────────────────────────────────────────
 
 
@@ -170,27 +188,9 @@ def test_imbe_decode_auto_output_extension(codec: IMBECodec, tmp_dir: Path) -> N
         assert output.suffix == ".wav"
 
 
-# ── Options ──────────────────────────────────────────────────────────────
+# ── Fixture ──────────────────────────────────────────────────────────────
 
 
-class TestIMBEOptions:
-    def test_encode_defaults(self) -> None:
-        opts = IMBEEncodeOptions()
-        assert opts.fec is True
-
-    def test_encode_no_fec(self) -> None:
-        opts = IMBEEncodeOptions(fec=False)
-        assert opts.fec is False
-
-    def test_decode_defaults(self) -> None:
-        opts = IMBEDecodeOptions()
-        assert opts.fec is True
-
-    def test_decode_no_fec(self) -> None:
-        opts = IMBEDecodeOptions(fec=False)
-        assert opts.fec is False
-
-    def test_frozen(self) -> None:
-        opts = IMBEEncodeOptions()
-        with pytest.raises(AttributeError):
-            opts.fec = False  # type: ignore[misc]
+@pytest.fixture
+def codec() -> IMBECodec:
+    return IMBECodec()

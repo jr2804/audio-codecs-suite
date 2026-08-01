@@ -15,27 +15,6 @@ from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNot
 from audio_codecs_suite.setup.platform import exe_name
 
 
-@pytest.fixture
-def opus(tmp_dir: Path) -> OpusCodec:
-    config = CodecConfig(cache_dir=tmp_dir / "cache")
-    codec = OpusCodec(config=config)
-    codec._bin_dir.mkdir(parents=True, exist_ok=True)
-    (codec._bin_dir / exe_name("opusenc")).write_text("#!/bin/sh\ntouch $2")
-    (codec._bin_dir / exe_name("opusdec")).write_text("#!/bin/sh\ntouch $2")
-    return codec
-
-
-@pytest.fixture
-def wav_file(tmp_dir: Path) -> Path:
-    wav = tmp_dir / "test.wav"
-    with wave.open(str(wav), "w") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(48000)
-        wf.writeframes(b"\x00\x00" * 480)
-    return wav
-
-
 class TestOpusEncode:
     def test_not_installed(self, tmp_dir: Path) -> None:
         codec = OpusCodec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
@@ -130,3 +109,24 @@ class TestOpusProperties:
     def test_multi_channel_support(self) -> None:
         assert OpusCodec.default_bitrate == 64.0
         assert 48000 in OpusCodec.supported_sample_rates
+
+
+@pytest.fixture
+def opus(tmp_dir: Path) -> OpusCodec:
+    config = CodecConfig(cache_dir=tmp_dir / "cache")
+    codec = OpusCodec(config=config)
+    codec._bin_dir.mkdir(parents=True, exist_ok=True)
+    (codec._bin_dir / exe_name("opusenc")).write_text("#!/bin/sh\ntouch $2")
+    (codec._bin_dir / exe_name("opusdec")).write_text("#!/bin/sh\ntouch $2")
+    return codec
+
+
+@pytest.fixture
+def wav_file(tmp_dir: Path) -> Path:
+    wav = tmp_dir / "test.wav"
+    with wave.open(str(wav), "w") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(48000)
+        wf.writeframes(b"\x00\x00" * 480)
+    return wav

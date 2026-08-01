@@ -45,22 +45,6 @@ from audio_codecs_suite.setup.platform import exe_name, make_command
 from audio_codecs_suite.setup.providers._download import download_file
 from audio_codecs_suite.setup.providers._git import clone_at_commit
 
-
-def _find_tool(name: str) -> str | None:
-    """Find a tool on PATH, with platform-aware ``.exe`` suffix.
-
-    Args:
-        name: Base tool name (e.g. ``"pkg-config"``).
-
-    Returns:
-        Resolved path to the executable, or ``None``.
-    """
-    found = shutil.which(name)
-    if found is None:
-        found = shutil.which(exe_name(name))
-    return found
-
-
 _IMBE_VOCODER_REPO = "https://github.com/g4klx/imbe_vocoder.git"
 _IMBE_VOCODER_COMMIT = "8a6800d3"
 _AMBETOOLS_REPO = "https://github.com/g4klx/AMBETools.git"
@@ -91,228 +75,6 @@ _INCLUDE_SEARCH_PATHS = [
     "C:/vcpkg/installed/x64-windows/include",
     "C:/Program Files/Mega-Nerd/libsndfile/include",
 ]
-
-
-def _has_sndfile_via_pkgconfig() -> bool:
-    """Probe ``pkg-config`` for the sndfile module.
-
-    This is the canonical way to detect libsndfile on MSYS2, Linux, and
-    Homebrew.  Returns False when pkg-config is not on PATH or the
-    module is not installed.
-    """
-    pkg_config = _find_tool("pkg-config")
-    if pkg_config is None:
-        return False
-    try:
-        result = subprocess.run(  # noqa: S603 list argv, no shell
-            [pkg_config, "--exists", "sndfile"],
-            capture_output=True,
-            timeout=5,
-            check=False,
-        )
-    except (subprocess.TimeoutExpired, OSError):
-        return False
-    return result.returncode == 0
-
-
-def _has_sndfile_header() -> bool:
-    """Check if sndfile.h is available.
-
-    Tries ``pkg-config --variable=includedir sndfile`` first; falls
-    back to probing well-known include paths.
-    """
-    pkg_config = _find_tool("pkg-config")
-    if pkg_config is not None:
-        try:
-            result = subprocess.run(  # noqa: S603 list argv, no shell
-                [pkg_config, "--variable=includedir", "sndfile"],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=True,
-            )
-            include_dir = result.stdout.strip()
-            if include_dir and Path(include_dir, "sndfile.h").is_file():
-                return True
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-            pass
-    return any(Path(path, "sndfile.h").is_file() for path in _INCLUDE_SEARCH_PATHS)
-
-
-def _has_sndfile_library() -> bool:
-    """Check if a libsndfile import library / DLL is discoverable.
-
-    Returns True when ``pkg-config --libs sndfile`` succeeds, which is
-    sufficient for the linker step.
-    """
-    pkg_config = _find_tool("pkg-config")
-    if pkg_config is None:
-        return False
-    try:
-        result = subprocess.run(  # noqa: S603 list argv, no shell
-            [pkg_config, "--libs", "sndfile"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=True,
-        )
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-        return False
-    return bool(result.stdout.strip())
-
-
-def _sndfile_pkg_config_flags() -> tuple[str, str]:
-    """Return ``(cflags, ldflags)`` strings from ``pkg-config sndfile``.
-
-    Returns:
-        A pair of strings suitable for passing as ``make`` variables.
-        Either string may be empty when pkg-config is unavailable or
-        libsndfile is not registered with it.
-    """
-    pkg_config = _find_tool("pkg-config")
-    if pkg_config is None:
-        return "", ""
-    cflags = ""
-    ldflags = ""
-    try:
-        cflags_result = subprocess.run(  # noqa: S603 list argv, no shell
-            [pkg_config, "--cflags", "sndfile"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=True,
-        )
-        cflags = cflags_result.stdout.strip()
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-        pass
-    try:
-        ldflags_result = subprocess.run(  # noqa: S603 list argv, no shell
-            [pkg_config, "--libs", "sndfile"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=True,
-        )
-        ldflags = ldflags_result.stdout.strip()
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-        pass
-    return cflags, ldflags
-
-
-def _vendored_sndfile_paths(build_dir: Path) -> tuple[Path, Path] | None:
-    """Return ``(include_dir, lib_dir)`` for a previously built vendored libsndfile.
-
-    Returns ``None`` when the vendored libsndfile has not been built yet or
-    is incomplete (i.e. the install dir is missing the static library).
-    """
-    install_dir = build_dir / _SNDFILE_CACHE_TAG
-    include_dir = install_dir / "include"
-    lib_dir = install_dir / "lib"
-    if (include_dir / "sndfile.h").is_file() and (lib_dir / "libsndfile.a").is_file():
-        return include_dir, lib_dir
-    return None
-
-
-def _ensure_vendored_sndfile(build_dir: Path) -> tuple[Path, Path]:
-    """Build libsndfile from source into the IMBE cache dir, if not already built.
-
-    The vendored build is a self-contained static library with
-    ``ENABLE_EXTERNAL_LIBS=OFF`` and ``ENABLE_MPEG=OFF`` so it has no
-    runtime dependency on FLAC/ogg/vorbis/opus or LAME/mpg123.  IMBE only
-    needs WAV, so the reduced codec set is sufficient.
-
-    The source's ``CMakeLists.txt`` declares
-    ``cmake_minimum_required (VERSION 3.1..3.18)`` which fails on cmake 4.x
-    because the upper bound is below the current major version.  We relax
-    the lower bound to 3.5 (cmake 4's minimum) to make it configure.
-
-    Returns:
-        A pair ``(include_dir, lib_dir)`` for use as ``-I<include> -L<lib>``.
-
-    Raises:
-        BuildError: If cmake/make is missing, the download fails, or the
-            cmake build/install step fails.
-    """
-    cached = _vendored_sndfile_paths(build_dir)
-    if cached is not None:
-        return cached
-
-    cmake_bin = _find_tool("cmake")
-    if cmake_bin is None:
-        msg = (
-            "libsndfile is not installed system-wide and cmake is not on PATH. "
-            "Install libsndfile-dev (Linux), libsndfile (Homebrew), "
-            "mingw-w64-x86_64-libsndfile (MSYS2), or install cmake and retry."
-        )
-        raise BuildError("imbe", msg)
-
-    install_dir = build_dir / _SNDFILE_CACHE_TAG
-    src_dir = build_dir / _SNDFILE_CACHE_TAG / "src"
-    install_dir.mkdir(parents=True, exist_ok=True)
-    src_dir.mkdir(parents=True, exist_ok=True)
-
-    archive = src_dir / f"libsndfile-{_SNDFILE_VERSION}.tar.xz"
-    if not archive.is_file():
-        download_file(_SNDFILE_URL, archive)
-
-    extracted = src_dir / f"libsndfile-{_SNDFILE_VERSION}"
-    if not extracted.is_dir():
-        with tarfile.open(archive) as tf:
-            tf.extractall(src_dir, filter="data")
-
-    # Relax the cmake_minimum_required upper bound so cmake 4.x can configure
-    cmake_lists = extracted / "CMakeLists.txt"
-    original = cmake_lists.read_text(encoding="utf-8")
-    patched = original.replace(
-        "cmake_minimum_required (VERSION 3.1..3.18)",
-        "cmake_minimum_required (VERSION 3.5)",
-    )
-    if patched != original:
-        cmake_lists.write_text(patched, encoding="utf-8")
-
-    build_subdir = src_dir / "build"
-    build_subdir.mkdir(exist_ok=True)
-
-    with tempfile.TemporaryDirectory() as tmp_prefix:
-        tmp_install = Path(tmp_prefix)
-        configure_cmd = [
-            cmake_bin,
-            "-G",
-            "MinGW Makefiles" if sys.platform == "win32" else "Unix Makefiles",
-            "-DCMAKE_BUILD_TYPE=Release",
-            "-DBUILD_SHARED_LIBS=OFF",
-            "-DBUILD_TESTING=OFF",
-            "-DBUILD_PROGRAMS=OFF",
-            "-DBUILD_EXAMPLES=OFF",
-            "-DENABLE_EXTERNAL_LIBS=OFF",
-            "-DENABLE_MPEG=OFF",
-            f"-DCMAKE_INSTALL_PREFIX={tmp_install}",
-            str(extracted),
-        ]
-        run_build_command(configure_cmd, codec_name="imbe", cwd=build_subdir)
-
-        make_bin_list = make_command()
-        run_build_command([*make_bin_list], codec_name="imbe", cwd=build_subdir, timeout=900)
-        run_build_command(
-            [*make_bin_list, "install"],
-            codec_name="imbe",
-            cwd=build_subdir,
-            timeout=300,
-        )
-
-        for sub in ("include", "lib"):
-            src_sub = tmp_install / sub
-            dst_sub = install_dir / sub
-            if src_sub.is_dir():
-                if dst_sub.exists():
-                    shutil.rmtree(dst_sub)
-                shutil.copytree(src_sub, dst_sub)
-
-    result = _vendored_sndfile_paths(build_dir)
-    if result is None:
-        msg = "Vendored libsndfile build did not produce expected files"
-        raise BuildError("imbe", msg)
-    return result
 
 
 @register_provider
@@ -537,3 +299,240 @@ class IMBEProvider(SetupProvider):
             else:
                 msg = f"Build output not found: {ambe_dir / sub_dir / bin_name}"
                 raise BuildError(self.codec_name, msg)
+
+
+def _has_sndfile_via_pkgconfig() -> bool:
+    """Probe ``pkg-config`` for the sndfile module.
+
+    This is the canonical way to detect libsndfile on MSYS2, Linux, and
+    Homebrew.  Returns False when pkg-config is not on PATH or the
+    module is not installed.
+    """
+    pkg_config = _find_tool("pkg-config")
+    if pkg_config is None:
+        return False
+    try:
+        result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--exists", "sndfile"],
+            capture_output=True,
+            timeout=5,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+    return result.returncode == 0
+
+
+def _has_sndfile_header() -> bool:
+    """Check if sndfile.h is available.
+
+    Tries ``pkg-config --variable=includedir sndfile`` first; falls
+    back to probing well-known include paths.
+    """
+    pkg_config = _find_tool("pkg-config")
+    if pkg_config is not None:
+        try:
+            result = subprocess.run(  # noqa: S603 list argv, no shell
+                [pkg_config, "--variable=includedir", "sndfile"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=True,
+            )
+            include_dir = result.stdout.strip()
+            if include_dir and Path(include_dir, "sndfile.h").is_file():
+                return True
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+            pass
+    return any(Path(path, "sndfile.h").is_file() for path in _INCLUDE_SEARCH_PATHS)
+
+
+def _has_sndfile_library() -> bool:
+    """Check if a libsndfile import library / DLL is discoverable.
+
+    Returns True when ``pkg-config --libs sndfile`` succeeds, which is
+    sufficient for the linker step.
+    """
+    pkg_config = _find_tool("pkg-config")
+    if pkg_config is None:
+        return False
+    try:
+        result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--libs", "sndfile"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        return False
+    return bool(result.stdout.strip())
+
+
+def _sndfile_pkg_config_flags() -> tuple[str, str]:
+    """Return ``(cflags, ldflags)`` strings from ``pkg-config sndfile``.
+
+    Returns:
+        A pair of strings suitable for passing as ``make`` variables.
+        Either string may be empty when pkg-config is unavailable or
+        libsndfile is not registered with it.
+    """
+    pkg_config = _find_tool("pkg-config")
+    if pkg_config is None:
+        return "", ""
+    cflags = ""
+    ldflags = ""
+    try:
+        cflags_result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--cflags", "sndfile"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        cflags = cflags_result.stdout.strip()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        pass
+    try:
+        ldflags_result = subprocess.run(  # noqa: S603 list argv, no shell
+            [pkg_config, "--libs", "sndfile"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        ldflags = ldflags_result.stdout.strip()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        pass
+    return cflags, ldflags
+
+
+def _ensure_vendored_sndfile(build_dir: Path) -> tuple[Path, Path]:
+    """Build libsndfile from source into the IMBE cache dir, if not already built.
+
+    The vendored build is a self-contained static library with
+    ``ENABLE_EXTERNAL_LIBS=OFF`` and ``ENABLE_MPEG=OFF`` so it has no
+    runtime dependency on FLAC/ogg/vorbis/opus or LAME/mpg123.  IMBE only
+    needs WAV, so the reduced codec set is sufficient.
+
+    The source's ``CMakeLists.txt`` declares
+    ``cmake_minimum_required (VERSION 3.1..3.18)`` which fails on cmake 4.x
+    because the upper bound is below the current major version.  We relax
+    the lower bound to 3.5 (cmake 4's minimum) to make it configure.
+
+    Returns:
+        A pair ``(include_dir, lib_dir)`` for use as ``-I<include> -L<lib>``.
+
+    Raises:
+        BuildError: If cmake/make is missing, the download fails, or the
+            cmake build/install step fails.
+    """
+    cached = _vendored_sndfile_paths(build_dir)
+    if cached is not None:
+        return cached
+
+    cmake_bin = _find_tool("cmake")
+    if cmake_bin is None:
+        msg = (
+            "libsndfile is not installed system-wide and cmake is not on PATH. "
+            "Install libsndfile-dev (Linux), libsndfile (Homebrew), "
+            "mingw-w64-x86_64-libsndfile (MSYS2), or install cmake and retry."
+        )
+        raise BuildError("imbe", msg)
+
+    install_dir = build_dir / _SNDFILE_CACHE_TAG
+    src_dir = build_dir / _SNDFILE_CACHE_TAG / "src"
+    install_dir.mkdir(parents=True, exist_ok=True)
+    src_dir.mkdir(parents=True, exist_ok=True)
+
+    archive = src_dir / f"libsndfile-{_SNDFILE_VERSION}.tar.xz"
+    if not archive.is_file():
+        download_file(_SNDFILE_URL, archive)
+
+    extracted = src_dir / f"libsndfile-{_SNDFILE_VERSION}"
+    if not extracted.is_dir():
+        with tarfile.open(archive) as tf:
+            tf.extractall(src_dir, filter="data")
+
+    # Relax the cmake_minimum_required upper bound so cmake 4.x can configure
+    cmake_lists = extracted / "CMakeLists.txt"
+    original = cmake_lists.read_text(encoding="utf-8")
+    patched = original.replace(
+        "cmake_minimum_required (VERSION 3.1..3.18)",
+        "cmake_minimum_required (VERSION 3.5)",
+    )
+    if patched != original:
+        cmake_lists.write_text(patched, encoding="utf-8")
+
+    build_subdir = src_dir / "build"
+    build_subdir.mkdir(exist_ok=True)
+
+    with tempfile.TemporaryDirectory() as tmp_prefix:
+        tmp_install = Path(tmp_prefix)
+        configure_cmd = [
+            cmake_bin,
+            "-G",
+            "MinGW Makefiles" if sys.platform == "win32" else "Unix Makefiles",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DBUILD_SHARED_LIBS=OFF",
+            "-DBUILD_TESTING=OFF",
+            "-DBUILD_PROGRAMS=OFF",
+            "-DBUILD_EXAMPLES=OFF",
+            "-DENABLE_EXTERNAL_LIBS=OFF",
+            "-DENABLE_MPEG=OFF",
+            f"-DCMAKE_INSTALL_PREFIX={tmp_install}",
+            str(extracted),
+        ]
+        run_build_command(configure_cmd, codec_name="imbe", cwd=build_subdir)
+
+        make_bin_list = make_command()
+        run_build_command([*make_bin_list], codec_name="imbe", cwd=build_subdir, timeout=900)
+        run_build_command(
+            [*make_bin_list, "install"],
+            codec_name="imbe",
+            cwd=build_subdir,
+            timeout=300,
+        )
+
+        for sub in ("include", "lib"):
+            src_sub = tmp_install / sub
+            dst_sub = install_dir / sub
+            if src_sub.is_dir():
+                if dst_sub.exists():
+                    shutil.rmtree(dst_sub)
+                shutil.copytree(src_sub, dst_sub)
+
+    result = _vendored_sndfile_paths(build_dir)
+    if result is None:
+        msg = "Vendored libsndfile build did not produce expected files"
+        raise BuildError("imbe", msg)
+    return result
+
+
+def _find_tool(name: str) -> str | None:
+    """Find a tool on PATH, with platform-aware ``.exe`` suffix.
+
+    Args:
+        name: Base tool name (e.g. ``"pkg-config"``).
+
+    Returns:
+        Resolved path to the executable, or ``None``.
+    """
+    found = shutil.which(name)
+    if found is None:
+        found = shutil.which(exe_name(name))
+    return found
+
+
+def _vendored_sndfile_paths(build_dir: Path) -> tuple[Path, Path] | None:
+    """Return ``(include_dir, lib_dir)`` for a previously built vendored libsndfile.
+
+    Returns ``None`` when the vendored libsndfile has not been built yet or
+    is incomplete (i.e. the install dir is missing the static library).
+    """
+    install_dir = build_dir / _SNDFILE_CACHE_TAG
+    include_dir = install_dir / "include"
+    lib_dir = install_dir / "lib"
+    if (include_dir / "sndfile.h").is_file() and (lib_dir / "libsndfile.a").is_file():
+        return include_dir, lib_dir
+    return None

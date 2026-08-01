@@ -57,13 +57,6 @@ class TestSetupCommand:
         assert result.exit_code == 1
 
 
-def test_status_command() -> None:
-    """Test the 'status' command."""
-    result = runner.invoke(app, ["status"])
-    assert result.exit_code == 0
-    assert "Installed" in result.output or "installed" in result.output.lower()
-
-
 class TestEvaluateCommand:
     """Tests for the 'evaluate' command."""
 
@@ -137,3 +130,10 @@ class TestDoctorCommand:
         result = runner.invoke(app, ["doctor"])
         assert "amr" in result.output
         assert "opus" in result.output
+
+
+def test_status_command() -> None:
+    """Test the 'status' command."""
+    result = runner.invoke(app, ["status"])
+    assert result.exit_code == 0
+    assert "Installed" in result.output or "installed" in result.output.lower()

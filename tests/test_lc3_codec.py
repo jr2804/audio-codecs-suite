@@ -15,27 +15,6 @@ from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNot
 from audio_codecs_suite.setup.platform import exe_name
 
 
-@pytest.fixture
-def lc3(tmp_dir: Path) -> LC3Codec:
-    config = CodecConfig(cache_dir=tmp_dir / "cache")
-    codec = LC3Codec(config=config)
-    codec._bin_dir.mkdir(parents=True, exist_ok=True)
-    (codec._bin_dir / exe_name("elc3")).write_text("#!/bin/sh\ntouch $2")
-    (codec._bin_dir / exe_name("dlc3")).write_text("#!/bin/sh\ntouch $2")
-    return codec
-
-
-@pytest.fixture
-def wav_file(tmp_dir: Path) -> Path:
-    wav = tmp_dir / "test.wav"
-    with wave.open(str(wav), "w") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(16000)
-        wf.writeframes(b"\x00\x00" * 160)
-    return wav
-
-
 class TestLC3Encode:
     def test_not_installed(self, tmp_dir: Path) -> None:
         codec = LC3Codec(config=CodecConfig(cache_dir=tmp_dir / "cache"))
@@ -114,3 +93,24 @@ class TestLC3Properties:
     def test_supported_rates(self) -> None:
         assert 16000 in LC3Codec.supported_sample_rates
         assert 48000 in LC3Codec.supported_sample_rates
+
+
+@pytest.fixture
+def lc3(tmp_dir: Path) -> LC3Codec:
+    config = CodecConfig(cache_dir=tmp_dir / "cache")
+    codec = LC3Codec(config=config)
+    codec._bin_dir.mkdir(parents=True, exist_ok=True)
+    (codec._bin_dir / exe_name("elc3")).write_text("#!/bin/sh\ntouch $2")
+    (codec._bin_dir / exe_name("dlc3")).write_text("#!/bin/sh\ntouch $2")
+    return codec
+
+
+@pytest.fixture
+def wav_file(tmp_dir: Path) -> Path:
+    wav = tmp_dir / "test.wav"
+    with wave.open(str(wav), "w") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(b"\x00\x00" * 160)
+    return wav

@@ -23,6 +23,19 @@ from audio_codecs_suite.setup.platform import (
     has_compiler,
 )
 
+# Tools that are always inspected by the doctor.  Some providers need
+# additional tools (e.g. ``pkg-config`` for IMBE) which are added per-codec
+# via the provider's ``required_tools`` attribute.
+_DOCTOR_TOOLS: tuple[str, ...] = (
+    "gcc",
+    "g++",
+    "make",
+    "cmake",
+    "git",
+    "pkg-config",
+    "curl",
+)
+
 
 @dataclass(frozen=True)
 class ToolCheck:
@@ -81,18 +94,22 @@ class DoctorReport:
         return all(c.installed or c.source_buildable or c.prebuilt_available for c in self.codecs)
 
 
-# Tools that are always inspected by the doctor.  Some providers need
-# additional tools (e.g. ``pkg-config`` for IMBE) which are added per-codec
-# via the provider's ``required_tools`` attribute.
-_DOCTOR_TOOLS: tuple[str, ...] = (
-    "gcc",
-    "g++",
-    "make",
-    "cmake",
-    "git",
-    "pkg-config",
-    "curl",
-)
+def run_doctor(manager: SetupManager | None = None) -> DoctorReport:
+    """Run the full pre-flight environment check.
+
+    Args:
+        manager: Optional :class:`SetupManager` to reuse.  A new one is
+            created when omitted.
+
+    Returns:
+        :class:`DoctorReport` listing tool availability and per-codec
+        build/install status.  Suitable for direct CLI rendering.
+    """
+    mgr = manager or SetupManager()
+    platform_info = detect_platform()
+    tools = [_check_tool(t) for t in _DOCTOR_TOOLS]
+    codecs = [_check_codec_status(mgr, name) for name in list_provider_names()]
+    return DoctorReport(platform=platform_info.os, tools=tools, codecs=codecs)
 
 
 def _check_tool(name: str) -> ToolCheck:
@@ -168,21 +185,3 @@ def _check_codec_status(manager: SetupManager, codec_name: str) -> CodecStatus:
         prebuilt_available=prebuilt,
         missing_tools=missing,
     )
-
-
-def run_doctor(manager: SetupManager | None = None) -> DoctorReport:
-    """Run the full pre-flight environment check.
-
-    Args:
-        manager: Optional :class:`SetupManager` to reuse.  A new one is
-            created when omitted.
-
-    Returns:
-        :class:`DoctorReport` listing tool availability and per-codec
-        build/install status.  Suitable for direct CLI rendering.
-    """
-    mgr = manager or SetupManager()
-    platform_info = detect_platform()
-    tools = [_check_tool(t) for t in _DOCTOR_TOOLS]
-    codecs = [_check_codec_status(mgr, name) for name in list_provider_names()]
-    return DoctorReport(platform=platform_info.os, tools=tools, codecs=codecs)

@@ -174,29 +174,6 @@ def read_raw_pcm(
     return AudioData(samples=samples, sample_rate=sample_rate, channels=channels)
 
 
-def write_audio(
-    output_file: Path,
-    samples: np.ndarray,
-    sample_rate: int,
-    subtype: str = "PCM_16",
-) -> Path:
-    """Write audio samples to a WAV file.
-
-    Args:
-        output_file: Output file path.
-        samples: Audio samples as numpy array.
-        sample_rate: Sample rate in Hz.
-        subtype: Soundfile subtype (e.g. 'PCM_16', 'PCM_24').
-
-    Returns:
-        Path to the written file.
-    """
-    output_file = Path(output_file)
-    output_file.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(output_file), samples, sample_rate, subtype=subtype)
-    return output_file
-
-
 def resample(
     samples: np.ndarray,
     from_sr: int,
@@ -253,3 +230,26 @@ def generate_test_wav(
     t = np.linspace(0, duration, int(sample_rate * duration), endpoint=False)
     samples = (amplitude * np.sin(2 * np.pi * frequency * t)).astype(np.float64)
     return write_audio(output_file, samples, sample_rate)
+
+
+def write_audio(
+    output_file: Path,
+    samples: np.ndarray,
+    sample_rate: int,
+    subtype: str = "PCM_16",
+) -> Path:
+    """Write audio samples to a WAV file.
+
+    Args:
+        output_file: Output file path.
+        samples: Audio samples as numpy array.
+        sample_rate: Sample rate in Hz.
+        subtype: Soundfile subtype (e.g. 'PCM_16', 'PCM_24').
+
+    Returns:
+        Path to the written file.
+    """
+    output_file = Path(output_file)
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(output_file), samples, sample_rate, subtype=subtype)
+    return output_file

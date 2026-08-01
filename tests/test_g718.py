@@ -19,12 +19,6 @@ from audio_codecs_suite.core.options import G718DecodeOptions, G718EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.setup.platform import exe_name
 
-
-@pytest.fixture
-def codec() -> G718Codec:
-    return G718Codec()
-
-
 # ── Registration ─────────────────────────────────────────────────────────
 
 
@@ -114,6 +108,29 @@ class TestG718DecodeArgs:
         assert "32" in cmd
 
 
+# ── Options ──────────────────────────────────────────────────────────────
+
+
+class TestG718Options:
+    def test_encode_defaults(self) -> None:
+        opts = G718EncodeOptions(bitrate=32.0)
+        assert opts.bitrate == 32.0
+        assert opts.sample_rate is None
+
+    def test_encode_with_sample_rate(self) -> None:
+        opts = G718EncodeOptions(bitrate=24.0, sample_rate=8000)
+        assert opts.sample_rate == 8000
+
+    def test_decode_defaults(self) -> None:
+        opts = G718DecodeOptions()
+        assert opts.sample_rate is None
+
+    def test_frozen(self) -> None:
+        opts = G718EncodeOptions(bitrate=32.0)
+        with pytest.raises(AttributeError):
+            opts.bitrate = 24.0  # type: ignore[misc]
+
+
 # ── Encode auto-output ───────────────────────────────────────────────────
 
 
@@ -171,24 +188,6 @@ def test_g718_decode_auto_output_extension(codec: G718Codec, tmp_dir: Path) -> N
         assert output.suffix == ".wav"
 
 
-# ── Options ──────────────────────────────────────────────────────────────
-
-
-class TestG718Options:
-    def test_encode_defaults(self) -> None:
-        opts = G718EncodeOptions(bitrate=32.0)
-        assert opts.bitrate == 32.0
-        assert opts.sample_rate is None
-
-    def test_encode_with_sample_rate(self) -> None:
-        opts = G718EncodeOptions(bitrate=24.0, sample_rate=8000)
-        assert opts.sample_rate == 8000
-
-    def test_decode_defaults(self) -> None:
-        opts = G718DecodeOptions()
-        assert opts.sample_rate is None
-
-    def test_frozen(self) -> None:
-        opts = G718EncodeOptions(bitrate=32.0)
-        with pytest.raises(AttributeError):
-            opts.bitrate = 24.0  # type: ignore[misc]
+@pytest.fixture
+def codec() -> G718Codec:
+    return G718Codec()

@@ -15,30 +15,6 @@ from audio_codecs_suite.exceptions import AudioFormatError, CodecError, CodecNot
 from audio_codecs_suite.setup.platform import exe_name
 
 
-@pytest.fixture
-def sbc(tmp_dir: Path) -> SBCCodec:
-    """SBC codec with fake bin directory."""
-    config = CodecConfig(cache_dir=tmp_dir / "cache")
-    codec = SBCCodec(config=config)
-    # Create fake encoder/decoder
-    codec._bin_dir.mkdir(parents=True, exist_ok=True)
-    (codec._bin_dir / exe_name("esbc")).write_text("#!/bin/sh\ntouch $2")
-    (codec._bin_dir / exe_name("dsbc")).write_text("#!/bin/sh\ntouch $2")
-    return codec
-
-
-@pytest.fixture
-def wav_file(tmp_dir: Path) -> Path:
-    """Minimal WAV file."""
-    wav = tmp_dir / "test.wav"
-    with wave.open(str(wav), "w") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(16000)
-        wf.writeframes(b"\x00\x00" * 160)
-    return wav
-
-
 class TestSBCBitpoolMapping:
     def test_known_bitrates(self) -> None:
         assert _bitrate_to_bitpool(64.0) == 26
@@ -97,7 +73,7 @@ class TestSBCEncode:
 
         mock_run.side_effect = _side_effect
         # sample_rate in options is informational; encoder reads it from WAV header
-        sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0, sample_rate=48000), output_file=out)
+        sbc.encode(wav_file, SBCEncodeOptions(bitrate=64.0, sample_rate=48000), output_file=out)
         cmd = mock_run.call_args[0][0]
         assert "-b" in cmd  # bitpool always present
 
@@ -107,7 +83,7 @@ class TestSBCEncode:
             Path(cmd[2]).write_bytes(b"\x00" * 100)
 
         mock_run.side_effect = _side_effect
-        result = sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0))
+        result = sbc.encode(wav_file, SBCEncodeOptions(bitrate=64.0))
         assert result.suffix == ".sbc"
 
     @patch("audio_codecs_suite.codecs.sbc.run_codec_command")
@@ -115,7 +91,7 @@ class TestSBCEncode:
         mock_run.return_value = None  # subprocess runs but no output created
 
         with pytest.raises(CodecError, match="no output"):
-            sbc.encode(wav_file, SBCEncodeOptions(bitrate=128.0), output_file=tmp_dir / "missing.sbc")
+            sbc.encode(wav_file, SBCEncodeOptions(bitrate=64.0), output_file=tmp_dir / "missing.sbc")
 
 
 class TestSBCDecode:
@@ -176,3 +152,27 @@ class TestSBCProperties:
 
     def test_extension(self) -> None:
         assert SBCCodec.default_extension == ".sbc"
+
+
+@pytest.fixture
+def sbc(tmp_dir: Path) -> SBCCodec:
+    """SBC codec with fake bin directory."""
+    config = CodecConfig(cache_dir=tmp_dir / "cache")
+    codec = SBCCodec(config=config)
+    # Create fake encoder/decoder
+    codec._bin_dir.mkdir(parents=True, exist_ok=True)
+    (codec._bin_dir / exe_name("esbc")).write_text("#!/bin/sh\ntouch $2")
+    (codec._bin_dir / exe_name("dsbc")).write_text("#!/bin/sh\ntouch $2")
+    return codec
+
+
+@pytest.fixture
+def wav_file(tmp_dir: Path) -> Path:
+    """Minimal WAV file."""
+    wav = tmp_dir / "test.wav"
+    with wave.open(str(wav), "w") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(b"\x00\x00" * 160)
+    return wav

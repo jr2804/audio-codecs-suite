@@ -259,6 +259,39 @@ _SHIMS: list[tuple[str, str, str]] = [
 ]
 
 
+def prepend_shims_to_path() -> Path:
+    """Add the shim directory to the front of ``os.environ['PATH']``.
+
+    Returns:
+        The shim directory (also returned by :func:`ensure_shims`).
+    """
+    d = ensure_shims()
+    cur = os.environ.get("PATH", "")
+    sep = ";" if sys.platform == "win32" else ":"
+    if str(d) not in cur.split(sep):
+        os.environ["PATH"] = f"{d}{sep}{cur}"
+    return d
+
+
+def ensure_shims() -> Path:
+    """Compile the POSIX shims if they are not already present.
+
+    Returns:
+        Directory containing the shim executables (suitable for
+        prepending to ``PATH``).
+    """
+    if sys.platform != "win32":
+        return Path()
+
+    d = _shim_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    for exe_name, name, source in _SHIMS:
+        dst = d / exe_name
+        if not dst.is_file():
+            _compile(name, source, dst)
+    return d
+
+
 def _shim_dir() -> Path:
     """Return the directory where the compiled shim binaries are cached."""
     return CodecConfig().cache_dir / "_shims"
@@ -298,36 +331,3 @@ def _compile(name: str, source: str, dst: Path) -> None:
             name,
             f"Shim build failed: {result.stderr or result.stdout}",
         )
-
-
-def ensure_shims() -> Path:
-    """Compile the POSIX shims if they are not already present.
-
-    Returns:
-        Directory containing the shim executables (suitable for
-        prepending to ``PATH``).
-    """
-    if sys.platform != "win32":
-        return Path()
-
-    d = _shim_dir()
-    d.mkdir(parents=True, exist_ok=True)
-    for exe_name, name, source in _SHIMS:
-        dst = d / exe_name
-        if not dst.is_file():
-            _compile(name, source, dst)
-    return d
-
-
-def prepend_shims_to_path() -> Path:
-    """Add the shim directory to the front of ``os.environ['PATH']``.
-
-    Returns:
-        The shim directory (also returned by :func:`ensure_shims`).
-    """
-    d = ensure_shims()
-    cur = os.environ.get("PATH", "")
-    sep = ";" if sys.platform == "win32" else ":"
-    if str(d) not in cur.split(sep):
-        os.environ["PATH"] = f"{d}{sep}{cur}"
-    return d
