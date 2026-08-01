@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from audio_codecs_suite.config import CodecConfig
 
 
@@ -14,6 +12,7 @@ class TestCodecConfig:
 
     def test_default_cache_dir(self) -> None:
         config = CodecConfig()
+        assert config.cache_dir is not None
         assert config.cache_dir.name == "audio-codecs-suite"
         assert ".cache" in str(config.cache_dir)
 
@@ -27,14 +26,16 @@ class TestCodecConfig:
             temp_dir=tmp_dir / "cache" / "tmp",
         )
         config.ensure_dirs()
+        assert config.cache_dir is not None
+        assert config.temp_dir is not None
         assert config.cache_dir.is_dir()
         assert config.temp_dir.is_dir()
 
-    def test_frozen(self) -> None:
+    def test_post_init_resolves_defaults(self) -> None:
         config = CodecConfig()
-        # Should not be able to set attributes
-        with pytest.raises(AttributeError):
-            config.cache_dir = Path("/other")  # type: ignore[misc]
+        assert config.cache_dir is not None
+        assert config.temp_dir is not None
+        assert config.temp_dir == config.cache_dir / "tmp"
 
     def test_keep_temp_default(self) -> None:
         config = CodecConfig()
