@@ -53,3 +53,7 @@ skills-lock.json
 .claude/
 CLAUDE.md
 config.log
+
+# other files
+*.log
+nul
