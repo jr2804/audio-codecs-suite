@@ -15,6 +15,7 @@ from audio_codecs_suite.core.codec import ChannelRange, FormatMode
 from audio_codecs_suite.core.options import EVSDecodeOptions, EVSEncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
+from audio_codecs_suite.exceptions import CodecError
 
 # Sample rate → kHz flag for EVS CLI
 _SR_TO_KHZ: dict[int, int] = {
@@ -52,6 +53,18 @@ _KBPS_TO_BPS: dict[float, int] = {
 }
 
 _VALID_MAX_BANDWIDTHS = frozenset({"NB", "WB", "SWB", "FB"})
+
+# Bandwidth implied by sample rate (3GPP TS 26.442 Table 5.1).
+# EVS auto-selects the widest bandwidth the sample rate can carry.
+_SR_TO_BANDWIDTH: dict[int, str] = {
+    8000: "NB",
+    16000: "WB",
+    32000: "SWB",
+    48000: "FB",
+}
+
+# Bandwidth ranking — higher index = wider band.
+_BW_ORDER: dict[str, int] = {"NB": 0, "WB": 1, "SWB": 2, "FB": 3}
 
 
 @registry.register
@@ -95,17 +108,89 @@ class EVSCodec(SubprocessCodec):
     DecodeOptions = EVSDecodeOptions
 
     channels: ClassVar[ChannelRange] = ChannelRange(1, 1)
+    # EVS bandwidth → sample rate is fixed by the spec:
+    #   NB=8kHz, WB=16kHz, SWB=32kHz, FB=48kHz.
+    # Bitrate availability expands with bandwidth.  AMR-WB IO rates
+    # (6.6–23.85) are valid in NB and WB only (source: 3GPP TS 26.443).
+    _AMR_WB_IO_BITRATES: ClassVar[tuple[float, ...]] = (
+        6.6,
+        8.85,
+        12.65,
+        14.25,
+        15.85,
+        18.25,
+        19.85,
+        23.05,
+        23.85,
+    )
     format_modes: ClassVar[tuple[FormatMode, ...]] = (
-        FormatMode("nb", "Narrowband (NB)"),
-        FormatMode("wb", "Wideband (WB)"),
-        FormatMode("swb", "Super Wideband (SWB)"),
-        FormatMode("fb", "Fullband (FB)"),
-        FormatMode("amr_wb_io", "AMR-WB IO"),
+        FormatMode(
+            "nb",
+            "Narrowband (NB)",
+            bitrates=(5.9, 7.2, 8.0, 9.6, 13.2, 16.4, 24.4, *_AMR_WB_IO_BITRATES),
+        ),
+        FormatMode(
+            "wb",
+            "Wideband (WB)",
+            bitrates=(5.9, 7.2, 8.0, 9.6, 13.2, 16.4, 24.4, *_AMR_WB_IO_BITRATES),
+        ),
+        FormatMode(
+            "swb",
+            "Super Wideband (SWB)",
+            bitrates=(5.9, 7.2, 8.0, 9.6, 13.2, 16.4, 24.4, 32.0, 48.0),
+        ),
+        FormatMode(
+            "fb",
+            "Fullband (FB)",
+            bitrates=(5.9, 7.2, 8.0, 9.6, 13.2, 16.4, 24.4, 32.0, 48.0, 64.0, 96.0, 128.0),
+        ),
+        FormatMode(
+            "amr_wb_io",
+            "AMR-WB IO",
+            bitrates=_AMR_WB_IO_BITRATES,
+        ),
     )
 
     encoder_bin: ClassVar[str] = "EVS_cod"
     decoder_bin: ClassVar[str] = "EVS_dec"
     default_extension: ClassVar[str] = ".evs"
+
+    def validate_options(self, opts: EVSEncodeOptions) -> None:
+        """Validate bitrate/bandwidth/sample-rate consistency for EVS.
+
+        EVS bandwidth is bounded by sample rate (NB=8, WB=16, SWB=32, FB=48 kHz).
+        The effective bandwidth is ``min(max_bandwidth, sample_rate_bandwidth)``.
+        The bitrate must be valid for that effective bandwidth.
+        Bitrate 5.9 kbps requires DTX mode.
+        """
+        sr = opts.sample_rate or self.sample_rate
+        sr_bw = _SR_TO_BANDWIDTH.get(sr)
+        if sr_bw is None:
+            return  # let validate_sample_rate handle unknown rates
+
+        if opts.max_bandwidth is not None:
+            req_bw = opts.max_bandwidth.upper()
+            if req_bw not in _VALID_MAX_BANDWIDTHS:
+                msg = f"Invalid max_bandwidth '{req_bw}'. Must be one of {sorted(_VALID_MAX_BANDWIDTHS)}"
+                raise ValueError(msg)
+            # max_bandwidth cannot exceed what the sample rate can carry.
+            if _BW_ORDER[req_bw] > _BW_ORDER[sr_bw]:
+                msg = f"max_bandwidth {req_bw} exceeds bandwidth {sr_bw} implied by sample rate {sr} Hz"
+                raise CodecError(msg)
+            effective_bw = req_bw
+        else:
+            effective_bw = sr_bw
+
+        # Find the FormatMode for the effective bandwidth and check bitrate.
+        mode = next((m for m in self.format_modes if m.name == effective_bw.lower()), None)
+        if mode is not None and mode.bitrates is not None and opts.bitrate not in mode.bitrates:
+            msg = f"Bitrate {opts.bitrate} kbps not valid for {effective_bw} bandwidth ({sr} Hz). Valid: {mode.bitrates}"
+            raise CodecError(msg)
+
+        # 5.9 kbps is a DTX-only source-coding rate.
+        if opts.bitrate == 5.9 and not opts.dtx:
+            msg = "EVS 5.9 kbps requires DTX mode (set opts.dtx=True)"
+            raise CodecError(msg)
 
     @override
     def encode_args(
@@ -115,6 +200,7 @@ class EVSCodec(SubprocessCodec):
         output: Path,
     ) -> list[str]:
         """Build EVS encode command with DTX/bandwidth/VoIP options."""
+        self.validate_options(opts)
         bps = _KBPS_TO_BPS[opts.bitrate]
         khz = _SR_TO_KHZ.get(opts.sample_rate or self.sample_rate, 16)
 
@@ -128,9 +214,6 @@ class EVSCodec(SubprocessCodec):
 
         if opts.max_bandwidth is not None:
             bw = opts.max_bandwidth.upper()
-            if bw not in _VALID_MAX_BANDWIDTHS:
-                msg = f"Invalid max_bandwidth '{bw}'. Must be one of {sorted(_VALID_MAX_BANDWIDTHS)}"
-                raise ValueError(msg)
             cmd.extend(["-max_band", bw])
 
         if opts.voip_mode:

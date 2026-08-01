@@ -20,9 +20,11 @@ tests live here in `tests/`.
 - **100% coverage required** — `mise test` enforces it.
 - **Smoke/integration tests skip when reference binaries are missing** — they
   build/download on demand via the setup layer; never assume binaries exist in CI.
-- **`xfail` over silent skips** for known codec/bitrate limitations — the
-  planned migration of `_get_skip_bitrates()` (see root POLICIES pre-existing
-  warnings) will convert skip lists to xfail markers.
+- **Runtime validation replaces xfail lists** — codecs validate bitrate/
+sample-rate/bandwidth consistency in `encode_args()` or `encode()` and raise
+`CodecError` *before* invoking the encoder. The test suite iterates
+`format_modes` (or `supported_bitrates`) and tests every valid combination;
+there are no xfail markers for bitrate/bandwidth conflicts anymore.
 - **One test file per codec concern** in `tests/` (e.g. `test_evs.py`,
   `test_opus_codec.py`); codec orchestration unit tests stay co-located.
 

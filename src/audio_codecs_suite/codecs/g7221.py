@@ -30,25 +30,7 @@ from audio_codecs_suite.core.codec import ChannelRange, FormatMode
 from audio_codecs_suite.core.options import G7221DecodeOptions, G7221EncodeOptions
 from audio_codecs_suite.core.registry import registry
 from audio_codecs_suite.core.subprocess_codec import SubprocessCodec
-
-
-def _sidecar_file(encoded: Path) -> Path:
-    """Return the sidecar metadata path for an encoded file."""
-    return encoded.with_suffix(encoded.suffix + ".json")
-
-
-def _write_sidecar(encoded: Path, bitrate_kbps: float, bandwidth: int) -> None:
-    """Write encode metadata sidecar for decode-time recovery."""
-    data = {"bitrate_kbps": bitrate_kbps, "bandwidth": bandwidth}
-    _sidecar_file(encoded).write_text(json.dumps(data))
-
-
-def _read_sidecar(encoded: Path) -> dict:
-    """Read encode metadata sidecar."""
-    sc = _sidecar_file(encoded)
-    if sc.is_file():
-        return json.loads(sc.read_text())
-    return {}
+from audio_codecs_suite.exceptions import CodecError
 
 
 @registry.register
@@ -88,6 +70,19 @@ class G7221Codec(SubprocessCodec):
     )
 
     @override
+    def validate_options(self, opts: G7221EncodeOptions) -> None:
+        """Validate bitrate against the selected bandwidth mode.
+
+        G.722.1 7 kHz mode (bandwidth=7000) supports 24 and 32 kbps.
+        G.722.1 14 kHz Annex C mode (bandwidth=14000) supports 24, 32, and 48 kbps.
+        """
+        bw_mode = "14khz" if opts.bandwidth == 14000 else "7khz"
+        mode = next((m for m in self.format_modes if m.name == bw_mode), None)
+        if mode is not None and mode.bitrates is not None and opts.bitrate not in mode.bitrates:
+            msg = f"Bitrate {opts.bitrate} kbps not valid for G.722.1 {bw_mode} mode (bandwidth={opts.bandwidth} Hz). Valid: {mode.bitrates}"
+            raise CodecError(msg)
+
+    @override
     def encode_args(
         self,
         opts: G7221EncodeOptions,
@@ -95,6 +90,7 @@ class G7221Codec(SubprocessCodec):
         output: Path,
     ) -> list[str]:
         """Build G.722.1 encode command."""
+        self.validate_options(opts)
         bitrate_bps = int(opts.bitrate * 1000)
         return [
             str(self._encoder_file()),
@@ -200,3 +196,22 @@ class G7221Codec(SubprocessCodec):
     def _decode_sample_rate(self, opts: G7221DecodeOptions) -> int:  # type: ignore[override]
         """Return decode sample rate — always 16kHz (overridden per-call in decode via sidecar)."""
         return 16000
+
+
+def _write_sidecar(encoded: Path, bitrate_kbps: float, bandwidth: int) -> None:
+    """Write encode metadata sidecar for decode-time recovery."""
+    data = {"bitrate_kbps": bitrate_kbps, "bandwidth": bandwidth}
+    _sidecar_file(encoded).write_text(json.dumps(data))
+
+
+def _read_sidecar(encoded: Path) -> dict:
+    """Read encode metadata sidecar."""
+    sc = _sidecar_file(encoded)
+    if sc.is_file():
+        return json.loads(sc.read_text())
+    return {}
+
+
+def _sidecar_file(encoded: Path) -> Path:
+    """Return the sidecar metadata path for an encoded file."""
+    return encoded.with_suffix(encoded.suffix + ".json")

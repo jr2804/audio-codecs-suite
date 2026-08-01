@@ -56,6 +56,17 @@ class LC3PlusCodec(CodecProtocol):
 
     channels: ClassVar[ChannelRange] = ChannelRange(1, 2)
 
+    # LC3plus maximum bitrate per sample rate (ETSI TS 103 634).
+    # At 8 kHz the frame size envelope limits bitrate to 64 kbps.
+    _MAX_BITRATE_BY_SR: ClassVar[dict[int, float]] = {
+        8000: 64.0,
+        16000: 96.0,
+        24000: 128.0,
+        32000: 128.0,
+        44100: 128.0,
+        48000: 128.0,
+    }
+
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         self._bin_dir = self._config.cache_dir / self.name / "bin"
@@ -72,6 +83,13 @@ class LC3PlusCodec(CodecProtocol):
             raise CodecNotInstalledError(self.name)
 
         self.validate_bitrate(opts.bitrate)
+
+        # Validate bitrate against sample rate (LC3plus frame size envelope).
+        sr = opts.sample_rate or self.supported_sample_rates[0]
+        max_br = self._MAX_BITRATE_BY_SR.get(sr)
+        if max_br is not None and opts.bitrate > max_br:
+            msg = f"LC3plus bitrate {opts.bitrate} kbps exceeds maximum {max_br} kbps for sample rate {sr} Hz"
+            raise CodecError(msg)
 
         if not input_file.is_file():
             raise AudioFormatError(str(input_file), "Input file not found")

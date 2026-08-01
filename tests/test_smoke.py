@@ -19,6 +19,7 @@ To run with a specific codec:
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import numpy as np
@@ -78,48 +79,29 @@ _DURATION_TOLERANCE_SEC = 0.2  # 200 ms
 _DLL_NOT_FOUND_EXIT = -1073741515  # 0xC0000135 STATUS_DLL_NOT_FOUND
 
 
-def _is_dll_not_found(exc: CodecError) -> bool:
-    """Check if a CodecError was caused by a missing DLL."""
-    return f"exit {_DLL_NOT_FOUND_EXIT}" in str(exc)
+# ── Default bitrate roundtrip — all codecs ────────────────────────────────
 
-
-# ── Helpers ───────────────────────────────────────────────────────────────
-
-
-def _generate_test_signal(
-    tmp_dir: Path,
-    sample_rate: int,
-    channels: int = 1,
-    duration: float = _SIGNAL_DURATION,
-) -> Path:
-    """Generate a sine-wave WAV file for testing."""
-    path = tmp_dir / f"input_{sample_rate}hz_{channels}ch.wav"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    n_samples = int(sample_rate * duration)
-    t = np.linspace(0, duration, n_samples, endpoint=False)
-    mono = (_SIGNAL_AMPLITUDE * np.sin(2 * np.pi * _SIGNAL_FREQ * t)).astype(np.float64)
-
-    data = mono if channels == 1 else np.column_stack([mono] * channels)
-
-    sf.write(str(path), data, sample_rate)
-    return path
-
-
-def _assert_valid_roundtrip(
-    input_file: Path,
-    decoded_file: Path,
-    tolerance: float = _DURATION_TOLERANCE_SEC,
-) -> None:
-    """Verify decoded output exists, is valid audio, duration is within tolerance."""
-    assert decoded_file.is_file(), f"Decoded output not found: {decoded_file}"
-
-    info_in = read_audio_info(input_file)
-    info_out = read_audio_info(decoded_file)
-
-    duration_diff = abs(info_out.duration - info_in.duration)
-    assert duration_diff <= tolerance, (
-        f"Duration mismatch: input={info_in.duration:.3f}s, output={info_out.duration:.3f}s, diff={duration_diff:.3f}s > {tolerance}s"
-    )
+_CODEC_NAMES = (
+    "amr",
+    "amr_wb",
+    "codec2",
+    "evs",
+    "g722",
+    "g718",
+    "g719",
+    "g7221",
+    "g723",
+    "g726",
+    "g729",
+    "g7291",
+    "imbe",
+    "ivas",
+    "lc3",
+    "lc3plus",
+    "mp3",
+    "opus",
+    "sbc",
+)
 
 
 def _roundtrip_at_bitrate(
@@ -154,60 +136,6 @@ def _roundtrip_at_bitrate(
     _assert_valid_roundtrip(input_file, decoded)
 
 
-# ── Codec imports (lazy to avoid import errors with missing binaries) ─────
-
-
-def _get_codec(name: str) -> type:
-    """Import and return a codec class by name."""
-    import_map = {
-        "amr": AMRCodec,
-        "amr_wb": AMRWBCodec,
-        "codec2": Codec2Codec,
-        "evs": EVSCodec,
-        "g722": G722Codec,
-        "g718": G718Codec,
-        "g719": G719Codec,
-        "g7221": G7221Codec,
-        "g723": G723Codec,
-        "g726": G726Codec,
-        "g729": G729Codec,
-        "g7291": G729_1Codec,
-        "imbe": IMBECodec,
-        "ivas": IVASCodec,
-        "lc3": LC3Codec,
-        "lc3plus": LC3PlusCodec,
-        "mp3": MP3Codec,
-        "opus": OpusCodec,
-        "sbc": SBCCodec,
-    }
-    return import_map[name]
-
-
-# ── Default bitrate roundtrip — all codecs ────────────────────────────────
-
-_CODEC_NAMES = (
-    "amr",
-    "amr_wb",
-    "codec2",
-    "evs",
-    "g722",
-    "g718",
-    "g719",
-    "g7221",
-    "g723",
-    "g726",
-    "g729",
-    "g7291",
-    "imbe",
-    "ivas",
-    "lc3",
-    "lc3plus",
-    "mp3",
-    "opus",
-    "sbc",
-)
-
-
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
 def test_default_bitrate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     """Each codec: encode → decode at default bitrate, verify output."""
@@ -237,72 +165,159 @@ def test_default_bitrate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     _assert_valid_roundtrip(input_file, decoded)
 
 
+def _is_dll_not_found(exc: CodecError) -> bool:
+    """Check if a CodecError was caused by a missing DLL."""
+    return f"exit {_DLL_NOT_FOUND_EXIT}" in str(exc)
+
+
 # ── All-bitrates roundtrip — all codecs ───────────────────────────────────
-
-
-_XFAIL_BITRATES: dict[str, dict[float, str]] = {
-    "evs": {
-        5.9: "EVS 5.9kbps requires DTX mode",
-        32.0: "EVS 32kbps requires SWB bandwidth at 8kHz NB",
-        48.0: "EVS 48kbps requires SWB bandwidth at 8kHz NB",
-        64.0: "EVS 64kbps requires FB bandwidth at 8kHz NB",
-        96.0: "EVS 96kbps requires FB bandwidth at 8kHz NB",
-        128.0: "EVS 128kbps requires FB bandwidth at 8kHz NB",
-    },
-    "lc3plus": {
-        128.0: "LC3plus 128kbps too high for 8kHz (first supported sample rate)",
-    },
-    "sbc": {
-        345.0: "SBC 345kbps (bitpool 128) invalid at 16kHz",
-    },
-    "g7221": {
-        48.0: "G.722.1 48kbps only valid for 14kHz Annex C mode",
-    },
-    "ivas": {
-        5.9: "IVAS 5.9kbps mono requires DTX",
-        32.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        48.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        64.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        80.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        96.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        128.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        160.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        192.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        256.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        384.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-        512.0: "IVAS mono: only EVS primary bitrates 5.9-24.4 valid",
-    },
-}
 
 
 @pytest.mark.parametrize("codec_name", _CODEC_NAMES)
 def test_all_bitrates_roundtrip(tmp_dir: Path, codec_name: str) -> None:
-    """Each codec: roundtrip at every supported bitrate."""
+    """Each codec: roundtrip at every valid (bitrate, mode) combination.
+
+    For codecs with ``format_modes`` that declare per-mode ``bitrates``,
+    iterate each mode with a representative sample rate and channel count.
+    For codecs with sample-rate-dependent bitrate limits but no format_modes
+    (LC3plus), iterate each sample rate.
+    For others, iterate the flat ``supported_bitrates`` list.
+    """
     codec_cls = _get_codec(codec_name)
     codec = codec_cls()
     if not codec.is_installed:
         pytest.skip(f"{codec_name} not installed")
 
-    xfail_bitrates = _XFAIL_BITRATES.get(codec_name, {})
+    combos = _build_test_combos(codec, codec_name)
+    assert combos, f"{codec_name}: no valid (mode, bitrate) combinations to test"
 
-    sr = codec.supported_sample_rates[0]
-    input_file = _generate_test_signal(tmp_dir / "in", sr)
-
-    for bitrate in codec.supported_bitrates:
-        if bitrate in xfail_bitrates:
-            pytest.xfail(xfail_bitrates[bitrate])
-
-        bitrate_dir = tmp_dir / f"br_{bitrate}"
+    for mode_name, bitrate, sr, channels in combos:
+        opts = _build_roundtrip_opts(codec, codec_name, (mode_name, bitrate, sr, channels))
+        bitrate_dir = tmp_dir / f"{mode_name or 'default'}_{bitrate}_{sr}"
         bitrate_dir.mkdir(exist_ok=True)
+        input_file = _generate_test_signal(bitrate_dir / "in", sr, channels=channels)
 
-        opts = codec.EncodeOptions(bitrate=bitrate)
         encoded = codec.encode(input_file, opts, bitrate_dir / "encoded.bin")
         assert encoded.is_file(), f"{codec_name} encode failed at {bitrate} kbps"
 
-        # Pass bitrate to decode for codecs that need mode info (e.g. Codec2)
-        decode_opts = codec.DecodeOptions(bitrate=bitrate) if hasattr(codec.DecodeOptions, "bitrate") else None
+        decode_opts = _build_decode_opts(codec, codec_name, (mode_name, bitrate, channels))
         decoded = codec.decode(encoded, bitrate_dir / "decoded.wav", opts=decode_opts)
         _assert_valid_roundtrip(input_file, decoded)
+
+
+def _build_decode_opts(codec: object, codec_name: str, combo: tuple[str | None, float, int]) -> object | None:
+    """Build decode options appropriate for the encode mode."""
+    mode_name, bitrate, channels = combo
+    if codec_name == "ivas" and mode_name is not None:
+        output_conf = _get_output_config_for_format(mode_name, channels)
+        return codec.DecodeOptions(output_config=output_conf)  # type: ignore[attr-defined]
+    if hasattr(codec.DecodeOptions, "bitrate"):  # type: ignore[attr-defined]
+        return codec.DecodeOptions(bitrate=bitrate)  # type: ignore[attr-defined]
+    return None
+
+
+def _build_test_combos(codec: object, codec_name: str) -> list[tuple[str | None, float, int, int]]:
+    """Build the list of (mode, bitrate, sample_rate, channels) combos to test."""
+    combos: list[tuple[str | None, float, int, int]] = []
+    fmt_modes = getattr(codec, "format_modes", ())
+    srs = codec.supported_sample_rates  # type: ignore[attr-defined]
+
+    # Codecs with per-mode bitrates: iterate modes with a representative sr/ch.
+    if fmt_modes:
+        for mode in fmt_modes:
+            if mode.bitrates is None:
+                continue
+            if getattr(mode.metadata, "name", "NONE") == "REQUIRED":
+                continue  # metadata-requiring modes can't be auto-tested
+            for bitrate in mode.bitrates:
+                sr, channels = _representative_sr_ch(codec_name, mode.name, bitrate, srs)
+                combos.append((mode.name, bitrate, sr, channels))
+        if combos:
+            return combos
+
+    # Codecs without format_modes: iterate sample rates for sample-rate-sensitive
+    # codecs, else use the first sample rate.
+    if codec_name == "lc3plus":
+        for sr in srs:
+            max_br = codec._MAX_BITRATE_BY_SR.get(sr, 128.0)  # type: ignore[attr-defined]
+            for bitrate in codec.supported_bitrates:  # type: ignore[attr-defined]
+                if bitrate <= max_br:
+                    combos.append((None, bitrate, sr, 1))
+        return combos
+
+    # Default: flat bitrate list at first sample rate.
+    for bitrate in codec.supported_bitrates:  # type: ignore[attr-defined]
+        combos.append((None, bitrate, srs[0], 1))
+    return combos
+
+
+def _representative_sr_ch(codec_name: str, mode_name: str, bitrate: float, srs: tuple[int, ...]) -> tuple[int, int]:
+    """Return (sample_rate, channels) for a mode/bitrate combo."""
+    # EVS bandwidth ↔ sample rate is fixed: NB=8, WB=16, SWB=32, FB=48.
+    evs_sr = {"nb": 8000, "wb": 16000, "swb": 32000, "fb": 48000}.get(mode_name, srs[0])
+    # IVAS always uses 48 kHz; channels depend on mode.
+    ivas_ch = {"mono": 1, "stereo": 2, "sba": 4, "masa": 2, "mc": 6}.get(mode_name, 1)
+
+    configs: dict[str, tuple[int, int]] = {
+        "evs": (evs_sr, 1),
+        "g7221": (32000 if mode_name == "14khz" else 16000, 1),
+        "ivas": (48000, ivas_ch),
+        "sbc": _sbc_sr_ch(mode_name, bitrate, srs),
+    }
+    return configs.get(codec_name, (srs[0], 1))
+
+
+def _sbc_sr_ch(mode_name: str, bitrate: float, srs: tuple[int, ...]) -> tuple[int, int]:
+    """Return (sample_rate, channels) for an SBC mode/bitrate combo."""
+    if mode_name == "msbc":
+        return 16000, 1
+    if bitrate == 345.0:
+        return 48000, 2
+    return srs[0], 1
+
+
+def _build_roundtrip_opts(
+    codec: object,
+    codec_name: str,
+    combo: tuple[str | None, float, int, int],
+) -> object:
+    """Build encode options for a (mode, bitrate, sr, channels) combo."""
+    mode_name, bitrate, sr, channels = combo
+    opts_kwargs: dict[str, object] = {"bitrate": bitrate}
+    # Only include sample_rate if the option type accepts it.
+    if _opts_accepts_field(codec, "sample_rate"):  # type: ignore[arg-type]
+        opts_kwargs["sample_rate"] = sr
+
+    if codec_name == "evs":
+        bw_map = {"nb": "NB", "wb": "WB", "swb": "SWB", "fb": "FB"}
+        if mode_name in bw_map:
+            opts_kwargs["max_bandwidth"] = bw_map[mode_name]
+        if bitrate == 5.9:
+            opts_kwargs["dtx"] = True
+    elif codec_name == "ivas":
+        if mode_name:
+            opts_kwargs["audio_format"] = mode_name
+        if bitrate == 5.9:
+            opts_kwargs["dtx"] = True
+        # SBA needs an explicit HOA order matching channel count.
+        if mode_name == "sba":
+            opts_kwargs["sba_order"] = {4: 1, 9: 2, 16: 3}.get(channels, 1)
+        # MC needs an explicit layout matching channel count.
+        if mode_name == "mc":
+            opts_kwargs["mc_config"] = {6: "5_1", 8: "7_1", 10: "5_1_4", 12: "7_1_4"}.get(channels, "5_1")
+    elif codec_name == "g7221":
+        opts_kwargs["bandwidth"] = 14000 if mode_name == "14khz" else 7000
+    elif codec_name == "sbc":
+        if mode_name == "msbc":
+            opts_kwargs["msbc"] = True
+
+    return codec.EncodeOptions(**opts_kwargs)  # type: ignore[attr-defined]
+
+
+def _opts_accepts_field(codec: object, field_name: str) -> bool:
+    """Check if the codec's EncodeOptions dataclass has a field."""
+    fields = dataclasses.fields(codec.EncodeOptions)  # type: ignore[arg-type]
+    return any(f.name == field_name for f in fields)
 
 
 # ── Multi sample rate roundtrip ───────────────────────────────────────────
@@ -336,6 +351,35 @@ def test_multi_sample_rate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
         encoded = codec.encode(input_file, opts, sr_dir / "encoded.bin")
         decoded = codec.decode(encoded, sr_dir / "decoded.wav")
         _assert_valid_roundtrip(input_file, decoded)
+
+
+# ── Codec imports (lazy to avoid import errors with missing binaries) ─────
+
+
+def _get_codec(name: str) -> type:
+    """Import and return a codec class by name."""
+    import_map = {
+        "amr": AMRCodec,
+        "amr_wb": AMRWBCodec,
+        "codec2": Codec2Codec,
+        "evs": EVSCodec,
+        "g722": G722Codec,
+        "g718": G718Codec,
+        "g719": G719Codec,
+        "g7221": G7221Codec,
+        "g723": G723Codec,
+        "g726": G726Codec,
+        "g729": G729Codec,
+        "g7291": G729_1Codec,
+        "imbe": IMBECodec,
+        "ivas": IVASCodec,
+        "lc3": LC3Codec,
+        "lc3plus": LC3PlusCodec,
+        "mp3": MP3Codec,
+        "opus": OpusCodec,
+        "sbc": SBCCodec,
+    }
+    return import_map[name]
 
 
 # ── Multi-channel roundtrip (Opus, SBC) ───────────────────────────────────
@@ -414,7 +458,7 @@ def test_lc3plus_frame_durations(tmp_dir: Path, frame_ms: float) -> None:
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
-    opts = LC3PlusEncodeOptions(bitrate=64.0, frame_duration_ms=frame_ms)
+    opts = LC3PlusEncodeOptions(bitrate=64.0, frame_duration_ms=frame_ms, sample_rate=sr)
     encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{frame_ms}ms.lc3")
     decoded = codec.decode(encoded, tmp_dir / f"decoded_{frame_ms}ms.wav")
     _assert_valid_roundtrip(input_file, decoded)
@@ -430,7 +474,7 @@ def test_lc3plus_short_frame_durations(tmp_dir: Path, frame_ms: float) -> None:
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
     # 1.25ms frame — use max supported bitrate
-    opts = LC3PlusEncodeOptions(bitrate=128.0, frame_duration_ms=frame_ms)
+    opts = LC3PlusEncodeOptions(bitrate=128.0, frame_duration_ms=frame_ms, sample_rate=sr)
     encoded = codec.encode(input_file, opts, tmp_dir / f"encoded_{frame_ms}ms.lc3")
     decoded = codec.decode(encoded, tmp_dir / f"decoded_{frame_ms}ms.wav")
     _assert_valid_roundtrip(input_file, decoded)
@@ -731,19 +775,6 @@ def test_opus_all_bitrates(tmp_dir: Path, bitrate: float) -> None:
     _assert_valid_roundtrip(input_file, decoded)
 
 
-# ─── Multi-channel codec roundtrip tests ────────────────────────────────
-# These verify that channel counts are correctly handled per format mode.
-# Same-format roundtrips: all valid bitrates tested.
-# Cross-format decoding: default bitrate only (separate test suites cover
-# full cross-format matrix).
-
-
-def _assert_channel_count(wav_file: Path, expected_channels: int) -> None:
-    """Verify WAV file has expected channel count."""
-    info = sf.info(str(wav_file))
-    assert info.channels == expected_channels, f"Expected {expected_channels} channels, got {info.channels} in {wav_file}"
-
-
 # ── Opus: channel sweep (same-format) ───────────────────────────────────
 # Note: opusenc/opusdec support up to 255 channels, but opusdec defaults to
 # stereo output unless channel mapping is explicitly configured. We test 1-2
@@ -842,6 +873,19 @@ def test_ivas_same_format_roundtrip(tmp_dir: Path, format_mode: str, channels: i
     decoded = codec.decode(encoded, tmp_dir / f"dec_{format_mode}_{bitrate}.wav", opts=decode_opts)
     _assert_valid_roundtrip(input_file, decoded)
     _assert_channel_count(decoded, channels)
+
+
+# ─── Multi-channel codec roundtrip tests ────────────────────────────────
+# These verify that channel counts are correctly handled per format mode.
+# Same-format roundtrips: all valid bitrates tested.
+# Cross-format decoding: default bitrate only (separate test suites cover
+# full cross-format matrix).
+
+
+def _assert_channel_count(wav_file: Path, expected_channels: int) -> None:
+    """Verify WAV file has expected channel count."""
+    info = sf.info(str(wav_file))
+    assert info.channels == expected_channels, f"Expected {expected_channels} channels, got {info.channels} in {wav_file}"
 
 
 def _get_output_config_for_format(fmt: str, channels: int) -> str:
@@ -1028,3 +1072,42 @@ def test_mp3_multichannel_roundtrip(tmp_dir: Path, channels: int) -> None:
     encoded = codec.encode(input_file, opts, tmp_dir / "encoded.mp3")
     decoded = codec.decode(encoded, tmp_dir / "decoded.wav")
     _assert_valid_roundtrip(input_file, decoded)
+
+
+# ── Helpers ───────────────────────────────────────────────────────────────
+
+
+def _generate_test_signal(
+    tmp_dir: Path,
+    sample_rate: int,
+    channels: int = 1,
+    duration: float = _SIGNAL_DURATION,
+) -> Path:
+    """Generate a sine-wave WAV file for testing."""
+    path = tmp_dir / f"input_{sample_rate}hz_{channels}ch.wav"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    n_samples = int(sample_rate * duration)
+    t = np.linspace(0, duration, n_samples, endpoint=False)
+    mono = (_SIGNAL_AMPLITUDE * np.sin(2 * np.pi * _SIGNAL_FREQ * t)).astype(np.float64)
+
+    data = mono if channels == 1 else np.column_stack([mono] * channels)
+
+    sf.write(str(path), data, sample_rate)
+    return path
+
+
+def _assert_valid_roundtrip(
+    input_file: Path,
+    decoded_file: Path,
+    tolerance: float = _DURATION_TOLERANCE_SEC,
+) -> None:
+    """Verify decoded output exists, is valid audio, duration is within tolerance."""
+    assert decoded_file.is_file(), f"Decoded output not found: {decoded_file}"
+
+    info_in = read_audio_info(input_file)
+    info_out = read_audio_info(decoded_file)
+
+    duration_diff = abs(info_out.duration - info_in.duration)
+    assert duration_diff <= tolerance, (
+        f"Duration mismatch: input={info_in.duration:.3f}s, output={info_out.duration:.3f}s, diff={duration_diff:.3f}s > {tolerance}s"
+    )

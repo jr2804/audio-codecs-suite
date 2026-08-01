@@ -59,13 +59,31 @@ class SBCCodec(CodecProtocol):
 
     channels: ClassVar[ChannelRange] = ChannelRange(1, 2)
     format_modes: ClassVar[tuple[FormatMode, ...]] = (
-        FormatMode("sbc", "SBC (Standard)", channels=ChannelRange(1, 2)),
+        FormatMode("sbc", "SBC (Standard)", channels=ChannelRange(1, 2), bitrates=supported_bitrates),
         FormatMode("msbc", "mSBC (HFP Speech)", channels=ChannelRange(1, 1)),
     )
 
     def __init__(self, config: CodecConfig | None = None) -> None:
         super().__init__(config)
         self._bin_dir = self._config.cache_dir / self.name / "bin"
+
+    def validate_options(self, opts: SBCEncodeOptions) -> None:
+        """Validate SBC encode options for consistency.
+
+        SBC bitrate validity depends on sample rate and channel count because
+        bitrate is realized through a bitpool value (range 2–250 per A2DP).
+        The ``_bitrate_to_bitpool`` map encodes tuned (bitrate, sr, ch) triples;
+        using a bitrate at a different (sr, ch) may produce invalid output.
+        """
+        if opts.msbc:
+            return  # mSBC has fixed parameters
+
+        sr = opts.sample_rate or self.supported_sample_rates[0]
+        # 345 kbps maps to bitpool 128, which is only valid at 48 kHz / 2 ch.
+        # At lower sample rates the encoder produces empty output.
+        if opts.bitrate == 345.0 and sr < 48000:
+            msg = f"SBC bitrate {opts.bitrate} kbps (bitpool 128) requires sample rate 48000 Hz (got {sr} Hz)"
+            raise CodecError(msg)
 
     @override
     def encode(
@@ -84,6 +102,8 @@ class SBCCodec(CodecProtocol):
 
         if not input_file.is_file():
             raise AudioFormatError(str(input_file), "Input file not found")
+
+        self.validate_options(opts)
 
         if output_file is None:
             output_file = self._config.temp_dir / f"{input_file.stem}.sbc"

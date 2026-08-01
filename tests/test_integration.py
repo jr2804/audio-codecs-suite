@@ -83,28 +83,6 @@ _CODEC_TABLE: list[dict] = [
 _SKIP_CODECS = {"imbe", "ivas"}
 
 
-@pytest.fixture(params=_CODEC_TABLE, ids=lambda c: c["cls"].name if isinstance(c, dict) else str(c))
-def codec_fixture(request: pytest.FixtureRequest) -> dict:
-    """Parametrized fixture yielding each codec config."""
-    return request.param  # type: ignore[no-any-return]
-
-
-@pytest.fixture
-def wav_file(tmp_path: Path, codec_fixture: dict) -> Path:
-    """Generate a WAV file at the codec's sample rate."""
-    sr = codec_fixture["sr"]
-    dur = 0.5
-    if codec_fixture["cls"].name == "passthrough":
-        sr = 16000
-    path = tmp_path / f"test_{codec_fixture['cls'].name}.wav"
-    generate_test_wav(path, frequency=440, duration=dur, sample_rate=sr)
-    return path
-
-
-def _codec_name(codec_fixture: dict) -> str:
-    return codec_fixture["cls"].name
-
-
 @pytest.mark.slow
 class TestEncodeDecodeRoundtrip:
     """End-to-end encode/decode roundtrip for each codec."""
@@ -155,7 +133,18 @@ class TestCodecSpecificRoundtrips:
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
         for bitrate in EVSCodec.supported_bitrates:
             dtx = bitrate == 5.9  # SC-VBR at 5.9 kbps requires DTX
-            encoded = evs.encode(wav, EVSEncodeOptions(bitrate=bitrate, sample_rate=16000, dtx=dtx), tmp_path / f"evs_{bitrate}.evs")
+            # Higher bitrates need higher sample rates (SWB=32kHz, FB=48kHz).
+            if bitrate <= 24.4:
+                sr = 16000
+            elif bitrate <= 48.0:
+                sr = 32000
+            else:
+                sr = 48000
+            encoded = evs.encode(
+                wav,
+                EVSEncodeOptions(bitrate=bitrate, sample_rate=sr, dtx=dtx),
+                tmp_path / f"evs_{bitrate}.evs",
+            )
             assert encoded.is_file()
 
     def test_opus_bitrates_and_decode(self, tmp_path: Path) -> None:
@@ -279,3 +268,25 @@ class TestCodecSpecificRoundtrips:
         assert encoded.is_file()
         decoded = g719.decode(encoded, tmp_path / "decoded.wav")
         assert decoded.is_file()
+
+
+@pytest.fixture
+def wav_file(tmp_path: Path, codec_fixture: dict) -> Path:
+    """Generate a WAV file at the codec's sample rate."""
+    sr = codec_fixture["sr"]
+    dur = 0.5
+    if codec_fixture["cls"].name == "passthrough":
+        sr = 16000
+    path = tmp_path / f"test_{codec_fixture['cls'].name}.wav"
+    generate_test_wav(path, frequency=440, duration=dur, sample_rate=sr)
+    return path
+
+
+def _codec_name(codec_fixture: dict) -> str:
+    return codec_fixture["cls"].name
+
+
+@pytest.fixture(params=_CODEC_TABLE, ids=lambda c: c["cls"].name if isinstance(c, dict) else str(c))
+def codec_fixture(request: pytest.FixtureRequest) -> dict:
+    """Parametrized fixture yielding each codec config."""
+    return request.param  # type: ignore[no-any-return]

@@ -54,7 +54,9 @@ _SBA_ORDER_CHANNELS: dict[int, int] = {
     3: 16,  # HOA3
 }
 
-# EVS-mono bitrates (kbps)
+# IVAS EVS-mono bitrates (kbps).
+# IVAS mono only supports EVS primary source-coding rates (3GPP TS 26.252).
+# Higher EVS rates (32–128) require multi-channel IVAS formats.
 _EVS_BITRATES: tuple[float, ...] = (
     5.9,
     7.2,
@@ -63,11 +65,6 @@ _EVS_BITRATES: tuple[float, ...] = (
     13.2,
     16.4,
     24.4,
-    32.0,
-    48.0,
-    64.0,
-    96.0,
-    128.0,
 )
 
 # IVAS stereo bitrates (kbps)
@@ -145,98 +142,6 @@ _FORMAT_HANDLERS: dict[str, str] = {
     "ism_sba": "ism_sba",
     "ism_masa": "ism_masa",
 }
-
-
-def _channels_for_format(fmt: str, opts: IVASEncodeOptions) -> int:
-    """Calculate channel count for non-trivial IVAS formats."""
-    # Combined formats
-    if fmt == "ism_sba":
-        sba_ch = _SBA_ORDER_CHANNELS.get(opts.sba_order, 4)
-        return opts.ism_count + sba_ch
-    if fmt == "ism_masa":
-        return opts.ism_count + opts.masa_channels
-
-    # ISM standalone
-    if fmt.startswith("ism"):
-        return opts.ism_count
-
-    # SBA, MASA, MC — compute via helper
-    return _channels_simple(fmt, opts)
-
-
-def _channels_simple(fmt: str, opts: IVASEncodeOptions) -> int:
-    """Channel count for SBA, MASA, and MC formats."""
-    if fmt.startswith("sba"):
-        if not opts.sba_3d:
-            return sum(2 * n + 1 for n in range(opts.sba_order + 1))
-        return _SBA_ORDER_CHANNELS.get(opts.sba_order, 4)
-    if fmt.startswith("masa"):
-        return opts.masa_channels
-    if fmt.startswith("mc"):
-        return _FORMAT_CHANNELS.get(f"mc_{opts.mc_config}", 6)
-    return 1
-
-
-def _get_input_channels(opts: IVASEncodeOptions) -> int:
-    """Determine the number of input channels for the given format."""
-    fmt = opts.audio_format.lower()
-    if fmt in ("mono", "stereo"):
-        return _FORMAT_CHANNELS[fmt]
-    return _channels_for_format(fmt, opts)
-
-
-def _build_ism_flags(opts: IVASEncodeOptions) -> list[str]:
-    """Build encoder flags for ISM format (standalone)."""
-    flags = ["-ism"]
-    if opts.ism_extended:
-        flags.append(f"+{opts.ism_count}")
-    else:
-        flags.append(str(opts.ism_count))
-    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
-    return flags
-
-
-def _build_ism_sba_flags(opts: IVASEncodeOptions) -> list[str]:
-    """Build encoder flags for ISM+SBA combined format."""
-    sign = "+" if opts.sba_3d else "-"
-    flags = ["-ism_sba", str(opts.ism_count), f"{sign}{opts.sba_order}"]
-    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
-    return flags
-
-
-def _build_ism_masa_flags(opts: IVASEncodeOptions) -> list[str]:
-    """Build encoder flags for ISM+MASA combined format."""
-    flags = ["-ism_masa", str(opts.ism_count), str(opts.masa_channels)]
-    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
-    if opts.masa_metadata_file:
-        flags.append(opts.masa_metadata_file)
-    return flags
-
-
-def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:  # noqa: PLR0911  one return per format branch, refactor when formats stabilize
-    """Build encoder flags for the selected audio format."""
-    fmt = opts.audio_format.lower()
-
-    if fmt == "stereo":
-        return ["-stereo"]
-    if fmt.startswith("ism") and not fmt.startswith("ism_"):
-        return _build_ism_flags(opts)
-    if fmt.startswith("sba"):
-        sign = "+" if opts.sba_3d else "-"
-        return ["-sba", f"{sign}{opts.sba_order}"]
-    if fmt.startswith("masa"):
-        flags = ["-masa", str(opts.masa_channels)]
-        if opts.masa_metadata_file:
-            flags.append(opts.masa_metadata_file)
-        return flags
-    if fmt.startswith("mc"):
-        return ["-mc", opts.mc_config]
-    if fmt == "ism_sba":
-        return _build_ism_sba_flags(opts)
-    if fmt == "ism_masa":
-        return _build_ism_masa_flags(opts)
-    # mono is default, no flag needed
-    return []
 
 
 @registry.register
@@ -355,6 +260,9 @@ class IVASCodec(CodecProtocol):
 
         if not input_file.is_file():
             raise AudioFormatError(str(input_file), "Input file not found")
+
+        # Validate bitrate against the selected audio format.
+        self.validate_bitrate_for_format(opts)
 
         if output_file is None:
             output_file = self._config.temp_dir / f"{input_file.stem}.ivas"
@@ -584,6 +492,11 @@ class IVASCodec(CodecProtocol):
             msg = f"Bitrate {br} kbps not valid for {fmt} format. Valid: {valid}"
             raise CodecError(msg)
 
+        # 5.9 kbps is a DTX-only source-coding rate in IVAS (like EVS).
+        if br == 5.9 and not opts.dtx:
+            msg = f"IVAS {fmt} 5.9 kbps requires DTX mode (set opts.dtx=True)"
+            raise CodecError(msg)
+
     def _encoder_file(self) -> Path:
         return self._bin_dir / exe_name("IVAS_cod")
 
@@ -795,3 +708,95 @@ class IVASCodec(CodecProtocol):
             cmd.extend(["-prbfi", opts.bfi_file])
 
         return cmd
+
+
+def _get_input_channels(opts: IVASEncodeOptions) -> int:
+    """Determine the number of input channels for the given format."""
+    fmt = opts.audio_format.lower()
+    if fmt in ("mono", "stereo"):
+        return _FORMAT_CHANNELS[fmt]
+    return _channels_for_format(fmt, opts)
+
+
+def _channels_for_format(fmt: str, opts: IVASEncodeOptions) -> int:
+    """Calculate channel count for non-trivial IVAS formats."""
+    # Combined formats
+    if fmt == "ism_sba":
+        sba_ch = _SBA_ORDER_CHANNELS.get(opts.sba_order, 4)
+        return opts.ism_count + sba_ch
+    if fmt == "ism_masa":
+        return opts.ism_count + opts.masa_channels
+
+    # ISM standalone
+    if fmt.startswith("ism"):
+        return opts.ism_count
+
+    # SBA, MASA, MC — compute via helper
+    return _channels_simple(fmt, opts)
+
+
+def _channels_simple(fmt: str, opts: IVASEncodeOptions) -> int:
+    """Channel count for SBA, MASA, and MC formats."""
+    if fmt.startswith("sba"):
+        if not opts.sba_3d:
+            return sum(2 * n + 1 for n in range(opts.sba_order + 1))
+        return _SBA_ORDER_CHANNELS.get(opts.sba_order, 4)
+    if fmt.startswith("masa"):
+        return opts.masa_channels
+    if fmt.startswith("mc"):
+        return _FORMAT_CHANNELS.get(f"mc_{opts.mc_config}", 6)
+    return 1
+
+
+def _build_format_flags(opts: IVASEncodeOptions) -> list[str]:  # noqa: PLR0911  one return per format branch, refactor when formats stabilize
+    """Build encoder flags for the selected audio format."""
+    fmt = opts.audio_format.lower()
+
+    if fmt == "stereo":
+        return ["-stereo"]
+    if fmt.startswith("ism") and not fmt.startswith("ism_"):
+        return _build_ism_flags(opts)
+    if fmt.startswith("sba"):
+        sign = "+" if opts.sba_3d else "-"
+        return ["-sba", f"{sign}{opts.sba_order}"]
+    if fmt.startswith("masa"):
+        flags = ["-masa", str(opts.masa_channels)]
+        if opts.masa_metadata_file:
+            flags.append(opts.masa_metadata_file)
+        return flags
+    if fmt.startswith("mc"):
+        return ["-mc", opts.mc_config]
+    if fmt == "ism_sba":
+        return _build_ism_sba_flags(opts)
+    if fmt == "ism_masa":
+        return _build_ism_masa_flags(opts)
+    # mono is default, no flag needed
+    return []
+
+
+def _build_ism_flags(opts: IVASEncodeOptions) -> list[str]:
+    """Build encoder flags for ISM format (standalone)."""
+    flags = ["-ism"]
+    if opts.ism_extended:
+        flags.append(f"+{opts.ism_count}")
+    else:
+        flags.append(str(opts.ism_count))
+    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    return flags
+
+
+def _build_ism_sba_flags(opts: IVASEncodeOptions) -> list[str]:
+    """Build encoder flags for ISM+SBA combined format."""
+    sign = "+" if opts.sba_3d else "-"
+    flags = ["-ism_sba", str(opts.ism_count), f"{sign}{opts.sba_order}"]
+    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    return flags
+
+
+def _build_ism_masa_flags(opts: IVASEncodeOptions) -> list[str]:
+    """Build encoder flags for ISM+MASA combined format."""
+    flags = ["-ism_masa", str(opts.ism_count), str(opts.masa_channels)]
+    flags.extend(meta if meta else "NULL" for meta in (opts.ism_metadata_files or []))
+    if opts.masa_metadata_file:
+        flags.append(opts.masa_metadata_file)
+    return flags
