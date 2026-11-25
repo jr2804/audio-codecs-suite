@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "grepai": {
+      "command": "grepai",
+      "args": [
+        "mcp-serve"
+      ]
+    },
+    "cytoscnpy-mcp": {
+      "command": "cytoscnpy",
+      "args": [
+        "mcp-server"
+      ]
+    }
+  }
+}

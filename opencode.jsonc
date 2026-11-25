@@ -1,0 +1,22 @@
+{
+  "mcp": {
+    "grepai": {
+      "type": "local",
+      "command": [
+        "grepai",
+        "mcp-serve"
+      ],
+      "environment": {},
+      "enabled": true
+    },
+    "cytoscnpy-mcp": {
+      "type": "local",
+      "command": [
+        "cytoscnpy",
+        "mcp-server"
+      ],
+      "environment": {},
+      "enabled": true
+    }
+  }
+}
