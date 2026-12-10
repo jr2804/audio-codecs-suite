@@ -26,6 +26,7 @@ Kept compact — agents hallucinate less when they know where definitions live.
 | Build backend config | `pyproject.toml` | `[tool.hatch.build.targets.wheel]`, uv-dynamic-versioning |
 | Mise tasks & tools | `.config/mise/config.toml`, `.config/mise/conf.d/*.toml`, `.config/mise/config.windows.toml` | `os = "windows"` for Windows-only entries |
 | Provider C-source patches | `patches/` | unified diff files, applied at build time |
+| README banner          | `assets/readme/banner.png`                                    | 1680×360 PNG, referenced from the README header |
 | Reference binary install location | `~/.cache/audio-codecs-suite/<codec>/` (NOT in repo) | per-codec subdir |
 
 ## Naming conventions
