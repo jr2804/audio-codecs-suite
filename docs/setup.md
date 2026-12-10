@@ -10,7 +10,9 @@
 ## Install the package
 
 ```bash
-pip install audio-codecs-suite
+git clone https://github.com/jr2804/audio-codecs-suite.git
+cd audio-codecs-suite
+uv sync
 ```
 
 ## Set up codecs
@@ -29,7 +31,7 @@ The setup flow for each codec is:
 audio-codecs setup amr
 
 # Set up all supported codecs (continues on individual failures)
-audio-codecs setup --all
+audio-codecs setup --setup-all
 
 # Check which codecs are installed
 audio-codecs status
@@ -164,7 +166,7 @@ Or install manually:
 Then run setup from any terminal (PowerShell, CMD, etc.):
 
 ```powershell
-audio-codecs setup --all
+audio-codecs setup --setup-all
 ```
 
 #### Option C: MSYS2/MinGW (alternative)
@@ -192,7 +194,7 @@ audio-codecs setup codec2 g726
 audio-codecs setup opus mp3 g718 g7291
 
 # Or set up everything
-audio-codecs setup --all
+audio-codecs setup --setup-all
 ```
 
 The 3GPP reference code (`makefile.gcc` used by AMR, AMR-WB, EVS, IVAS) compiles under MinGW without modification — it is standard ANSI C.
@@ -236,7 +238,7 @@ The `<platform>` directory is auto-detected (e.g., `linux-x86_64`, `macos-arm64`
 ### Custom cache directory
 
 ```bash
-audio-codecs --cache-dir /path/to/cache setup --all
+audio-codecs --cache-dir /path/to/cache setup --setup-all
 ```
 
 Or in Python:

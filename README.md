@@ -1,5 +1,6 @@
 # Audio Codecs Suite
 
+[![CI](https://github.com/jr2804/audio-codecs-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/jr2804/audio-codecs-suite/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)](pyproject.toml)
 
@@ -11,7 +12,7 @@ Wrap C codec reference encoders/decoders, run them via subprocess, and prepare c
 
 ## What problem does this solve?
 
-Codec reference implementations arrive as separate C source trees, build scripts, and command-line tools. Each one has its own flags, sample-rate assumptions, and raw-PCM conventions. This suite gives you one Python API over the 16 standardized speech codecs in the matrix below, while still driving the official SDO reference binaries as subprocesses. You provide a WAV file and a codec name; the suite handles setup, resampling, invocation, and encoded/decoded paths.
+Codec reference implementations arrive as separate C source trees, build scripts, and command-line tools. Each one has its own flags, sample-rate assumptions, and raw-PCM conventions. This suite gives you one Python API over the 17 standardized speech codecs in the matrix below, while still driving the official SDO reference binaries as subprocesses. You provide a WAV file and a codec name; the suite handles setup, resampling, invocation, and encoded/decoded paths.
 
 Fidelity depends on the installed reference implementation; `setup` compiles those binaries locally.
 
@@ -23,6 +24,7 @@ Fidelity depends on the installed reference implementation; `setup` compiles tho
 - [Features](#features)
 - [Build & Platform Status](#build--platform-status)
 - [Requirements](#requirements)
+- [Distribution and licensing](#distribution-and-licensing)
 - [License](#license)
 
 ## Supported Codecs
@@ -50,7 +52,7 @@ Fidelity depends on the installed reference implementation; `setup` compiles tho
 
 ```bash
 # Clone and install (no PyPI release yet)
-git clone https://codeberg.org/jr2804/audio-codecs-suite.git
+git clone https://github.com/jr2804/audio-codecs-suite.git
 cd audio-codecs-suite
 uv sync
 
@@ -171,6 +173,27 @@ The codecs below have been verified on Linux x86_64: build from source, encode, 
 - `git` for cloning GitHub sources (LC3, LC3plus, Opus, SBC, Codec 2)
 - `make` or `cmake` depending on the codec
 - No `curl` required — downloads use `niquests`
+
+## Distribution and licensing
+
+This repository distributes only the MIT-licensed Python package. It does not
+bundle or redistribute any codec implementation. `audio-codecs setup`
+downloads and compiles the official SDO reference implementations locally on
+the user's machine, and the resulting binaries remain in the local cache.
+
+Those upstream implementations carry their own licences and patent terms:
+
+- **AMBE** (`mbelib-neo`): GPL-2.0-or-later, plus patent exposure.
+- **Codec 2**: GPL-2.1.
+- **AMR, AMR-WB, EVS, IVAS**: 3GPP reference code; patent-encumbered.
+- **G.722, G.722.1, G.723.1, G.726, G.729, G.729.1**: ITU-T reference code;
+  patent-encumbered.
+- **LC3plus**: ETSI reference code.
+
+You are responsible for reviewing and complying with each upstream licence
+before downloading, building, or using a codec. Releases contain only the MIT
+package; the release workflow rejects `.exe`, `.dll`, `.so`, `.dylib`, `.bin`,
+`.o`, and `.a` files, including files inside the sdist and wheel.
 
 ## License
 

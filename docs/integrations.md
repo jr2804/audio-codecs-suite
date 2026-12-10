@@ -72,7 +72,7 @@ All HTTP downloads go through `niquests` via `src/audio_codecs_suite/setup/provi
 
 ## Network Egress Summary
 
-When a user runs `audio-codecs setup --all`, the package reaches these hosts over HTTPS:
+When a user runs `audio-codecs setup --setup-all`, the package reaches these hosts over HTTPS:
 
 - `www.3gpp.org` — 3GPP reference C sources (4 codecs)
 - `www.itu.int` — ITU-T reference C sources (6 codecs)

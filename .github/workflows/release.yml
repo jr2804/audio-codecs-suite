@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for [skip release]
+        id: release_guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit="$(git rev-list -n 1 "${GITHUB_REF}")"
+          if git log -1 --format=%B "$commit" | grep -Fq '[skip release]'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Release skipped: ${GITHUB_REF_NAME} resolves to a commit marked [skip release]."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install uv and Python
+        if: steps.release_guard.outputs.skip != 'true'
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Build sdist and wheel
+        if: steps.release_guard.outputs.skip != 'true'
+        run: uv build --sdist --wheel
+
+      - name: Assert release contains no compiled codec artifacts
+        if: steps.release_guard.outputs.skip != 'true'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          import tarfile
+          import zipfile
+
+          banned = {".exe", ".dll", ".so", ".dylib", ".bin", ".o", ".a"}
+          artifacts = sorted(path for path in Path("dist").glob("*") if path.is_file())
+          disallowed: list[str] = []
+
+          for artifact in artifacts:
+              if artifact.suffix.lower() in banned:
+                  disallowed.append(str(artifact))
+              if artifact.suffix == ".whl":
+                  with zipfile.ZipFile(artifact) as archive:
+                      disallowed.extend(
+                          f"{artifact}!{name}"
+                          for name in archive.namelist()
+                          if Path(name).suffix.lower() in banned
+                      )
+              elif artifact.name.endswith(".tar.gz"):
+                  with tarfile.open(artifact) as archive:
+                      disallowed.extend(
+                          f"{artifact}!{member.name}"
+                          for member in archive.getmembers()
+                          if Path(member.name).suffix.lower() in banned
+                      )
+
+          if disallowed:
+              print("Disallowed compiled codec artifacts found:")
+              for item in disallowed:
+                  print(f"  {item}")
+              sys.exit(1)
+
+          print(
+              f"Checked {len(artifacts)} release artifacts: "
+              "no .exe/.dll/.so/.dylib/.bin/.o/.a files found."
+          )
+          PY
+
+      - name: Create GitHub Release
+        if: steps.release_guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --generate-notes --verify-tag
+
+# PyPI publishing is intentionally disabled until Jan enables it. This is the
+# shape of the future job; add the pypi environment and trusted-publisher token
+# only when publishing is approved. Do not attach reference codec binaries to
+# any release or PyPI artifact.
+#
+#  publish:
+#    name: Publish to PyPI
+#    needs: release
+#    if: github.event_name == 'workflow_dispatch'
+#    runs-on: ubuntu-latest
+#    environment: pypi
+#    permissions:
+#      id-token: write
+#    steps:
+#      - uses: pypa/gh-action-pypi-publish@release/v1
+#        with:
+#          packages-dir: dist/

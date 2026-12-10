@@ -159,7 +159,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 
 - [ ] `audio-codecs evaluate INPUT.wav --codec evs --bitrate 24` — encode + decode, output pair
 - [ ] `audio-codecs evaluate DIR/ --codec amr-nb --bitrate 12.2` — batch mode, process all WAV files
-- [ ] `audio-codecs setup --all` — build all codecs
+- [ ] `audio-codecs setup --setup-all` — build all codecs
 - [ ] `audio-codecs status` — show which codecs are installed
 - [ ] Rich output: progress bars, summary tables
 - [ ] `--output-dir` flag to control where decoded files land
@@ -182,7 +182,7 @@ A Python package + CLI that encodes and decodes speech signals using official SD
 - [x] (2026-04-05 17:18Z) Revised PLAN.md v2 — removed metrics, focused on speech codecs, SDO reference only, added batch + setup system
 - [x] (2026-04-06) Phase 1 complete: project scaffold, core architecture, passthrough codec, 48 tests
 - [x] (2026-04-06) Phase 2 complete: AMR-NB codec working end-to-end, setup system with provider pattern
-- [x] (2026-04-06) Codeberg repo created: jr2804/audio-codecs-suite
+- [x] (2026-04-06) GitHub repo created: jr2804/audio-codecs-suite
 - [x] (2026-04-07) Added 8 codecs: LC3, Opus, SBC/mSBC, G.723, G.726, G.729, G.729.1, Codec2
 - [x] (2026-04-07) Switched to niquests for downloads (SSL cert fix)
 - [x] (2026-04-07) ITU-T G.723.1 support with GCC patch

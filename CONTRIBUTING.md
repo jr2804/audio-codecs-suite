@@ -6,7 +6,7 @@ Contributions are welcome! Here's how you can help.
 
 ```bash
 # Clone the repository
-git clone https://github.com/OpenClaw/audio-codecs-suite.git
+git clone https://github.com/jr2804/audio-codecs-suite.git
 cd audio-codecs-suite
 
 # Install dependencies
@@ -30,7 +30,7 @@ mise lint
 mise format
 
 # Type check
-mise type-check
+mise typecheck
 ```
 
 ## Pull Requests

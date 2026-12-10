@@ -118,7 +118,7 @@ class TestEncodeDecodeRoundtrip:
         codec_cls = codec_cfg["cls"]
         instance = codec_cls()
         if not instance.is_installed:
-            pytest.skip(f"{codec_cls.name} not installed")
+            pytest.skip(f"{codec_cls.name} reference codec not set up; run `audio-codecs setup` first")
         self.codec = instance
 
 
@@ -128,7 +128,7 @@ class TestCodecSpecificRoundtrips:
     def test_evs_all_bitrates(self, tmp_path: Path) -> None:
         evs = EVSCodec()
         if not evs.is_installed:
-            pytest.skip("EVS not installed")
+            pytest.skip("EVS reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_evs.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
         for bitrate in EVSCodec.supported_bitrates:
@@ -150,7 +150,7 @@ class TestCodecSpecificRoundtrips:
     def test_opus_bitrates_and_decode(self, tmp_path: Path) -> None:
         opus = OpusCodec()
         if not opus.is_installed:
-            pytest.skip("Opus not installed")
+            pytest.skip("Opus reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_opus.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
         encoded = opus.encode(wav, OpusEncodeOptions(bitrate=64.0, sample_rate=48000), tmp_path / "test.opus")
@@ -170,7 +170,7 @@ class TestCodecSpecificRoundtrips:
     def test_g722_three_bitrates(self, tmp_path: Path) -> None:
         g722 = G722Codec()
         if not g722.is_installed:
-            pytest.skip("G.722 not installed")
+            pytest.skip("G.722 reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_g722.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
         for br in (48.0, 56.0, 64.0):
@@ -180,7 +180,7 @@ class TestCodecSpecificRoundtrips:
     def test_g7221_two_bandwidths(self, tmp_path: Path) -> None:
         g7221 = G7221Codec()
         if not g7221.is_installed:
-            pytest.skip("G.722.1 not installed")
+            pytest.skip("G.722.1 reference codec not set up; run `audio-codecs setup` first")
         # 7 kHz mode at 16 kHz
         wav_16k = tmp_path / "test_g7221_7k.wav"
         generate_test_wav(wav_16k, duration=0.3, sample_rate=16000)
@@ -197,7 +197,7 @@ class TestCodecSpecificRoundtrips:
     def test_sbc_with_msbc(self, tmp_path: Path) -> None:
         sbc = SBCCodec()
         if not sbc.is_installed:
-            pytest.skip("SBC not installed")
+            pytest.skip("SBC reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_sbc.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=16000)
         encoded = sbc.encode(wav, SBCEncodeOptions(bitrate=64.0, msbc=True), tmp_path / "test.sbc")
@@ -206,7 +206,7 @@ class TestCodecSpecificRoundtrips:
     def test_codec2_multi_bitrate(self, tmp_path: Path) -> None:
         c2 = Codec2Codec()
         if not c2.is_installed:
-            pytest.skip("Codec2 not installed")
+            pytest.skip("Codec2 reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_c2.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=8000)
         for br in (1.3, 2.4, 3.2):
@@ -218,7 +218,7 @@ class TestCodecSpecificRoundtrips:
     def test_amr_all_bitrates(self, tmp_path: Path) -> None:
         amr = AMRCodec()
         if not amr.is_installed:
-            pytest.skip("AMR not installed")
+            pytest.skip("AMR reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_amr.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=8000)
         for br in amr.supported_bitrates:
@@ -228,7 +228,7 @@ class TestCodecSpecificRoundtrips:
     def test_lc3_roundtrip(self, tmp_path: Path) -> None:
         lc3 = LC3Codec()
         if not lc3.is_installed:
-            pytest.skip("LC3 not installed")
+            pytest.skip("LC3 reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_lc3.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
         encoded = lc3.encode(wav, LC3EncodeOptions(bitrate=96.0, sample_rate=48000), tmp_path / "test.lc3")
@@ -239,7 +239,7 @@ class TestCodecSpecificRoundtrips:
     def test_lc3plus_roundtrip(self, tmp_path: Path) -> None:
         lcp = LC3PlusCodec()
         if not lcp.is_installed:
-            pytest.skip("LC3plus not installed")
+            pytest.skip("LC3plus reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_lc3plus.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
         encoded = lcp.encode(wav, LC3PlusEncodeOptions(bitrate=64.0, sample_rate=48000), tmp_path / "test.lc3plus")
@@ -250,7 +250,7 @@ class TestCodecSpecificRoundtrips:
     def test_mp3_roundtrip(self, tmp_path: Path) -> None:
         mp3 = MP3Codec()
         if not mp3.is_installed:
-            pytest.skip("MP3 not installed")
+            pytest.skip("MP3 reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_mp3.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=44100)
         encoded = mp3.encode(wav, MP3EncodeOptions(bitrate=128.0, sample_rate=44100), tmp_path / "test.mp3")
@@ -261,7 +261,7 @@ class TestCodecSpecificRoundtrips:
     def test_g719_roundtrip(self, tmp_path: Path) -> None:
         g719 = G719Codec()
         if not g719.is_installed:
-            pytest.skip("G.719 not installed")
+            pytest.skip("G.719 reference codec not set up; run `audio-codecs setup` first")
         wav = tmp_path / "test_g719.wav"
         generate_test_wav(wav, duration=0.3, sample_rate=48000)
         encoded = g719.encode(wav, G719EncodeOptions(bitrate=48.0), tmp_path / "test.g719")

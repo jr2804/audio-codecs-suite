@@ -113,7 +113,7 @@ def _roundtrip_at_bitrate(
     """Run encode → decode at the given bitrate and assert valid roundtrip."""
     codec = codec_cls()
     if not codec.is_installed:
-        pytest.skip(f"{codec.name} not installed")
+        pytest.skip(f"{codec.name} reference codec not set up; run `audio-codecs setup` first")
 
     sr = sample_rate or codec.supported_sample_rates[0]
     input_file = _generate_test_signal(tmp_dir, sr)
@@ -142,7 +142,7 @@ def test_default_bitrate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     codec_cls = _get_codec(codec_name)
     codec = codec_cls()
     if not codec.is_installed:
-        pytest.skip(f"{codec_name} not installed")
+        pytest.skip(f"{codec_name} reference codec not set up; run `audio-codecs setup` first")
 
     sr = codec.supported_sample_rates[0]
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -186,7 +186,7 @@ def test_all_bitrates_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     codec_cls = _get_codec(codec_name)
     codec = codec_cls()
     if not codec.is_installed:
-        pytest.skip(f"{codec_name} not installed")
+        pytest.skip(f"{codec_name} reference codec not set up; run `audio-codecs setup` first")
 
     combos = _build_test_combos(codec, codec_name)
     assert combos, f"{codec_name}: no valid (mode, bitrate) combinations to test"
@@ -307,9 +307,8 @@ def _build_roundtrip_opts(
             opts_kwargs["mc_config"] = {6: "5_1", 8: "7_1", 10: "5_1_4", 12: "7_1_4"}.get(channels, "5_1")
     elif codec_name == "g7221":
         opts_kwargs["bandwidth"] = 14000 if mode_name == "14khz" else 7000
-    elif codec_name == "sbc":
-        if mode_name == "msbc":
-            opts_kwargs["msbc"] = True
+    elif codec_name == "sbc" and mode_name == "msbc":
+        opts_kwargs["msbc"] = True
 
     return codec.EncodeOptions(**opts_kwargs)  # type: ignore[attr-defined]
 
@@ -329,7 +328,7 @@ def test_multi_sample_rate_roundtrip(tmp_dir: Path, codec_name: str) -> None:
     codec_cls = _get_codec(codec_name)
     codec = codec_cls()
     if not codec.is_installed:
-        pytest.skip(f"{codec_name} not installed")
+        pytest.skip(f"{codec_name} reference codec not set up; run `audio-codecs setup` first")
     if len(codec.supported_sample_rates) < 2:
         pytest.skip(f"{codec_name} has only one sample rate")
 
@@ -390,7 +389,7 @@ def test_opus_multichannel_roundtrip(tmp_dir: Path, channels: int) -> None:
     """Opus multi-channel: roundtrip with 1 and 2 channels."""
     codec = OpusCodec()
     if not codec.is_installed:
-        pytest.skip("opus not installed")
+        pytest.skip("opus reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
@@ -405,7 +404,7 @@ def test_sbc_multichannel_roundtrip(tmp_dir: Path, channels: int) -> None:
     """SBC multi-channel: roundtrip with 1 and 2 channels."""
     codec = SBCCodec()
     if not codec.is_installed:
-        pytest.skip("sbc not installed")
+        pytest.skip("sbc reference codec not set up; run `audio-codecs setup` first")
 
     sr = 44100
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
@@ -422,7 +421,7 @@ def test_evs_dtx_roundtrip(tmp_dir: Path) -> None:
     """EVS with DTX enabled: roundtrip should still produce valid output."""
     codec = EVSCodec()
     if not codec.is_installed:
-        pytest.skip("evs not installed")
+        pytest.skip("evs reference codec not set up; run `audio-codecs setup` first")
 
     sr = 16000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -436,7 +435,7 @@ def test_sbc_msbc_roundtrip(tmp_dir: Path) -> None:
     """SBC in mSBC mode (Bluetooth HFP speech): roundtrip."""
     codec = SBCCodec()
     if not codec.is_installed:
-        pytest.skip("sbc not installed")
+        pytest.skip("sbc reference codec not set up; run `audio-codecs setup` first")
 
     sr = 16000
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=1)
@@ -454,7 +453,7 @@ def test_lc3plus_frame_durations(tmp_dir: Path, frame_ms: float) -> None:
     """LC3plus: roundtrip at each supported frame duration."""
     codec = LC3PlusCodec()
     if not codec.is_installed:
-        pytest.skip("lc3plus not installed")
+        pytest.skip("lc3plus reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -469,7 +468,7 @@ def test_lc3plus_short_frame_durations(tmp_dir: Path, frame_ms: float) -> None:
     """LC3plus: roundtrip at 1.25ms frame (high bitrate only)."""
     codec = LC3PlusCodec()
     if not codec.is_installed:
-        pytest.skip("lc3plus not installed")
+        pytest.skip("lc3plus reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -500,7 +499,7 @@ def test_lc3plus_bitrate_sample_rate_combos(
     """LC3plus: roundtrip at representative bitrate × sample-rate combos."""
     codec = LC3PlusCodec()
     if not codec.is_installed:
-        pytest.skip("lc3plus not installed")
+        pytest.skip("lc3plus reference codec not set up; run `audio-codecs setup` first")
 
     input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = LC3PlusEncodeOptions(bitrate=bitrate, sample_rate=sr)
@@ -531,7 +530,7 @@ def test_lc3_bitrate_sample_rate_combos(
     """LC3: roundtrip at representative bitrate × sample-rate combos."""
     codec = LC3Codec()
     if not codec.is_installed:
-        pytest.skip("lc3 not installed")
+        pytest.skip("lc3 reference codec not set up; run `audio-codecs setup` first")
 
     input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = LC3EncodeOptions(bitrate=bitrate)
@@ -556,7 +555,7 @@ def test_evs_bandwidth_modes(tmp_dir: Path, bandwidth: str, bitrate: float) -> N
     """EVS: roundtrip with each audio bandwidth mode at a compatible bitrate."""
     codec = EVSCodec()
     if not codec.is_installed:
-        pytest.skip("evs not installed")
+        pytest.skip("evs reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -577,7 +576,7 @@ def test_amr_all_modes(tmp_dir: Path, bitrate: float) -> None:
     """AMR: roundtrip at every AMR mode."""
     codec = AMRCodec()
     if not codec.is_installed:
-        pytest.skip("amr not installed")
+        pytest.skip("amr reference codec not set up; run `audio-codecs setup` first")
 
     sr = 8000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -595,7 +594,7 @@ def test_amr_wb_all_modes(tmp_dir: Path, bitrate: float) -> None:
     """AMR-WB: roundtrip at every AMR-WB mode."""
     codec = AMRWBCodec()
     if not codec.is_installed:
-        pytest.skip("amr-wb not installed")
+        pytest.skip("amr-wb reference codec not set up; run `audio-codecs setup` first")
 
     sr = 16000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -613,7 +612,7 @@ def test_g726_all_rates(tmp_dir: Path, bitrate: float) -> None:
     """G.726: roundtrip at each ADPCM rate."""
     codec = G726Codec()
     if not codec.is_installed:
-        pytest.skip("g726 not installed")
+        pytest.skip("g726 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 8000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -631,7 +630,7 @@ def test_g723_all_modes(tmp_dir: Path, bitrate: float) -> None:
     """G.723.1: roundtrip at ACELP (5.3) and MP-MLQ (6.3) modes."""
     codec = G723Codec()
     if not codec.is_installed:
-        pytest.skip("g723 not installed")
+        pytest.skip("g723 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 8000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -729,7 +728,7 @@ def test_g729_roundtrip(tmp_dir: Path) -> None:
     """G.729: roundtrip at fixed 8 kbps."""
     codec = G729Codec()
     if not codec.is_installed:
-        pytest.skip("g729 not installed")
+        pytest.skip("g729 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 8000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -747,7 +746,7 @@ def test_g7291_all_rates(tmp_dir: Path, bitrate: float) -> None:
     """G.729.1: roundtrip at representative bitrates."""
     codec = G729_1Codec()
     if not codec.is_installed:
-        pytest.skip("g7291 not installed")
+        pytest.skip("g7291 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 16000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -765,7 +764,7 @@ def test_opus_all_bitrates(tmp_dir: Path, bitrate: float) -> None:
     """Opus: roundtrip at representative bitrates."""
     codec = OpusCodec()
     if not codec.is_installed:
-        pytest.skip("opus not installed")
+        pytest.skip("opus reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=1)
@@ -786,7 +785,7 @@ def test_opus_channel_sweep_same_format(tmp_dir: Path, channels: int) -> None:
     """Opus: roundtrip with various channel counts, all bitrates."""
     codec = OpusCodec()
     if not codec.is_installed:
-        pytest.skip("opus not installed")
+        pytest.skip("opus reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
@@ -807,7 +806,7 @@ def test_sbc_channel_sweep_same_format(tmp_dir: Path, channels: int) -> None:
     """SBC: roundtrip with 1-2 channels, all bitrates."""
     codec = SBCCodec()
     if not codec.is_installed:
-        pytest.skip("sbc not installed")
+        pytest.skip("sbc reference codec not set up; run `audio-codecs setup` first")
 
     sr = 44100
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
@@ -849,7 +848,7 @@ def test_ivas_same_format_roundtrip(tmp_dir: Path, format_mode: str, channels: i
     """IVAS: mono/stereo/sba/mc same-format roundtrip."""
     codec = IVASCodec()
     if not codec.is_installed:
-        pytest.skip("ivas not installed")
+        pytest.skip("ivas reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
@@ -936,7 +935,7 @@ def test_ivas_cross_format_decode(tmp_dir: Path, enc_format: str, enc_channels: 
     """IVAS: cross-format decoding at default bitrate."""
     codec = IVASCodec()
     if not codec.is_installed:
-        pytest.skip("ivas not installed")
+        pytest.skip("ivas reference codec not set up; run `audio-codecs setup` first")
 
     sr = 48000
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=enc_channels)
@@ -995,7 +994,7 @@ def test_g7221_all_modes(tmp_dir: Path, bandwidth: int, bitrate: float) -> None:
     """G.722.1: roundtrip at each bandwidth × bitrate combo."""
     codec = G7221Codec()
     if not codec.is_installed:
-        pytest.skip("g7221 not installed")
+        pytest.skip("g7221 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 16000 if bandwidth == 7000 else 32000
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -1015,7 +1014,7 @@ def test_mp3_all_common_bitrates(tmp_dir: Path, bitrate: float) -> None:
     """MP3: roundtrip at common encoding bitrates."""
     codec = MP3Codec()
     if not codec.is_installed:
-        pytest.skip("mp3 not installed")
+        pytest.skip("mp3 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 44100
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -1032,7 +1031,7 @@ def test_mp3_channel_modes(tmp_dir: Path, mode: str) -> None:
     """MP3: roundtrip in joint-stereo, stereo, and mono modes."""
     codec = MP3Codec()
     if not codec.is_installed:
-        pytest.skip("mp3 not installed")
+        pytest.skip("mp3 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 44100
     input_file = _generate_test_signal(tmp_dir / "in", sr)
@@ -1050,7 +1049,7 @@ def test_mp3_sample_rate_roundtrip(tmp_dir: Path, sr: int) -> None:
     """MP3: roundtrip at representative sample rates."""
     codec = MP3Codec()
     if not codec.is_installed:
-        pytest.skip("mp3 not installed")
+        pytest.skip("mp3 reference codec not set up; run `audio-codecs setup` first")
 
     input_file = _generate_test_signal(tmp_dir / "in", sr)
     opts = MP3EncodeOptions(bitrate=128.0, sample_rate=sr)
@@ -1064,7 +1063,7 @@ def test_mp3_multichannel_roundtrip(tmp_dir: Path, channels: int) -> None:
     """MP3: roundtrip with mono and stereo input."""
     codec = MP3Codec()
     if not codec.is_installed:
-        pytest.skip("mp3 not installed")
+        pytest.skip("mp3 reference codec not set up; run `audio-codecs setup` first")
 
     sr = 44100
     input_file = _generate_test_signal(tmp_dir / "in", sr, channels=channels)
