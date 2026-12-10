@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ class TestRunCodecCommand:
     def test_successful_command(self) -> None:
         """A command that exits 0 should not raise."""
         run_codec_command(
-            ["true"],
+            [sys.executable, "-c", "raise SystemExit(0)"],
             operation="testing",
             codec_name="test-codec",
         )
@@ -25,7 +26,7 @@ class TestRunCodecCommand:
         """A command that exits non-zero should raise CodecError."""
         with pytest.raises(CodecError, match="testing failed"):
             run_codec_command(
-                ["false"],
+                [sys.executable, "-c", "raise SystemExit(1)"],
                 operation="testing",
                 codec_name="test-codec",
             )
@@ -34,7 +35,7 @@ class TestRunCodecCommand:
         """A command that times out should raise CodecError."""
         with pytest.raises(CodecError, match="timed out"):
             run_codec_command(
-                ["sleep", "10"],
+                [sys.executable, "-c", "import time; time.sleep(10)"],
                 operation="testing",
                 codec_name="test-codec",
                 timeout=1,
@@ -43,7 +44,7 @@ class TestRunCodecCommand:
     def test_cwd_parameter(self, tmp_dir: Path) -> None:
         """The cwd parameter should be passed to subprocess."""
         run_codec_command(
-            ["ls"],
+            [sys.executable, "-c", "import os; print(os.getcwd())"],
             operation="listing",
             codec_name="test-codec",
             cwd=tmp_dir,
@@ -51,9 +52,10 @@ class TestRunCodecCommand:
 
     def test_error_includes_stderr(self) -> None:
         """Error message should include stderr from the command."""
+        script = "import sys; sys.stderr.write('custom error message'); raise SystemExit(1)"
         with pytest.raises(CodecError, match="custom error message"):
             run_codec_command(
-                ["bash", "-c", "echo 'custom error message' >&2; exit 1"],
+                [sys.executable, "-c", script],
                 operation="testing",
                 codec_name="test-codec",
             )
@@ -65,7 +67,7 @@ class TestRunBuildCommand:
     def test_successful_build(self) -> None:
         """A build command that exits 0 should not raise."""
         run_build_command(
-            ["true"],
+            [sys.executable, "-c", "raise SystemExit(0)"],
             codec_name="test-codec",
         )
 
@@ -73,7 +75,7 @@ class TestRunBuildCommand:
         """A build command that fails should raise BuildError."""
         with pytest.raises(BuildError, match="Build failed"):
             run_build_command(
-                ["false"],
+                [sys.executable, "-c", "raise SystemExit(1)"],
                 codec_name="test-codec",
             )
 
@@ -81,7 +83,7 @@ class TestRunBuildCommand:
         """A build that times out should raise BuildError."""
         with pytest.raises(BuildError, match="Build timed out"):
             run_build_command(
-                ["sleep", "10"],
+                [sys.executable, "-c", "import time; time.sleep(10)"],
                 codec_name="test-codec",
                 timeout=1,
             )
@@ -89,7 +91,7 @@ class TestRunBuildCommand:
     def test_build_cwd(self, tmp_dir: Path) -> None:
         """The cwd parameter should be passed to subprocess."""
         run_build_command(
-            ["ls"],
+            [sys.executable, "-c", "import os; print(os.getcwd())"],
             codec_name="test-codec",
             cwd=tmp_dir,
         )

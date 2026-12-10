@@ -1,8 +1,31 @@
 # Audio Codecs Suite
 
+[![CI](https://github.com/jr2804/audio-codecs-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/jr2804/audio-codecs-suite/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)](pyproject.toml)
+
+<!-- BANNER: 21:9 hero image, centered, width=100% -->
+
 **Standardized speech codec evaluation toolkit** using official SDO reference implementations.
 
-Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate quality — all from Python.
+Wrap C codec reference encoders/decoders, run them via subprocess, and prepare clean vs. codec-degraded signal pairs — all from Python.
+
+## What problem does this solve?
+
+Codec reference implementations arrive as separate C source trees, build scripts, and command-line tools. Each one has its own flags, sample-rate assumptions, and raw-PCM conventions. This suite gives you one Python API over the 17 standardized speech codecs in the matrix below, while still driving the official SDO reference binaries as subprocesses. You provide a WAV file and a codec name; the suite handles setup, resampling, invocation, and encoded/decoded paths.
+
+Fidelity depends on the installed reference implementation; `setup` compiles those binaries locally.
+
+## Contents
+
+- [Supported Codecs](#supported-codecs)
+- [Quickstart](#quickstart)
+- [Python API](#python-api)
+- [Features](#features)
+- [Build & Platform Status](#build--platform-status)
+- [Requirements](#requirements)
+- [Distribution and licensing](#distribution-and-licensing)
+- [License](#license)
 
 ## Supported Codecs
 
@@ -28,36 +51,40 @@ Wrap C codec reference encoders/decoders, run them via subprocess, and evaluate 
 ## Quickstart
 
 ```bash
-# Install
-pip install audio-codecs-suite
+# Clone and install (no PyPI release yet)
+git clone https://github.com/jr2804/audio-codecs-suite.git
+cd audio-codecs-suite
+uv sync
 
-# Set up codec(s) (download + build reference implementation)
-audio-codecs setup --all               # all codecs
-audio-codecs setup amr                 # single codec
+# Set up codec(s): download + build the reference implementation
+uv run audio-codecs setup --setup-all # all codecs
+uv run audio-codecs setup amr         # single codec
 
-# Encode and decode
-audio-codecs encode input.wav amr --bitrate 12.2
-audio-codecs decode input.amr amr-wb --output output.wav
+# Encode and decode a file, or a directory of WAV files
+uv run audio-codecs evaluate input.wav amr --bitrate 12.2 --output-dir results
 
-# Batch evaluation (clean vs degraded pairs)
-audio-codecs evaluate ./samples/ amr --bitrate 12.2 --output ./results/
+# List codecs and installation status
+uv run audio-codecs list
+uv run audio-codecs status
 
-# List codecs and status
-audio-codecs list
-audio-codecs status
+# Check the build toolchain before setting up codecs
+uv run audio-codecs doctor
 ```
 
 ## Python API
 
 ```python
-from audio_codecs_suite import AMRCodec, AMREncodeOptions
+from pathlib import Path
 
-codec = AMRCodec()
-result = codec.encode("input.wav", AMREncodeOptions(bitrate=12.2))
-decoded = codec.decode(result.encoded_path, opts=AMRDecodeOptions())
+from audio_codecs_suite import registry
+from audio_codecs_suite.core.options import AMRDecodeOptions, AMREncodeOptions
 
-print(f"Encoded: {result.encoded_path}")
-print(f"Decoded: {decoded.decoded_path}")
+codec = registry.get("amr")
+encoded = codec.encode(Path("input.wav"), AMREncodeOptions(bitrate=12.2))
+decoded = codec.decode(encoded, opts=AMRDecodeOptions())
+
+print(f"Encoded: {encoded}")
+print(f"Decoded: {decoded}")
 ```
 
 ## Features
@@ -66,7 +93,7 @@ print(f"Decoded: {decoded.decoded_path}")
 - **Auto-resampling**: input audio resampled to codec's native sample rate via `soxr`
 - **Multi-channel**: no mono mixdown, channels preserved through pipeline
 - **Composable options**: enable DTX, bandwidth limits, VoIP modes per codec
-- **Graceful setup**: `setup --all` continues on failure, records which codecs succeeded/failed
+- **Graceful setup**: `setup --setup-all` continues on failure and records which codecs succeeded or failed
 
 ## Build & Platform Status
 
@@ -104,7 +131,7 @@ print(f"Decoded: {decoded.decoded_path}")
 
 ### ✅ Fully verified (build + encode/decode + smoke tests on Linux x86_64)
 
-All 18 codecs below pass: build from source, encode, decode, roundtrip, format conversion, and multi-bitrate smoke tests (159 smoke tests, 792+ total tests).
+The codecs below have been verified on Linux x86_64: build from source, encode, decode, roundtrip, format conversion, and multi-bitrate smoke tests (159 smoke tests, 792+ total tests).
 
 | Codec | Source | Sample rates | Bitrates | Notes |
 |-------|--------|-------------|----------|-------|
@@ -145,7 +172,28 @@ All 18 codecs below pass: build from source, encode, decode, roundtrip, format c
 - C compiler (gcc/clang) for building reference implementations
 - `git` for cloning GitHub sources (LC3, LC3plus, Opus, SBC, Codec 2)
 - `make` or `cmake` depending on the codec
-- No `curl` required — all downloads use Python stdlib
+- No `curl` required — downloads use `niquests`
+
+## Distribution and licensing
+
+This repository distributes only the MIT-licensed Python package. It does not
+bundle or redistribute any codec implementation. `audio-codecs setup`
+downloads and compiles the official SDO reference implementations locally on
+the user's machine, and the resulting binaries remain in the local cache.
+
+Those upstream implementations carry their own licences and patent terms:
+
+- **AMBE** (`mbelib-neo`): GPL-2.0-or-later, plus patent exposure.
+- **Codec 2**: GPL-2.1.
+- **AMR, AMR-WB, EVS, IVAS**: 3GPP reference code; patent-encumbered.
+- **G.722, G.722.1, G.723.1, G.726, G.729, G.729.1**: ITU-T reference code;
+  patent-encumbered.
+- **LC3plus**: ETSI reference code.
+
+You are responsible for reviewing and complying with each upstream licence
+before downloading, building, or using a codec. Releases contain only the MIT
+package; the release workflow rejects `.exe`, `.dll`, `.so`, `.dylib`, `.bin`,
+`.o`, and `.a` files, including files inside the sdist and wheel.
 
 ## License
 

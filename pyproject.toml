@@ -2,17 +2,37 @@
 name = "audio-codecs-suite"
 dynamic = ["version"]
 description = "Standardized speech codec evaluation toolkit using official SDO reference implementations"
-readme = "README.md"
+readme = { file = "README.md", content-type = "text/markdown" }
 license = { text = "MIT" }
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 authors = [
     { name = "OpenClaw", email = "openclaw@reimes.ws" }
 ]
+keywords = [
+    "audio",
+    "codec",
+    "speech",
+    "audio codec",
+    "speech codec",
+    "codec testing",
+    "reference implementation",
+    "amr",
+    "evs",
+    "opus",
+    "lc3",
+]
 classifiers = [
     "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Topic :: Multimedia :: Sound/Audio :: Conversion",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
+
 dependencies = [
     "niquests>=3.18.4",
     "numpy>=2.4.4",
@@ -32,6 +52,11 @@ dev = [
 
 [project.scripts]
 audio-codecs = "audio_codecs_suite.cli.app:main"
+
+[project.urls]
+Homepage = "https://github.com/jr2804/audio-codecs-suite"
+Repository = "https://github.com/jr2804/audio-codecs-suite"
+Issues = "https://github.com/jr2804/audio-codecs-suite/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/audio_codecs_suite"]

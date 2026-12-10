@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
 from audio_codecs_suite.setup.platform import (
     PlatformInfo,
     detect_build_tools,
@@ -79,10 +81,14 @@ class TestDetectPlatform:
 class TestDetectCompiler:
     """Tests for detect_compiler()."""
 
+    @pytest.mark.skipif(
+        not has_compiler(),
+        reason="requires a C compiler on PATH; install build tools or run `audio-codecs doctor`",
+    )
     def test_finds_gcc(self) -> None:
-        """On this system gcc should be available."""
+        """A host C compiler should be detectable when available."""
         result = detect_compiler()
-        assert result in ("gcc", "clang")
+        assert result in ("gcc", "clang", "msvc")
 
     def test_no_compiler(self) -> None:
         with patch("audio_codecs_suite.setup.platform.shutil") as mock_shutil:
@@ -121,8 +127,12 @@ class TestDetectCompiler:
 class TestDetectBuildTools:
     """Tests for detect_build_tools()."""
 
+    @pytest.mark.skipif(
+        not has_make(),
+        reason="requires make on PATH; install build tools or run `audio-codecs doctor`",
+    )
     def test_finds_make(self) -> None:
-        """On this system make should be available."""
+        """A host make should be detectable when available."""
         tools = detect_build_tools()
         assert "make" in tools
 
